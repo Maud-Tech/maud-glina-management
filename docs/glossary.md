@@ -26,6 +26,22 @@ Os termos já implementados têm nome em inglês definido. Os demais permanecem 
 | Documento do produto | `ProductDocument` | PDF ligado ao produto (e, se for o caso, à apólice): regulamento, lâmina, contrato. Arquivado, nunca apagado. |
 | Histórico do produto | `ProductChange` | Linha append-only por alteração em produto, apólice ou documento: quem, quando, antes e depois, motivo. |
 | Histórico do regulamento | `MandateChange` | Linha append-only por alteração no regulamento ou nos seus limites, do rascunho à publicação. |
+| Prestador | `ServiceProvider` | Empresa (`Entity` jurídica) com os papéis que exerce para a gestora. Uma empresa, um prestador; arquivado, nunca apagado. |
+| Papel do prestador | `INSURER` · `CUSTODIAN` · `BROKER` | Seguradora, custodiante e corretora. A seguradora de apólice ganha o papel automaticamente. |
+| BIC/SWIFT | `swift_bic` | Código do banco usado na conciliação (8 ou 11 caracteres). |
+| Conta da apólice | `PolicyAccount` | Conta no custodiante onde ficam os ativos da apólice. Uma apólice tem várias. Não é a "conta corrente". |
+| Número da conta | `external_id` | Identificador da conta no custodiante; único por custodiante. |
+| Custodiante | `custodian` | Prestador que mantém a custódia da conta (papel `CUSTODIAN`). Um por conta. |
+| Corretora principal | `broker` | Prestador que executa as operações da conta (papel `BROKER`), quando não é o custodiante. |
+| Forma de operação | `executed_by` + `order_channel` | Quem executa (custodiante ou corretora) e por onde vão as ordens (SWIFT, portal, e-mail, API). |
+| Dados de conciliação | `cash_account_id`, `statement_source`, `statement_frequency`, `asset_identifier` | Conta de caixa, origem e frequência do extrato e como o extrato identifica os ativos. |
+| Status da conta | `DRAFT` · `ACTIVE` · `INACTIVE` · `CLOSED` | Rascunho, ativa, inativa e encerrada (final). Encerrada também quando a apólice expira. |
+| Tabela de custo | `FeeSchedule` | Como o prestador cobra, em versões com vigência; nunca muda depois de gravada. Da apólice (seguradora) ou da conta (custodiante). |
+| Custo mínimo | `minimum_amount` | Piso do custo variável: cobra o maior entre o mínimo e o variável. |
+| Custo variável | `variable_rate_pct` + `rate_convention` | % ao ano sobre a base de cálculo; linear (juro simples) ou exponencial (composto). |
+| Base de dias | `day_count_basis` | 252 (padrão), 360 ou 365. |
+| Provisão do custo | `accrual_frequency` | Diária ou mensal. A cobrança (`billing_frequency`) é mensal e proporcional nos meses de abertura e encerramento. |
+| Histórico da conta | `AccountChange` | Linha append-only por alteração em conta ou tabela de custo; autor vazio = sistema. |
 | Conta corrente | _a definir_ | _a definir com o time_ |
 | Ativo | `Asset` | Identidade central de qualquer ativo offshore. |
 | Movimento | _a definir_ | _a definir com o time_ |

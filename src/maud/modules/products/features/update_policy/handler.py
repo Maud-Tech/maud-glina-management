@@ -3,7 +3,8 @@
 Passo a passo:
     1. valida número e vigência (domain/policy.py)
     2. trava produto e apólice (nessa ordem); produto encerrado ou apólice expirada não mudam
-    3. seguradora trocada é conferida (Entity jurídica); número único por seguradora
+    3. seguradora trocada é conferida (Entity jurídica) e entra no cadastro de prestadores;
+       número único por seguradora
     4. grava só se algo mudou, com a linha de histórico na mesma transação
 
 Status não muda aqui: expirar é a slice expire_policy. A moeda segue a do produto.
@@ -30,6 +31,7 @@ from maud.modules.products.history import policy_snapshot, record_product_change
 from maud.modules.products.models import Policy, ProductChange
 from maud.modules.products.queries import check_insurer, get_policy, get_product
 from maud.modules.products.responses import PolicyResponse, policy_response
+from maud.modules.providers.api import ensure_insurer_role
 from maud.shared.errors import ConflictError
 
 
@@ -65,6 +67,7 @@ def execute(command: UpdatePolicyCommand) -> PolicyResponse:
         # 3. Seguradora e número
         if command.insurer_entity_id != policy.insurer_entity_id:
             check_insurer(command.insurer_entity_id)
+            ensure_insurer_role(command.insurer_entity_id, command.actor_id)
         if (
             Policy.objects.filter(
                 insurer_entity_id=command.insurer_entity_id, policy_number=data.policy_number

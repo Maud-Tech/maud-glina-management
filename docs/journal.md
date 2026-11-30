@@ -15,6 +15,12 @@ Modelo:
 
 ---
 
+## 2026-11-30 · providers, accounts · contas e prestadores da apólice (models + slices)
+- **O que mudou:** dois módulos novos. `providers`: prestador = empresa jurídica com papéis (seguradora, custodiante, corretora) e BIC/SWIFT, com histórico; a seguradora de apólice entra sozinha com o papel. `accounts`: contas da apólice (N por apólice) com custodiante, corretora principal, moeda da apólice, forma de operação, vigência dentro da apólice, status e dados de conciliação; tabelas de custo versionadas (da apólice = seguradora, da conta = custodiante: mínimo como piso, fixo, variável linear ou exponencial, base 252, provisão diária ou mensal, cobrança mensal proporcional); histórico append-only; job que encerra as contas de apólice expirada. 13 slices, sem telas.
+- **Por quê:** task "Cadastro de Contas e Prestadores da Policy". Desenho e respostas no doc "Contas e Prestadores da Apólice: esquema e perguntas" (30/11): sugestões aceitas, base de 252 dias.
+- **Pendente / atenção:** **tabelas novas: quem puxar roda `makemigrations providers accounts` e `migrate`** (ADR 0009). Telas: protótipo em `docs/ui/` antes do código. Fachadas novas em `products.api` (`policy_view`, `expired_policy_ids`) e `providers.api`; `register_policy` e `update_policy` passam a registrar a seguradora como prestador; `pyproject.toml`, settings, `jobs/schedule.py` e o `AGENTS.md` raiz mudaram: avisar o time. A apólice ainda aceita qualquer empresa jurídica como seguradora (restringir ao papel exigiria mudar o teste de aceitação de produtos). Fora desta entrega: cálculo da provisão de custo, faixas por patrimônio, custo da corretora, extratos e conciliação.
+- **Autor:** Victor (+ IA)
+
 ## 2026-11-30 · projeto · toda rota protegida e Swagger com login
 - **O que mudou:** [ADR 0011](adr/0011-protected-routes-and-swagger.md): Swagger em `/api/v1/docs` e schema em `/api/v1/openapi.json` só com login de staff do admin; teste de arquitetura confere que toda operação da API exige chave (e volta 401 sem ela) e que toda tela redireciona para o login sem sessão, menos as de `PUBLIC_ROUTES`.
 - **Por quê:** regra pedida pelo Walter para todos os apps: Swagger desde já e autenticação protegendo todas as rotas.

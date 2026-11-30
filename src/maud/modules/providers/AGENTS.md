@@ -1,0 +1,39 @@
+# providers: prestadores (seguradoras, custodiantes, corretoras)
+
+Responsável por: os papéis que uma empresa exerce para a gestora (seguradora, custodiante,
+corretora), o BIC/SWIFT usado na conciliação e o histórico disso.
+Não faz: o cadastro da empresa (`entities`), contas e custos (`accounts`), apólices (`products`).
+
+Depende de: `entities` (empresa, pela fachada `reference_queryset`). Usado por `products`
+(seguradora da apólice) e `accounts` (custodiante, corretora e custo da seguradora).
+
+## Invariantes
+- Prestador é uma `Entity` jurídica (`entity_kind = COMPANY`); uma empresa, um prestador.
+- Pelo menos um papel: `INSURER`, `CUSTODIAN`, `BROKER`.
+- BIC/SWIFT opcional, 8 ou 11 caracteres, em maiúsculas.
+- Nunca é apagado: é arquivado. Arquivado não muda nem é escolhido em conta nova.
+- Tirar um papel não mexe em conta ou apólice que já usa o prestador.
+- Toda escrita grava `ProviderChange` (append-only) na mesma transação.
+
+## Fachada (api.py)
+- `provider_view(provider_id)`, `provider_names(ids)`: leitura para outros módulos.
+- `ensure_insurer_role(entity_id, actor_id)`: a seguradora da apólice entra (ou ganha o papel)
+  no cadastro de prestadores; chamada pelo `products` ao cadastrar ou trocar a seguradora.
+- `INSURER`, `CUSTODIAN`, `BROKER`: os códigos dos papéis.
+
+## Slices
+- `register_service_provider`: cadastra a empresa com seus papéis.
+- `update_service_provider`: altera papéis, BIC/SWIFT e observações.
+- `archive_service_provider`: arquiva.
+- `list_service_providers`: lista por papel e nome, sem os arquivados por padrão.
+
+## Telas
+Protótipo aprovado: `docs/ui/accounts-preview.html` (cenários em `docs/ui/accounts-scenarios.md`).
+Item "Prestadores" no grupo Pessoas e entidades. Rotas em `pages.py`:
+- `/providers/` lista (`list_service_providers`), `/providers/new/` (`register_service_provider`),
+  `/providers/<id>/` ver e alterar (`update_service_provider`, mesmo template do novo),
+  `/providers/<id>/archive/` POST com confirmação (`archive_service_provider`).
+- Permissões: `view`, `add` e `change` em `serviceprovider`. Arquivado abre só leitura.
+
+## domain/
+- `provider.py`: papéis, BIC/SWIFT, prestador ativo e papel exigido.

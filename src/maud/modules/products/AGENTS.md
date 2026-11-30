@@ -3,7 +3,7 @@
 Responsável por: o produto que a Glina mostra na vitrine, o regulamento dele (apelido: mandato,
 `Mandate`) com versões e limites de exposição, a apólice feita com a seguradora, os documentos
 (PDF) e o histórico de tudo isso.
-Não faz: cliente, pedaço, reserva ou venda (app de passivo); contas, posições, prazo médio
+Não faz: cliente, pedaço, reserva ou venda (app de passivo); contas da apólice (`accounts`); posições, prazo médio
 calculado e fechamentos da apólice (entregas futuras); cadastro de moedas e entidades (`entities`).
 
 Depende de: `entities` (moeda, país, seguradora e emissor, pela fachada `reference_queryset`) e
@@ -31,7 +31,12 @@ Depende de: `entities` (moeda, país, seguradora e emissor, pela fachada `refere
 - Escrita só pelas slices; o admin é somente leitura. Sem evento no outbox (ADR 0008).
 
 ## Fachada (api.py)
-_(vazia até outro módulo precisar de produtos; a leitura do app de passivo será pela API de leitura)_
+- `policy_view(policy_id)`, `expired_policy_ids()`, `POLICY_ACTIVE`/`POLICY_EXPIRED`: usados pelo
+  `accounts` (contas da apólice). A leitura do app de passivo será pela API de leitura.
+
+## Prestadores
+Ao cadastrar a apólice (ou trocar a seguradora), a seguradora entra no cadastro de prestadores
+com o papel de seguradora (`providers.api.ensure_insurer_role`).
 
 ## Slices
 - `create_product`: cadastra em rascunho (USD por padrão).
