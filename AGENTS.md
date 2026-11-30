@@ -96,6 +96,7 @@ Antes de dizer que terminou: **`uv run python scripts/check.py` termina com "Tud
 11. Nada de `datetime.now()` em regra de negócio: use `get_clock().now()`.
 12. **Tela grava só pela slice** (o mesmo `handler`), nunca direto no model. Nada de CSS solto na tela nem de recurso vindo de CDN: tudo sai da casca e do `docs/ui.md`.
 13. **Arquivo enviado vai pelo storage padrão do Django** (hoje `media/`, depois storage de objetos). Nunca monte caminho de arquivo na mão; abrir arquivo exige login (só o logotipo é público).
+14. **Toda rota exige autenticação** ([ADR 0011](docs/adr/0011-protected-routes-and-swagger.md)): a API exige chave, toda tela exige login e o Swagger (`/api/v1/docs`) exige login de staff. Nunca `auth=None`. Rota pública só com motivo em `PUBLIC_ROUTES` (`tests/architecture/test_security.py`).
 
 ## Nomenclatura (ADR 0003)
 

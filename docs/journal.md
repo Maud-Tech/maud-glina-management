@@ -15,6 +15,12 @@ Modelo:
 
 ---
 
+## 2026-11-30 · projeto · toda rota protegida e Swagger com login
+- **O que mudou:** [ADR 0011](adr/0011-protected-routes-and-swagger.md): Swagger em `/api/v1/docs` e schema em `/api/v1/openapi.json` só com login de staff do admin; teste de arquitetura confere que toda operação da API exige chave (e volta 401 sem ela) e que toda tela redireciona para o login sem sessão, menos as de `PUBLIC_ROUTES`.
+- **Por quê:** regra pedida pelo Walter para todos os apps: Swagger desde já e autenticação protegendo todas as rotas.
+- **Pendente / atenção:** para ver o Swagger, entrar antes no `/admin/` com usuário staff.
+- **Autor:** Walter (+ IA)
+
 ## 2026-11-27 · products · telas de produtos, apólice, regulamento e documentos
 - **O que mudou:** telas do módulo `products`, no padrão do protótipo `docs/ui/products-preview.html`. Lista com busca e status; produto novo e edição (código e moeda travados fora do rascunho); detalhe com 5 abas (visão geral, regulamento, apólice, documentos, histórico); confirmação para ativar (diz o que falta), inativar, encerrar, expirar a apólice e arquivar documento; apólice nova e edição; regulamento em rascunho em 3 etapas, com o valor da versão anterior riscado, e a publicação como etapa 4 (vigência, motivo e o que muda). Grupo novo **Produtos** no menu. Nova consulta `open_product_document` (PDF só com login); `list_products` passa a trazer a apólice e `get_product` a lista de versões.
 - **Por quê:** protótipo aprovado pelo Victor em 27/11, com as respostas: grupo próprio no menu, permissões padrão do Django (publicar e expirar com `change`), regulamento em 4 etapas, limites de emissor e ativo pelos cadastros existentes, expirado só encerra.

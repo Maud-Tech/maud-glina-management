@@ -17,3 +17,4 @@ As decisões 0001–0007 vêm do boilerplate e valem para todo projeto criado a 
 | 0008 | Este serviço é o app de gestão da arquitetura Glina e pode ser vendido sozinho | aceito |
 | 0009 | Migrations fora do git; o agente nunca roda makemigrations nem migrate | aceito |
 | 0010 | Telas no próprio app, em Django, com a identidade de cada gestora (white label) | aceito |
+| 0011 | Toda rota protegida e Swagger desde o começo | aceito |
