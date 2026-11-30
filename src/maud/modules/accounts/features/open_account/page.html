@@ -1,0 +1,52 @@
+{% extends "web/base.html" %}
+{% block title %}{% if editing %}Editar conta {{ account.external_id }}{% else %}Abrir conta{% endif %} · {{ product.code }}{% endblock %}
+{% block crumb %}<a href="{% url 'products_list' %}">Produtos</a> / <a href="{% url 'accounts_product' product.id %}">{{ product.code }}</a> / <span>{% if editing %}{{ account.external_id }}{% else %}Abrir conta{% endif %}</span>{% endblock %}
+{% block content %}
+<form method="post" class="registration-form" novalidate>{% csrf_token %}
+<h1>{% if editing %}Editar <mark>conta.</mark>{% else %}Abrir <mark>conta.</mark>{% endif %}</h1>
+<p class="lead">{% if editing %}{% if locked %}Conta fora do rascunho: custodiante e número estão travados. {% endif %}Toda alteração vai para o histórico, com quem alterou e o motivo.{% else %}A conta nasce em rascunho, na moeda da apólice ({{ policy.currency }}). Para ativar, cadastre o custo do custodiante.{% endif %}</p>
+{% include "web/_form_errors.html" %}
+<div class="body"><div>
+  <section class="sec"><div><h2>Conta</h2><p class="hint">Custodiante e número não mudam depois que a conta sai do rascunho.</p></div>
+    <div class="grid">
+      {% include "web/_field.html" with field=form.account_type label="Tipo" required=True only %}
+      {% include "web/_field.html" with field=form.external_id label="Número da conta no custodiante" required=True help="Único no custodiante." only %}
+      {% include "web/_field.html" with field=form.custodian_id label="Custodiante" required=True help="Só prestadores com o papel de custodiante." only %}
+      <div class="f"><label for="account-currency">Moeda</label><input class="in" id="account-currency" value="{{ policy.currency }}" disabled><div class="msg">A da apólice.</div></div>
+    </div></section>
+  <section class="sec"><div><h2>Operação</h2><p class="hint">Quem executa as ordens e por onde elas vão.</p></div>
+    <div class="grid">
+      {% include "web/_choices.html" with field=form.executed_by label="Quem executa" required=True full=True only %}
+      {% include "web/_field.html" with field=form.broker_id label="Corretora principal" help="Obrigatória quando quem executa é a corretora." only %}
+      {% include "web/_field.html" with field=form.order_channel label="Canal das ordens" required=True only %}
+    </div></section>
+  <section class="sec"><div><h2>Vigência</h2><p class="hint">Dentro da vigência da apólice ({{ policy_validity }}). Sem fim = até a apólice acabar.</p></div>
+    <div class="grid">
+      {% include "web/_field.html" with field=form.effective_from label="Início" required=True only %}
+      {% include "web/_field.html" with field=form.effective_until label="Fim" help="Opcional." only %}
+    </div></section>
+  <section class="sec"><div><h2>Conciliação</h2><p class="hint">O que o custodiante manda para conferir a posição.</p></div>
+    <div class="grid">
+      {% include "web/_field.html" with field=form.cash_account_id label="Conta de caixa" only %}
+      {% include "web/_field.html" with field=form.statement_source label="Origem do extrato" required=True only %}
+      {% include "web/_field.html" with field=form.statement_frequency label="Frequência do extrato" required=True only %}
+      {% include "web/_field.html" with field=form.asset_identifier label="Identificador dos ativos" required=True only %}
+      {% include "web/_field.html" with field=form.notes label="Observações" full=True only %}
+    </div></section>
+  {% if editing %}
+  <section class="sec"><div><h2>Motivo</h2><p class="hint">Opcional. Fica no histórico.</p></div>
+    <div class="grid">{% include "web/_field.html" with field=form.reason label="Por que está alterando?" full=True only %}</div></section>
+  {% endif %}
+</div>
+<aside class="aside"><div class="quote"><b>{% if editing %}{{ account.external_id }}{% else %}Conta nova{% endif %}</b><span>apólice {{ policy.policy_number }} · {{ policy.currency }}{% if not editing %} · rascunho{% endif %}</span></div>
+  <ul class="checks">
+    <li class="{% if policy.status == 'ACTIVE' %}ok{% else %}err{% endif %}"><i class="ti ti-{% if policy.status == 'ACTIVE' %}circle-check{% else %}alert-circle{% endif %}" aria-hidden="true"></i>Apólice {% if policy.status == 'ACTIVE' %}ativa{% else %}expirada{% endif %}</li>
+    <li><i class="ti ti-info-circle" aria-hidden="true"></i>Vigência da apólice: {{ policy_validity }}</li>
+    <li><i class="ti ti-circle-dashed" aria-hidden="true"></i>Para ativar: custo do custodiante em vigor</li>
+  </ul></aside>
+</div>
+<div class="bar"><span class="note">{% if editing %}Alteração de conta{% else %}Conta nova, em rascunho{% endif %}</span><div class="grow"></div>
+  <a class="btn" href="{% if editing %}{% url 'accounts_detail' product.id account.id %}{% else %}{% url 'accounts_product' product.id %}{% endif %}">Cancelar</a>
+  <button class="btn primary" type="submit">{% if editing %}Salvar alterações{% else %}Abrir conta{% endif %} <i class="ti ti-check" aria-hidden="true"></i></button></div>
+</form>
+{% endblock %}

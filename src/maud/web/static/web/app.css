@@ -12,6 +12,18 @@
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
+/* Inter (texto), variável 100–900. Jost fica nos títulos. Licenças em vendor/LICENSE-*.txt. */
+@font-face {
+  font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url("vendor/fonts/inter-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url("vendor/fonts/inter-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
 :root { --brand: #22bec6; --on-brand: #031011; --brand-deep: color-mix(in srgb, var(--brand) 45%, #031011); --warn: #e9b44c; }
 [data-theme="dark"] {
   --bg: #031011; --bg-2: #061719; --text: #f1ede4; --muted: #8fa3a4; --faint: #557072;
@@ -260,6 +272,8 @@ dialog.confirm .actions { display: flex; justify-content: flex-end; gap: 10px; m
   .stats.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stats.four .stat:nth-child(3) { border-left: 0; padding-left: 0; }
   .stats.four .stat:nth-child(n+3) { border-top: 1px solid var(--line); }
+  .body { grid-template-columns: minmax(0, 1fr); }
+  .aside { position: static; padding-top: 0; }
   .registration-form .body { grid-template-columns: minmax(0, 1fr); }
   .registration-form .aside { position: static; padding-top: 0; }
 }
@@ -275,6 +289,10 @@ dialog.confirm .actions { display: flex; justify-content: flex-end; gap: 10px; m
   .registration-form .bar { margin-left: -20px; margin-right: -20px; padding: 16px 20px; flex-wrap: wrap; }
   .registration-toolbar .f { width: 100%; }
   .head .actions { margin-left: 0; }
+  .bar { margin-left: -20px; margin-right: -20px; padding: 16px 20px; flex-wrap: wrap; }
+  .sec { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .versions li { grid-template-columns: 40px minmax(0, 1fr); }
+  .versions li > :last-child { grid-column: 2; }
   .stats, .stats.four { grid-template-columns: minmax(0, 1fr); }
   .stat + .stat, .stats.four .stat:nth-child(3) { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); }
   .kv.wide { grid-template-columns: minmax(0, 1fr); }
@@ -283,4 +301,81 @@ dialog.confirm .actions { display: flex; justify-content: flex-end; gap: 10px; m
   .limits tr { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px 0; border-top: 1px solid var(--line); }
   .limits td { padding: 0; }
   .limits td:first-child, .limits td:nth-child(2) { grid-column: 1 / -1; }
+}
+
+/* ========== Ajuste visual (30/11/2026): docs/ui/refresh-proposal.md ==========
+   Texto em Inter, títulos em Jost; contraste maior; seções em painéis; abas sublinhadas.
+   Vem por último de propósito: vale sobre as regras de cima. */
+:root { --font-text: "Inter", "Liberation Sans", sans-serif; --font-title: "Jost", "Liberation Sans", sans-serif; }
+[data-theme="dark"] { --muted: #a7b8b9; --faint: #7b9395; --line: rgba(143, 163, 164, .24); --line-2: rgba(143, 163, 164, .42); --panel: #071a1c; }
+[data-theme="light"] { --muted: #4b5d60; --faint: #7a8c8f; --line: #dde4e5; --line-2: #c3cfd0; --panel: #f7f9f9; }
+
+/* Tipografia: corpo 16 regular; nada abaixo de 13; números alinhados */
+body { font: 400 16px/1.6 var(--font-text); }
+.btn, .in, .add { font-family: var(--font-text); }
+h1, h2, .wordmark b, .quote b, .stat b, .login-art h1 { font-family: var(--font-title); }
+h1 { font-size: 40px; margin: 28px 0 8px; }
+.lead { font-size: 16px; }
+.kicker { font-size: 12.5px; letter-spacing: .04em; text-transform: none; font-weight: 600; color: var(--muted); }
+.kv dd, .stat b, .registration-table td, .in, .diff { font-variant-numeric: tabular-nums; }
+.in::placeholder { font-weight: 400; }
+
+/* Menu: itens legíveis, grupos em frase normal */
+.nav a { font-size: 15px; color: var(--text); opacity: .82; padding: 8px 0 8px 14px; }
+.nav a:hover, .nav a.on { opacity: 1; }
+.nav-group > summary { padding: 12px 0 6px; }
+
+/* Largura: o conteúdo não estica além de 1200 */
+.main > * { max-width: 1200px; }
+
+/* Abas sublinhadas, sem número; etapas (.steps) continuam em pílulas numeradas */
+.tabs:not(.steps) { gap: 4px; margin: 22px 0 0; border-bottom: 1px solid var(--line); }
+.tabs:not(.steps) a { height: 46px; padding: 0 14px; border: 0; border-radius: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; font-size: 15px; color: var(--muted); }
+.tabs:not(.steps) a small { display: none; }
+.tabs:not(.steps) a.on { background: none; color: var(--text); border-bottom-color: var(--brand); font-weight: 600; }
+
+/* Números grandes em cartões, rótulo em frase */
+.stats, .stats.four { gap: 14px; border: 0; margin: 24px 0 8px; }
+.stat, .stat + .stat { padding: 16px 20px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+.stat .kicker { margin-bottom: 4px; }
+.stat b { font-size: 26px; font-weight: 500; }
+.stat span { font-size: 14px; }
+
+/* Seções: título em cima, conteúdo embaixo, num painel discreto */
+.sec { display: block; margin-top: 16px; padding: 22px 24px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+.sec > div:first-child { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; margin-bottom: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.sec h2 { font-size: 18px; font-weight: 600; margin: 0; }
+.sec .hint { font-size: 14px; }
+.sec .versions li:first-child, .sec .timeline > li:first-child { border-top: 0; padding-top: 0; }
+.sec .timeline { margin-top: 0; }
+.body, .registration-form .body { gap: 24px; margin-top: 8px; }
+.aside { padding-top: 16px; }
+
+/* Pares rótulo/valor, campos e mensagens */
+.kv { font-size: 15px; gap: 12px 16px; }
+.kv.wide { grid-template-columns: 240px minmax(0, 1fr); }
+.f > label:not(.drop), .f .label { font-size: 14px; color: var(--text); font-weight: 500; }
+.in { height: 48px; font-size: 16px; }
+.msg, .changed, .check, .bar .note { font-size: 13.5px; }
+.chip { font-size: 15px; height: 40px; }
+
+/* Tabelas: cabeçalho legível; palavra não quebra no meio */
+.registration-table th { font-size: 13px; font-weight: 600; color: var(--muted); }
+.registration-table td { overflow-wrap: normal; word-break: normal; }
+.registration-table td small { font-size: 13.5px; }
+.versions span, .timeline time, .diff { font-size: 14px; }
+.tag { font-size: 13px; height: 28px; }
+
+@media (max-width: 760px) {
+  h1 { font-size: 30px; }
+  .tabs:not(.steps) { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .tabs:not(.steps) a { flex: none; }
+  .sec { padding: 18px 16px; }
+  .stats, .stats.four { grid-template-columns: minmax(0, 1fr); }
+  .stat + .stat, .stats.four .stat:nth-child(3) { border: 1px solid var(--line); padding: 16px 20px; }
+  .kv.wide { grid-template-columns: minmax(0, 1fr); }
+  .registration-table thead { display: none; }
+  .registration-table tr { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .registration-table td { padding: 0; border: 0; }
+  .registration-table td:first-child { grid-column: 1 / -1; font-weight: 600; }
 }

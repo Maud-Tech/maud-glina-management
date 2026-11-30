@@ -3,8 +3,9 @@
 > Como as telas são feitas e como devem parecer. Decisão em [ADR 0010](adr/0010-web-screens-white-label.md).
 > Protótipos de referência (abra no navegador): cadastro [`ui/asset-form.html`](ui/asset-form.html) e painel [`ui/dashboard.html`](ui/dashboard.html). As imagens (`*-dark.png`, `*-light.png`) ficam ao lado.
 
-**Situação:** a casca, a Personalização, os cadastros de `entities` e `assets` e as telas de
-`products` existem. Produtos usam detalhe com abas (`.tabs`), números grandes (`.stats`),
+**Situação:** a casca, a Personalização, os cadastros de `entities` e `assets`, as telas de
+`products` e as de `providers` e `accounts` (prestadores, aba Contas do produto, conta e custo)
+existem. Produtos usam detalhe com abas (`.tabs`), números grandes (`.stats`),
 etiqueta de status (`.tag`), linha do tempo do histórico (`.timeline`) e confirmação em
 `<dialog class="confirm">` aberta por `data-dialog` (protótipo `ui/products-preview.html`).
 Cada cadastro separa listagem de formulário: Novo abre a criação; Abrir cadastro exibe
@@ -23,13 +24,13 @@ O estilo vem de [revertai.com.br](https://revertai.com.br/): sóbrio, tipográfi
 
 | Faça | Não faça |
 |---|---|
-| Separar seções com filete fino (1px) | Card com sombra, brilho ou gradiente em volta de tudo |
+| Seção em painel discreto: borda fina, fundo quase igual ao da página, título em cima | Card com sombra, brilho ou gradiente |
 | Título grosso, uma palavra destacada num bloco de cor | Vários destaques coloridos na mesma tela |
-| Rótulo pequeno em caixa alta e espaçado para agrupar | Ícone dentro de quadradinho colorido em todo item |
+| Rótulo de grupo em frase normal, 12,5px semibold | Caixa alta espaçada; ícone em quadradinho colorido em todo item |
 | Item de menu atual marcado por filete na esquerda | Item de menu em pílula com gradiente |
-| Etapas e abas numeradas em pílula (01, 02, 03) | Abas de navegador ou carrossel |
+| Abas sublinhadas, sem número; etapas numeradas em pílula (01, 02, 03) | Abas iguais às etapas; carrossel |
 | Erro no próprio campo, dizendo o que fazer | Erro só num alerta no topo |
-| Texto corrido fino (Jost 300), números e valores em 400 | Negrito no meio da frase |
+| Texto em Inter 400, títulos em Jost; números alinhados (`tabular-nums`) | Texto fino abaixo de 13px; negrito no meio da frase |
 
 **Um destaque por tela.** A cor da gestora aparece no botão principal, na etapa atual, no filete do menu e no destaque do título. O resto é neutro.
 
@@ -41,9 +42,10 @@ A gestora escolhe **uma cor** (`--brand`). Tudo o mais é fixo ou derivado dela 
 |---|---|---|---|
 | `--bg` | `#031011` | `#ffffff` | Fundo |
 | `--text` | `#f1ede4` | `#0a161a` | Texto principal |
-| `--muted` | `#8fa3a4` | `#5b6d70` | Texto de apoio, rótulos |
-| `--faint` | `#557072` | `#93a3a5` | Placeholder, rótulo de seção |
-| `--line` / `--line-2` | verde-cinza a 16% / 30% | `#e4eaeb` / `#cdd7d8` | Filetes e bordas de campo |
+| `--muted` | `#a7b8b9` | `#4b5d60` | Texto de apoio, rótulos |
+| `--faint` | `#7b9395` | `#7a8c8f` | Placeholder |
+| `--line` / `--line-2` | verde-cinza a 24% / 42% | `#dde4e5` / `#c3cfd0` | Filetes e bordas de campo |
+| `--panel` | `#071a1c` | `#f7f9f9` | Fundo dos painéis de seção e dos números grandes |
 | `--brand` | da gestora (padrão `#22bec6`) | igual | Destaque |
 | `--ok` / `--err` | `#5fd3a7` / `#ff8b7e` | `#138a63` / `#c2412f` | Conferência que passou / erro |
 
@@ -52,27 +54,29 @@ A gestora escolhe **uma cor** (`--brand`). Tudo o mais é fixo ou derivado dela 
 
 ## 4. Tipografia
 
-- **Fonte Jost**, servida pelo próprio app (sem CDN).
-- **Título da tela:** 56px, peso 700, com a palavra-chave em `<mark>`. O bloco do destaque tem a altura das letras e não invade a linha de cima quando o título quebra.
+- **Inter no texto, Jost nos títulos** (tela, seção, números grandes, marca), servidas pelo próprio app (sem CDN; licenças em `web/static/web/vendor/`). Ajuste de 30/11/2026, `docs/ui/refresh-proposal.md`; o ADR 0010 citava só a Jost.
+- **Título da tela:** 40px (30px no celular), peso 700, com a palavra-chave em `<mark>`. O bloco do destaque tem a altura das letras e não invade a linha de cima quando o título quebra.
 - **Logotipo da gestora:** 56px de altura, até 180px de largura, na proporção da imagem (sem o quadrado da cor). Sem logotipo, as iniciais no quadrado da cor.
-- **Título de seção:** 19px, peso 500.
-- **Texto:** 15px, peso 300. Valores e conteúdo de campo em 400.
-- **Rótulo de grupo:** 11px, caixa alta, espaçamento 0,28em.
+- **Título de seção:** 18px, peso 600, na linha de cima do painel, com a dica ao lado.
+- **Texto:** 16px, peso 400. Rótulo de campo 14px na cor do texto; nada abaixo de 13px. Largura máxima do conteúdo: 1200px.
+- **Rótulo de grupo:** 12,5px, peso 600, em frase normal (sem caixa alta).
 
 ## 5. Componentes
 
 | Componente | Como é |
 |---|---|
-| Menu lateral | Marca da gestora no topo, grupos com rótulo em caixa alta, item atual com filete na esquerda, data-base no rodapé |
+| Menu lateral | Marca da gestora no topo, grupos recolhíveis com rótulo em frase, item atual com filete na esquerda |
 | Barra de cima | Caminho (Ativos / Novo ativo), busca com filete embaixo, usuário |
 | Cabeçalho da tela | Título com destaque e uma linha de explicação |
-| Etapas | Pílulas numeradas; a atual preenchida com a cor da gestora |
-| Seção de formulário | Filete em cima; à esquerda o nome e a explicação, à direita os campos em duas colunas |
-| Campo | Rótulo em cima, campo de 46px com borda fina, mensagem embaixo (ajuda, erro ou conferência) |
+| Abas | `.tabs`: sublinhado na cor da gestora, sem número; no celular rolam de lado |
+| Etapas | `.tabs.steps`: pílulas numeradas; a atual preenchida com a cor da gestora |
+| Seção | `.sec`: painel com borda fina e fundo `--panel`; título e dica em cima, conteúdo (campos em duas colunas) embaixo |
+| Campo | Rótulo em cima, campo de 48px com borda fina, mensagem embaixo (ajuda, erro ou conferência) |
 | Escolha única pequena | Pílulas com ícone (ex.: família do ativo) |
 | Liga e desliga | Chave; ligada na cor da gestora |
-| Número grande | Rótulo em caixa alta, número em peso 300, variação colorida embaixo; números lado a lado separados por filete vertical, sem card |
+| Número grande | `.stats`: cartões lado a lado (empilham no celular), rótulo em frase, número em Jost 26px peso 500, explicação embaixo |
 | Lista numerada | Itens com número pequeno (01, 02), nome, explicação e o valor à direita, separados por filete |
+| Tabela | `.registration-table`: cabeçalho 13px semibold; palavra não quebra no meio; no celular cada linha vira um bloco |
 | Pendência | Filete vertical na cor do tipo, rótulo em caixa alta, o que falta e o que segura |
 | Lista de valores | Etiquetas (ex.: ISIN, CUSIP), com "adicionar" tracejado |
 | Anexos | Área tracejada para arrastar arquivo e lista dos enviados |

@@ -11,7 +11,7 @@
 </div>
 <p class="lead"><span class="tag {{ product.status|lower }}">{{ status_label }}</span> &nbsp; {{ product.code }} · moeda base {{ product.base_currency }}{% if product.status == "EXPIRED" %} · expirou junto com a apólice; agora só pode ser encerrado{% endif %}</p>
 
-<nav class="tabs" aria-label="Partes do produto">{% for key, label in tabs %}<a href="?tab={{ key }}"{% if key == tab %} class="on" aria-current="page"{% endif %}><small>0{{ forloop.counter }}</small>{{ label }}</a>{% endfor %}</nav>
+<nav class="tabs" aria-label="Partes do produto">{% for item in nav_tabs %}<a href="{{ item.url }}"{% if item.key == tab %} class="on" aria-current="page"{% endif %}><small>0{{ forloop.counter }}</small>{{ item.label }}</a>{% endfor %}</nav>
 
 {% if tab == "overview" %}
 <div class="stats">

@@ -1,0 +1,5 @@
+<div class="f{% if full %} full{% endif %}{% if field.errors %} bad{% endif %}"><span class="label">{{ label }}{% if required %} <em>*</em>{% endif %}</span>
+  <div class="chips" role="{% if multiple %}group{% else %}radiogroup{% endif %}" aria-label="{{ label }}">{% for value, text in field.field.choices %}<label class="chip"><input type="{% if multiple %}checkbox{% else %}radio{% endif %}" name="{{ field.html_name }}" value="{{ value }}"{% if multiple %}{% if value in field.value %} checked{% endif %}{% elif field.value|stringformat:"s" == value|stringformat:"s" %} checked{% endif %}{% if disabled %} disabled{% endif %}><i class="ti ti-check" aria-hidden="true"></i>{{ text }}</label>{% endfor %}</div>
+  {% for error in field.errors %}<div class="msg">{{ error }}</div>{% empty %}{% if help %}<div class="msg">{{ help }}</div>{% endif %}{% endfor %}
+  {% if was %}<div class="changed">Na {{ was_label }}: <s>{{ was }}</s></div>{% endif %}
+</div>

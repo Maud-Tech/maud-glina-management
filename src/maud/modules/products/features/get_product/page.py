@@ -10,6 +10,7 @@ from uuid import UUID
 from django.contrib.auth.decorators import login_required, permission_required
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import render
+from django.urls import reverse
 from django.views.decorators.http import require_GET
 
 from maud.modules.products.display import (
@@ -220,6 +221,20 @@ def documents_view(detail: ProductDetail) -> list[dict[str, Any]]:
     ]
 
 
+def nav_tabs(product_id: UUID, user: Any) -> list[dict[str, str]]:
+    """As abas do produto. Contas (módulo accounts) entra depois de Apólice, pelo nome da rota:
+    este módulo não importa o accounts, que fica acima dele nas camadas."""
+    tabs = [{"key": key, "label": label, "url": f"?tab={key}"} for key, label in TABS]
+    if user.has_perm("accounts.view_policyaccount"):
+        accounts = {
+            "key": "accounts",
+            "label": "Contas",
+            "url": reverse("accounts_product", args=[product_id]),
+        }
+        tabs.insert(3, accounts)
+    return tabs
+
+
 @login_required
 @permission_required("products.view_product", raise_exception=True)
 @require_GET
@@ -244,7 +259,7 @@ def product_detail(request: HttpRequest, product_id: UUID) -> HttpResponse:
         "title_start": title_start,
         "title_last": title_last,
         "status_label": PRODUCT_STATUS[product.status],
-        "tabs": TABS,
+        "nav_tabs": nav_tabs(product.id, user),
         "tab": tab,
         "closed": closed,
         "actions": status_actions(detail, user),

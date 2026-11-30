@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark" data-look="new">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ajuste visual · proposta Glina</title>
+<link rel="stylesheet" href="../../src/maud/web/static/web/vendor/tabler-icons.min.css">
+<link rel="stylesheet" href="../../src/maud/web/static/web/app.css">
+<!-- Só no mock, para comparar. A escolhida é copiada para web/static/web/vendor/fonts (o app não usa CDN). -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap">
+<style>
+/* Barra do mock (não faz parte da proposta) */
+.mockbar { position: fixed; z-index: 50; right: 16px; bottom: 16px; display: flex; gap: 6px; padding: 6px; border-radius: 99px; background: #101e20; border: 1px solid #2a3c3e; box-shadow: 0 6px 24px rgba(0,0,0,.35); font: 500 13px Jost, sans-serif; }
+.mockbar a, .mockbar button { color: #cfdcdc; text-decoration: none; padding: 7px 14px; border-radius: 99px; border: 0; background: none; font: inherit; cursor: pointer; }
+.mockbar .on { background: #22bec6; color: #031011; }
+.mockbar span { width: 1px; background: #2a3c3e; margin: 4px 2px; }
+.mockbar select { background: #101e20; color: #cfdcdc; border: 1px solid #2a3c3e; border-radius: 99px; padding: 0 10px; font: inherit; }
+
+/* ===================== PROPOSTA ===================== */
+/* Tudo abaixo vale só com data-look="new". Mantém Jost, a cor da gestora, os dois temas e os filetes. */
+
+/* 1. Contraste: texto de apoio e filetes mais visíveis */
+[data-look="new"][data-theme="dark"] { --muted: #a7b8b9; --faint: #7b9395; --line: rgba(143,163,164,.24); --line-2: rgba(143,163,164,.42); --panel: #071a1c; }
+[data-look="new"][data-theme="light"] { --muted: #4b5d60; --faint: #7a8c8f; --line: #dde4e5; --line-2: #c3cfd0; --panel: #f7f9f9; }
+
+/* 2. Tipografia: corpo 16 regular; nada abaixo de 13; fonte trocável (--ui-font texto, --title-font títulos) */
+[data-look="new"] { --ui-font: "Jost"; --title-font: var(--ui-font); }
+[data-look="new"][data-font="inter"] { --ui-font: "Inter"; }
+[data-look="new"][data-font="plex"] { --ui-font: "IBM Plex Sans"; }
+[data-look="new"][data-font="manrope"] { --ui-font: "Manrope"; }
+[data-look="new"][data-font="mix"] { --ui-font: "Inter"; --title-font: "Jost"; }
+[data-look="new"] body { font: 400 16px/1.6 var(--ui-font), "Liberation Sans", sans-serif; }
+[data-look="new"] .btn, [data-look="new"] .in, [data-look="new"] .add { font-family: var(--ui-font), sans-serif; }
+[data-look="new"] h1, [data-look="new"] h2, [data-look="new"] .wordmark b, [data-look="new"] .quote b, [data-look="new"] .stat b { font-family: var(--title-font), sans-serif; }
+[data-look="new"] .kv dd, [data-look="new"] .stat b, [data-look="new"] .registration-table td, [data-look="new"] .in { font-variant-numeric: tabular-nums; }
+[data-look="new"] h1 { font-size: 40px; margin: 28px 0 8px; }
+[data-look="new"] .lead { font-size: 16px; }
+[data-look="new"] .kicker { font-size: 12.5px; letter-spacing: .04em; text-transform: none; font-weight: 600; color: var(--muted); }
+
+/* 3. Menu: itens legíveis, grupos em frase normal */
+[data-look="new"] .nav a { font-size: 15px; color: var(--text); opacity: .82; padding: 8px 0 8px 14px; }
+[data-look="new"] .nav a:hover, [data-look="new"] .nav a.on { opacity: 1; }
+[data-look="new"] .nav-group > summary { padding: 12px 0 6px; }
+
+/* 4. Largura: conteúdo não estica além de 1200 */
+[data-look="new"] .main > .content { max-width: 1200px; }
+
+/* 5. Abas viram sublinhado, sem número (número fica para etapas) */
+[data-look="new"] .tabs { gap: 4px; margin: 22px 0 0; border-bottom: 1px solid var(--line); }
+[data-look="new"] .tabs a { height: 46px; padding: 0 14px; border: 0; border-radius: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; font-size: 15px; color: var(--muted); }
+[data-look="new"] .tabs a small { display: none; }
+[data-look="new"] .tabs a.on { background: none; color: var(--text); border-bottom-color: var(--brand); font-weight: 600; }
+
+/* 6. Números grandes em cartões, rótulo em frase */
+[data-look="new"] .stats { gap: 14px; border: 0; margin: 24px 0 8px; }
+[data-look="new"] .stat, [data-look="new"] .stat + .stat { padding: 16px 20px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+[data-look="new"] .stat .kicker { margin-bottom: 4px; }
+[data-look="new"] .stat b { font-size: 26px; font-weight: 500; }
+[data-look="new"] .stat span { font-size: 14px; }
+
+/* 7. Seções: título em cima, conteúdo embaixo, num painel discreto */
+[data-look="new"] .sec { display: block; margin-top: 16px; padding: 22px 24px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+[data-look="new"] .sec > div:first-child { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; margin-bottom: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+[data-look="new"] .sec h2 { font-size: 18px; font-weight: 600; margin: 0; }
+[data-look="new"] .sec .versions li:first-child, [data-look="new"] .sec .timeline > li:first-child { border-top: 0; padding-top: 0; }
+[data-look="new"] .sec .timeline { margin-top: 0; }
+[data-look="new"] .sec .hint { font-size: 14px; }
+[data-look="new"] .body { gap: 24px; margin-top: 8px; }
+[data-look="new"] .aside { padding-top: 16px; }
+
+/* 8. Pares rótulo/valor, campos e mensagens maiores */
+[data-look="new"] .kv { font-size: 15px; gap: 12px 16px; }
+[data-look="new"] .kv.wide { grid-template-columns: 240px minmax(0, 1fr); }
+[data-look="new"] .f > label:not(.drop), [data-look="new"] .f .label { font-size: 14px; color: var(--text); font-weight: 500; }
+[data-look="new"] .in { height: 48px; font-size: 16px; }
+[data-look="new"] .msg, [data-look="new"] .changed { font-size: 13.5px; }
+[data-look="new"] .chip { font-size: 15px; height: 40px; }
+
+/* 9. Tabelas: cabeçalho legível; palavra nunca quebra no meio */
+[data-look="new"] .registration-table th { font-size: 13px; font-weight: 600; color: var(--muted); }
+[data-look="new"] .registration-table td { overflow-wrap: normal; word-break: normal; }
+[data-look="new"] .registration-table td small { font-size: 13.5px; }
+[data-look="new"] .versions span, [data-look="new"] .timeline time, [data-look="new"] .diff { font-size: 14px; }
+[data-look="new"] .tag { font-size: 13px; height: 28px; }
+
+/* 10. Celular: tabela vira lista de blocos */
+@media (max-width: 760px) {
+  [data-look="new"] h1 { font-size: 30px; }
+  [data-look="new"] .sec { padding: 18px 16px; }
+  [data-look="new"] .registration-table thead { display: none; }
+  [data-look="new"] .registration-table tr { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  [data-look="new"] .registration-table td { padding: 0; border: 0; }
+  [data-look="new"] .registration-table td:first-child { grid-column: 1 / -1; font-weight: 600; }
+}
+</style></head>
+<body>
+<div class="app">
+<aside class="side">
+  <a class="wordmark" href="#"><span class="mark">GD</span><b>Gestão de apólices</b></a>
+  <details class="nav-group"><summary class="kicker">Carteira<span class="nav-chevron"></span></summary><nav class="nav"><a href="#">Painel</a></nav></details>
+  <details class="nav-group" open><summary class="kicker">Produtos<span class="nav-chevron"></span></summary><nav class="nav"><a class="on" href="#">Cadastro de produtos</a></nav></details>
+  <details class="nav-group"><summary class="kicker">Pessoas e entidades<span class="nav-chevron"></span></summary><nav class="nav"><a href="#">Prestadores</a></nav></details>
+  <details class="nav-group"><summary class="kicker">Ativos<span class="nav-chevron"></span></summary><nav class="nav"><a href="#">Cadastro de ativos</a></nav></details>
+  <details class="nav-group"><summary class="kicker">Negociação<span class="nav-chevron"></span></summary><nav class="nav"><a href="#">Casas de negociação</a></nav></details>
+  <details class="nav-group"><summary class="kicker">Administração<span class="nav-chevron"></span></summary><nav class="nav"><a href="#">Personalização</a></nav></details>
+</aside>
+<main class="main"><div class="content">
+  <div class="top"><div class="crumb" id="crumb"></div><div class="grow"></div>
+    <button class="icon-btn" type="button" id="theme" aria-label="Trocar o tema"><i class="ti ti-contrast-2"></i></button>
+    <div class="who"><i class="av">AD</i>admin</div></div>
+  <div id="content"></div>
+</div></main>
+</div>
+<nav class="mockbar" aria-label="Mock">
+  <a id="look-old" href="#">Atual</a><a id="look-new" href="#">Proposta</a><span></span>
+  <a id="v-product" href="#">Produto</a><a id="v-account" href="#">Conta</a><a id="v-form" href="#">Formulário</a><span></span>
+  <select id="font" aria-label="Fonte"><option value="jost">Jost (atual)</option><option value="inter">Inter</option><option value="plex">IBM Plex Sans</option><option value="manrope">Manrope</option><option value="mix">Jost títulos + Inter</option></select>
+</nav>
+<script>
+const p = new URLSearchParams(location.search);
+const view = p.get('view') || 'product';
+const look = p.get('look') || 'new';
+const root = document.documentElement;
+root.dataset.look = look;
+root.dataset.theme = p.get('theme') || 'dark';
+root.dataset.font = p.get('font') || 'jost';
+const fontSelect = document.getElementById('font');
+fontSelect.value = root.dataset.font;
+fontSelect.onchange = () => { location.search = link('font', fontSelect.value); };
+const link = (k, v) => { const q = new URLSearchParams(location.search); q.set(k, v); return '?' + q.toString(); };
+document.getElementById('look-old').href = link('look', 'old'); document.getElementById('look-new').href = link('look', 'new');
+for (const v of ['product', 'account', 'form']) document.getElementById('v-' + v).href = link('view', v);
+document.getElementById(look === 'new' ? 'look-new' : 'look-old').classList.add('on');
+document.getElementById('v-' + view).classList.add('on');
+document.getElementById('theme').onclick = () => { root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'; };
+
+const tabs = (on) => `<nav class="tabs">${['Visão geral', 'Regulamento', 'Apólice', 'Contas', 'Documentos', 'Histórico'].map((l, i) => `<a href="#" class="${l === on ? 'on' : ''}"><small>0${i + 1}</small>${l}</a>`).join('')}</nav>`;
+const kv = (rows) => `<dl class="kv wide">${rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`;
+let crumb = '', html = '';
+
+if (view === 'product') {
+  crumb = 'Produtos / <span>GLINA-USD-01</span>';
+  html = `<div class="head"><h1>Glina Conservador <mark>USD.</mark></h1><div class="actions"><a class="btn small" href="#">Editar</a><button class="btn small">Inativar</button><button class="btn small">Encerrar</button></div></div>
+  <p class="lead"><span class="tag active">Ativo</span> &nbsp; GLINA-USD-01 · moeda base USD</p>${tabs('Visão geral')}
+  <div class="stats"><div class="stat"><span class="kicker">Status</span><b>Ativo</b><span>desde 27/11/2026</span></div>
+    <div class="stat"><span class="kicker">Regulamento vigente</span><b>v1</b><span>em vigor desde 27/11/2026</span></div>
+    <div class="stat"><span class="kicker">Apólice</span><b>AP-2026-001</b><span>vigente até 26/11/2031</span></div></div>
+  <div class="body"><div>
+  <section class="sec"><div><h2>Perfil</h2><p class="hint">Do regulamento em vigor (v1). O que muda na v2 aparece marcado.</p></div>
+    ${kv([['Nível de risco', '2 de 5'], ['Retorno-alvo', 'SOFR + 2,00% a.a. <span class="changed">→ SOFR + 2,50% a.a. na v2</span>'], ['Liquidez', '30 dias'], ['Prazo médio máximo', '3,5 anos'], ['Classes elegíveis', 'Renda variável, Renda fixa'], ['Classe de ativo: Renda variável', '0% a 20% <span class="changed">→ 0% a 30% na v2</span>'], ['Moeda: USD', '80% a 100%']])}</section>
+  <section class="sec"><div><h2>Entrada e saída</h2><p class="hint">Sem taxas de entrada ou saída.</p></div>
+    ${kv([['Aplicação inicial mínima', 'USD 10.000,00'], ['Liquidação da aplicação', 'D+2'], ['Resgate mínimo', 'USD 1.000,00'], ['Liquidação do resgate', 'D+5'], ['Carência', '12 meses']])}</section>
+  </div><aside class="aside"><div class="quote"><b>Glina Conservador USD</b><span>GLINA-USD-01 · USD</span></div>
+    <dl class="kv"><dt>Seguradora</dt><dd>Atlântica Life</dd><dt>Documentos</dt><dd>2</dd><dt>Contas ativas</dt><dd>1</dd></dl></aside></div>`;
+}
+
+else if (view === 'account') {
+  crumb = 'Produtos / GLINA-USD-01 / <span>CUST-48211</span>';
+  html = `<div class="head"><h1>Conta <mark>CUST-48211.</mark></h1><div class="actions"><a class="btn small" href="#">Editar</a><button class="btn small">Inativar</button><button class="btn small">Encerrar</button></div></div>
+  <p class="lead"><span class="tag active">Ativa</span> &nbsp; Custódia de títulos · USD · apólice AP-2026-001</p>
+  <div class="stats"><div class="stat"><span class="kicker">Custodiante</span><b>Banco Custódia NY</b><span>executa: custodiante</span></div>
+    <div class="stat"><span class="kicker">Custo em vigor</span><b>v1</b><span>mínimo USD 500,00 ou 0,08% a.a.</span></div>
+    <div class="stat"><span class="kicker">Vigência</span><b>30/11/2026</b><span>até a apólice acabar</span></div></div>
+  <section class="sec"><div><h2>Custo do custodiante</h2><p class="hint">Versões com vigência. A que vale hoje está marcada.</p></div><div>
+    <ul class="versions"><li><b>v2</b><div>Vale a partir de 01/01/2027 · mínimo USD 400,00 ou 0,07% a.a.<br><span>linear, base 252, sobre valor de mercado, provisão diária · “renegociado”</span></div><span class="tag draft">próxima</span></li>
+    <li><b>v1</b><div>Em vigor desde 30/11/2026 · mínimo USD 500,00 ou 0,08% a.a.<br><span>linear, base 252, sobre valor de mercado, provisão diária</span></div><span class="tag active">em vigor</span></li></ul>
+    <a class="add" href="#"><i class="ti ti-plus"></i>Nova versão do custo</a></div></section>
+  <section class="sec"><div><h2>Operação e conciliação</h2><p class="hint">Como a conta é operada e conferida.</p></div>
+    ${kv([['Quem executa', 'Custodiante'], ['Canal das ordens', 'SWIFT'], ['BIC/SWIFT do custodiante', 'BCNYUS33'], ['Extrato', 'SWIFT MT535 (posição), diário'], ['Identificador dos ativos', 'ISIN']])}</section>
+  <section class="sec"><div><h2>Contas da apólice</h2><p class="hint">Exemplo de tabela no novo visual.</p></div>
+    <div class="registration-table-wrap"><table class="registration-table"><thead><tr><th>Conta</th><th>Custodiante</th><th>Status</th><th>Custo do custodiante</th><th>Ação</th></tr></thead><tbody>
+    <tr><td>CUST-48211<small>Custódia de títulos</small></td><td>Banco Custódia NY<small>sem corretora</small></td><td><span class="tag active">Ativa</span></td><td>v1 · mínimo USD 500,00 ou 0,08% a.a.</td><td><a class="link" href="#">Abrir →</a></td></tr>
+    <tr><td>CASH-48211<small>Caixa</small></td><td>Banco Custódia NY<small>sem corretora</small></td><td><span class="tag draft">Rascunho</span></td><td><span class="empty">sem custo em vigor</span></td><td><a class="link" href="#">Abrir →</a></td></tr></tbody></table></div></section>
+  <section class="sec"><div><h2>Histórico</h2><p class="hint">Quem mudou o quê, quando e por quê.</p></div><div>
+    <ul class="timeline"><li><time><b>30/11/2026</b>16:05 · admin</time><div><div class="what"><small>Conta</small>Status alterado</div><ul class="diff"><li>status: <s>Rascunho</s> → <b>Ativa</b></li></ul></div></li>
+    <li><time><b>30/11/2026</b>16:03 · admin</time><div><div class="what"><small>Custo v1</small>Criado</div><ul class="diff"><li>mínimo: <s>—</s> → <b>500,00</b></li><li>variável (% a.a.): <s>—</s> → <b>0,08% a.a.</b></li></ul></div></li></ul></div></section>`;
+}
+
+else {
+  crumb = 'Produtos / GLINA-USD-01 / CUST-48211 / <span>Custo v2</span>';
+  const chips = (items) => `<div class="chips">${items.map(([l, on]) => `<label class="chip"><input type="radio" name="${l}"${on ? ' checked' : ''}><i class="ti ti-check"></i>${l}</label>`).join('')}</div>`;
+  html = `<form class="registration-form"><h1>Custo <mark>v2.</mark></h1>
+  <p class="lead">Custo do custodiante (Banco Custódia NY) na conta CUST-48211. A v1 continua gravada; a v2 vale a partir da data abaixo.</p>
+  <div class="body"><div>
+  <section class="sec"><div><h2>Componentes</h2><p class="hint">Pelo menos um. O mínimo é o piso do variável: cobra o maior dos dois.</p></div><div class="grid">
+    <div class="f"><label>Mínimo</label><div class="prefix"><span>USD</span><input class="in" value="400,00"></div><div class="changed">Na v1: <s>USD 500,00</s></div></div>
+    <div class="f"><label>Variável</label><div class="suffix"><input class="in" value="0,07"><em>% a.a.</em></div><div class="changed">Na v1: <s>0,08% a.a.</s></div></div>
+    <div class="f"><label>Fixo</label><div class="prefix"><span>USD</span><input class="in" placeholder="Opcional"></div></div>
+    <div class="f"><label>Período do fixo</label><select class="in"><option>Mensal</option></select></div></div></section>
+  <section class="sec"><div><h2>Cálculo do variável</h2><p class="hint">Como a taxa anual vira custo de cada dia.</p></div><div class="grid">
+    <div class="f full"><span class="label">Convenção</span>${chips([['Linear (juro simples)', 1], ['Exponencial (composto)', 0]])}</div>
+    <div class="f"><span class="label">Base de dias</span>${chips([['252', 1], ['360', 0], ['365', 0]])}</div>
+    <div class="f"><label>Sobre</label><select class="in"><option>Valor de mercado</option></select></div>
+    <div class="f full"><p class="msg">Exemplo, sobre USD 10.000.000,00 a 0,07% a.a. e base 252: <b>linear</b> = USD 27,78 por dia · <b>exponencial</b> = USD 27,77 por dia.</p></div></div></section>
+  <section class="sec"><div><h2>Vigência e motivo</h2><p class="hint">Começa depois da v1 (30/11/2026). Motivo obrigatório.</p></div><div class="grid">
+    <div class="f"><label>Vale a partir de <em>*</em></label><input class="in" type="date" value="2027-01-01"></div>
+    <div class="f full"><label>Por que mudou? <em>*</em></label><textarea class="in" rows="3">Renegociado no contrato de 2027.</textarea></div></div></section>
+  </div><aside class="aside"><div class="quote"><b>v2 · USD</b><span>Banco Custódia NY · conta CUST-48211</span></div>
+    <ul class="checks"><li><i class="ti ti-info-circle"></i>Depois de salva, a versão não muda</li><li><i class="ti ti-info-circle"></i>A v1 continua valendo até o início da v2</li></ul></aside></div>
+  <div class="bar"><span class="note">Versão nova do custo</span><div class="grow"></div><a class="btn" href="#">Cancelar</a><button class="btn primary" type="button">Salvar v2</button></div></form>`;
+}
+document.getElementById('content').innerHTML = html;
+document.getElementById('crumb').innerHTML = crumb;
+</script>
+</body></html>

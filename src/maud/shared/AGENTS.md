@@ -12,6 +12,9 @@ Base de todos os módulos. **Não importa nenhum módulo de negócio.** Mudança
 - `db.py`: `@append_only` marca o model de ledger; `apply_protections` cria a função e os triggers a cada `migrate` (ligado ao `post_migrate` no `apps.py`)
 - `http.py`: autenticação por X-Api-Key (provisória)
 - `testing.py`: `ApiClient` para testes (fixture `api` no `conftest.py` da raiz)
+- `formatting.py`: texto brasileiro para as telas (`number`, `money`, `day`, `moment`, `parse_decimal`)
+- `screens.py`: apoio às telas (campos de formulário, `actor_id`, `add_domain_error`); templates
+  `web/_field.html`, `web/_choices.html` e `web/_form_errors.html` desenham os campos
 
 ## Invariantes
 - Nenhum float. Nenhum arredondamento implícito.

@@ -1,0 +1,51 @@
+{% extends "web/base.html" %}
+{% block title %}Conta {{ account.external_id }} · {{ product.code }}{% endblock %}
+{% block crumb %}<a href="{% url 'products_list' %}">Produtos</a> / <a href="{% url 'accounts_product' product.id %}">{{ product.code }}</a> / <span>{{ account.external_id }}</span>{% endblock %}
+{% block content %}
+<div class="head">
+  <h1>{{ title_start }} <mark>{{ title_last }}.</mark></h1>
+  <div class="actions">
+    {% if can_edit %}<a class="btn small" href="{% url 'accounts_edit' product.id account.id %}">Editar</a>{% endif %}
+    {% for action in actions %}<button type="button" class="btn small{% if action.primary %} primary{% endif %}" data-dialog="status-{{ action.status|lower }}">{{ action.label }}</button>{% endfor %}
+  </div>
+</div>
+<p class="lead"><span class="tag {{ status_style }}">{{ status_label }}</span> &nbsp; {{ type_label }} · {{ account.currency_id }} · apólice {{ policy.policy_number }}</p>
+
+<div class="stats">
+  <div class="stat"><span class="kicker">Custodiante</span><b>{{ custodian }}</b><span>executa: {{ executor }}</span></div>
+  <div class="stat"><span class="kicker">Custo em vigor</span>{% if fee %}<b>v{{ fee.version }}</b><span>{{ fee_summary }}</span>{% else %}<b>—</b><span>nenhum: a conta não pode ser ativada</span>{% endif %}</div>
+  <div class="stat"><span class="kicker">Vigência</span><b>{{ account.effective_from|date:"d/m/Y" }}</b><span>{{ validity_until }}</span></div>
+</div>
+
+<section class="sec"><div><h2>Custo do custodiante</h2><p class="hint">Versões com vigência. A que vale hoje está marcada.</p></div><div>
+  {% if versions %}<ul class="versions">{% for row in versions %}<li><b>v{{ row.fee.version }}</b><div>{{ row.when }} · {{ row.summary }}<br><span>{{ row.details }}{% if row.fee.reason %} · “{{ row.fee.reason }}”{% endif %}</span></div><span class="tag {{ row.style }}">{% if row.style == "active" %}em vigor{% elif row.style == "draft" %}próxima{% else %}substituída{% endif %}</span></li>{% endfor %}</ul>
+  {% else %}<p class="empty">Nenhuma versão ainda. Cadastre para poder ativar a conta.</p>{% endif %}
+  {% if can_fee %}<a class="add" href="{% url 'accounts_fee_new' product.id account.id %}"><i class="ti ti-plus" aria-hidden="true"></i>{% if versions %}Nova versão do custo{% else %}Cadastrar o custo do custodiante{% endif %}</a>{% endif %}
+</div></section>
+
+<section class="sec"><div><h2>Operação e conciliação</h2><p class="hint">Como a conta é operada e conferida.</p></div>
+  <dl class="kv wide">{% for label, value in operation %}<dt>{{ label }}</dt><dd>{{ value }}</dd>{% endfor %}</dl></section>
+
+<section class="sec"><div><h2>Histórico</h2><p class="hint">Quem mudou o quê, quando e por quê. O histórico nunca é apagado.</p></div><div>
+  <ul class="timeline">{% for entry in history %}<li><time><b>{{ entry.date }}</b>{{ entry.time }} · {{ entry.who }}</time><div>
+    <div class="what"><small>{{ entry.subject }}</small>{{ entry.action }}</div>
+    <ul class="diff">{% for change in entry.changes %}<li>{{ change.field }}: <s>{{ change.before }}</s> → <b>{{ change.after }}</b></li>{% endfor %}</ul>
+    {% if entry.reason %}<div class="reason">{{ entry.reason }}</div>{% endif %}</div></li>{% empty %}<li><p class="empty">Nada registrado.</p></li>{% endfor %}</ul>
+</div></section>
+
+{% for action in actions %}
+<dialog class="confirm" id="status-{{ action.status|lower }}" aria-labelledby="status-{{ action.status|lower }}-title">
+  {% if action.missing %}
+  <h2 id="status-{{ action.status|lower }}-title">Ainda não dá para ativar</h2>
+  <p>Falta {{ action.missing|join:" e " }}.</p>
+  <div class="actions"><button type="button" class="btn primary" data-dialog-close>Entendi</button></div>
+  {% else %}
+  <form method="post" action="{% url 'accounts_status' product.id account.id %}">{% csrf_token %}<input type="hidden" name="status" value="{{ action.status }}">
+    <h2 id="status-{{ action.status|lower }}-title">{{ action.title }}</h2><p>{{ action.text }}</p>
+    <div class="f"><label for="status-reason-{{ action.status|lower }}">Motivo (opcional, fica no histórico)</label><textarea class="in" id="status-reason-{{ action.status|lower }}" name="reason" rows="2"></textarea></div>
+    <div class="actions"><button type="button" class="btn" data-dialog-close>Cancelar</button><button type="submit" class="btn {% if action.danger %}danger{% else %}primary{% endif %}">{{ action.confirm }}</button></div>
+  </form>
+  {% endif %}
+</dialog>
+{% endfor %}
+{% endblock %}

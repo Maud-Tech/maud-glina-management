@@ -15,6 +15,18 @@ Modelo:
 
 ---
 
+## 2026-11-30 · web · ajuste visual: Inter no texto, seções em painéis
+- **O que mudou:** nova seção no fim do `app.css`, valendo para todas as telas. Texto em Inter 16px regular (Jost fica nos títulos), nada abaixo de 13px, título de tela 40px; contraste maior em texto de apoio e filetes; seções em painéis discretos com título em cima; números grandes em cartões; rótulos de grupo sem caixa alta espaçada; abas sublinhadas sem número (etapas do regulamento continuam em pílulas, classe nova `.steps`); conteúdo com no máximo 1200px; tabelas que não quebram palavra e viram blocos no celular. Fonte Inter 5.1.0 (OFL) copiada para `web/static/web/vendor/` com a licença. `docs/ui.md` atualizado.
+- **Por quê:** layout percebido como confuso e sobrecarregado, fonte pequena e seções pouco claras. Mock `docs/ui/refresh-preview.html` aprovado pelo Victor em 30/11, com Jost nos títulos e Inter no texto.
+- **Pendente / atenção:** muda a regra visual "filetes no lugar de caixas" do `docs/ui.md` e a fonte citada no ADR 0010 (agora Jost + Inter). Mexe em `web/` (CSS e fonte): avisar o time. Telas novas seguem o `docs/ui.md` atualizado.
+- **Autor:** Victor (+ IA)
+
+## 2026-11-30 · providers, accounts · telas de prestadores, contas e custos
+- **O que mudou:** telas no padrão do protótipo `docs/ui/accounts-preview.html`. Prestadores (lista, novo, editar, arquivar) no grupo Pessoas e entidades. Aba Contas no produto (contas da apólice, custo da seguradora), abrir e editar conta, detalhe da conta (custo em vigor, versões, operação, conciliação, histórico, ativar/inativar/encerrar com confirmação) e versão nova do custo do custodiante ou da seguradora, com o valor anterior ao lado e o exemplo de um dia sobre USD 10 milhões nas duas convenções. Apoio comum novo em `shared/formatting.py`, `shared/screens.py` e nos templates `web/_field.html`, `_choices.html`, `_form_errors.html`. Fachadas novas: `products.api.product_view` e `providers.api.provider_choices`. `MenuItem.covers_prefix` virou `covers` (tupla). No celular (`app.css`), as seções, o resumo lateral e a barra de ações de qualquer tela passam a caber em 375 px; corrige também o detalhe do produto e a Personalização, que passavam da largura.
+- **Por quê:** protótipo aprovado pelo Victor em 30/11, com as respostas do `accounts-scenarios.md`.
+- **Pendente / atenção:** a aba Contas é uma página do `accounts` com o cabeçalho do produto (o `products` não importa o `accounts`; só aponta para a rota pelo nome). Mexe em `shared/`, `web/` e nas fachadas de `products` e `providers`: avisar o time. Sem migration nova. A lista de prestadores não mostra em quantas contas cada um é usado (o `providers` não lê contas).
+- **Autor:** Victor (+ IA)
+
 ## 2026-11-30 · providers, accounts · contas e prestadores da apólice (models + slices)
 - **O que mudou:** dois módulos novos. `providers`: prestador = empresa jurídica com papéis (seguradora, custodiante, corretora) e BIC/SWIFT, com histórico; a seguradora de apólice entra sozinha com o papel. `accounts`: contas da apólice (N por apólice) com custodiante, corretora principal, moeda da apólice, forma de operação, vigência dentro da apólice, status e dados de conciliação; tabelas de custo versionadas (da apólice = seguradora, da conta = custodiante: mínimo como piso, fixo, variável linear ou exponencial, base 252, provisão diária ou mensal, cobrança mensal proporcional); histórico append-only; job que encerra as contas de apólice expirada. 13 slices, sem telas.
 - **Por quê:** task "Cadastro de Contas e Prestadores da Policy". Desenho e respostas no doc "Contas e Prestadores da Apólice: esquema e perguntas" (30/11): sugestões aceitas, base de 252 dias.

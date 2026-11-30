@@ -23,4 +23,6 @@ urlpatterns = [
     path("", include("maud.modules.entities.pages")),
     path("", include("maud.modules.assets.pages")),
     path("", include("maud.modules.products.pages")),
+    path("", include("maud.modules.providers.pages")),
+    path("", include("maud.modules.accounts.pages")),
 ]

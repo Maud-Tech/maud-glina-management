@@ -1,0 +1,46 @@
+{% extends "web/base.html" %}
+{% block title %}Custo v{{ version }} · {{ product.code }}{% endblock %}
+{% block crumb %}<a href="{% url 'products_list' %}">Produtos</a> / <a href="{% url 'accounts_product' product.id %}">{{ product.code }}</a> / {% if account %}<a href="{% url 'accounts_detail' product.id account.id %}">{{ account.external_id }}</a> / {% endif %}<span>Custo v{{ version }}</span>{% endblock %}
+{% block content %}
+<form method="post" class="registration-form" novalidate>{% csrf_token %}
+<h1>Custo <mark>v{{ version }}.</mark></h1>
+<p class="lead">{{ owner_text }}{% if previous %} A v{{ previous.version }} continua gravada; a v{{ version }} vale a partir da data abaixo.{% endif %}</p>
+{% include "web/_form_errors.html" %}
+<div class="body"><div>
+  <section class="sec"><div><h2>Componentes</h2><p class="hint">Pelo menos um. O mínimo é o piso do variável: cobra o maior dos dois.</p></div>
+    <div class="grid">
+      {% include "web/_field.html" with field=form.minimum_amount label="Mínimo" prefix=currency was=was.minimum_amount was_label=was_label only %}
+      {% include "web/_field.html" with field=form.variable_rate_pct label="Variável" suffix="% a.a." was=was.variable_rate_pct was_label=was_label only %}
+      {% include "web/_field.html" with field=form.fixed_amount label="Fixo" prefix=currency was=was.fixed_amount was_label=was_label only %}
+      {% include "web/_field.html" with field=form.fixed_period label="Período do fixo" only %}
+    </div></section>
+  <section class="sec"><div><h2>Cálculo do variável</h2><p class="hint">Como a taxa anual vira custo de cada dia.</p></div>
+    <div class="grid">
+      {% include "web/_choices.html" with field=form.rate_convention label="Convenção" full=True only %}
+      {% include "web/_choices.html" with field=form.day_count_basis label="Base de dias" only %}
+      {% include "web/_field.html" with field=form.calculation_base label="Sobre" only %}
+      {% if example %}<div class="f full"><p class="msg">Exemplo, sobre {{ example.balance }} a {{ example.rate }}% a.a. e base {{ example.basis }}: <b>linear</b> = {{ example.linear }} por dia · <b>exponencial</b> = {{ example.exponential }} por dia.</p></div>{% endif %}
+    </div></section>
+  <section class="sec"><div><h2>Provisão e cobrança</h2><p class="hint">Provisão é quando o custo é lançado; cobrança é quando é pago.</p></div>
+    <div class="grid">
+      {% include "web/_choices.html" with field=form.accrual_frequency label="Provisão" only %}
+      {% include "web/_field.html" with field=form.billing_frequency label="Cobrança" only %}
+      <div class="f full"><label class="check"><input type="checkbox" name="prorate_partial_periods"{% if form.prorate_partial_periods.value %} checked{% endif %}> Proporcional nos meses de abertura e encerramento</label></div>
+    </div></section>
+  <section class="sec"><div><h2>Vigência e motivo</h2><p class="hint">{% if previous %}Começa depois da v{{ previous.version }} ({{ previous.effective_from|date:"d/m/Y" }}). Motivo obrigatório.{% else %}Primeira versão: o motivo é opcional.{% endif %}</p></div>
+    <div class="grid">
+      {% include "web/_field.html" with field=form.effective_from label="Vale a partir de" required=True only %}
+      {% include "web/_field.html" with field=form.reason label="Por que mudou?" required=previous full=True only %}
+    </div></section>
+</div>
+<aside class="aside"><div class="quote"><b>v{{ version }} · {{ currency }}</b><span>{{ payer }}{% if account %} · conta {{ account.external_id }}{% else %} · apólice {{ policy.policy_number }}{% endif %}</span></div>
+  <ul class="checks">
+    <li><i class="ti ti-info-circle" aria-hidden="true"></i>Depois de salva, a versão não muda: para corrigir, crie outra</li>
+    {% if previous %}<li><i class="ti ti-info-circle" aria-hidden="true"></i>A v{{ previous.version }} continua valendo até o início da v{{ version }}</li>{% endif %}
+  </ul></aside>
+</div>
+<div class="bar"><span class="note">Versão nova do custo</span><div class="grow"></div>
+  <a class="btn" href="{{ back }}">Cancelar</a>
+  <button class="btn primary" type="submit">Salvar v{{ version }} <i class="ti ti-check" aria-hidden="true"></i></button></div>
+</form>
+{% endblock %}

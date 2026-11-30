@@ -7,12 +7,14 @@ Não tem model nem regra de negócio. Lê dos módulos só pelo `api.py` deles.
 - `templates/web/base.html`: layout de toda tela (menu, barra de cima, avisos). Tela de slice faz `{% extends "web/base.html" %}` e preenche `title`, `crumb` e `content`.
 - `templates/web/_sidebar.html`, `_wordmark.html`: menu e marca da gestora.
 - `templates/web/login.html`, `dashboard.html`: entrar e painel.
+- `templates/web/_field.html`, `_choices.html`, `_form_errors.html`: campo com rótulo, ajuda, erro e
+  valor anterior; escolha em pílulas (rádio ou caixas); erros do formulário. Use com `include ... only`.
 - `navigation.py`: o menu. Tela nova entra aqui, no grupo certo, com a permissão de quem pode abrir.
 - `context_processors.py`: toda tela recebe `shell` (identidade da gestora, tema, menu).
 - `views.py`, `urls.py`: entrar, sair, painel.
 - `static/web/app.css`: todos os componentes. Tela não traz CSS próprio.
 - `static/web/app.js`: troca de tema, prévia da cor, menu recolhível, confirmação (`data-dialog`), linhas repetidas (`data-row-add`/`data-row-remove`) e alvo do limite filtrado pela dimensão.
-- `static/web/vendor/`: htmx 2.0.4, fonte Jost e ícones Tabler 3.19.0, com as licenças. Nada vem de CDN.
+- `static/web/vendor/`: htmx 2.0.4, fontes Jost (títulos) e Inter 5.1.0 (texto) e ícones Tabler 3.19.0, com as licenças. Nada vem de CDN.
 
 ## Invariantes
 - Tela grava só pelo handler da slice, nunca direto no model.

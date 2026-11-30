@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Contas e prestadores · proposta Glina</title>
+<link rel="stylesheet" href="../../src/maud/web/static/web/vendor/tabler-icons.min.css">
+<link rel="stylesheet" href="../../src/maud/web/static/web/app.css">
+<style>
+/* Somente protótipo: usa os componentes do app.css. O que for novo e aprovado vai para lá. */
+.tag.plain::before { display: none; }
+.prototype { padding: 10px 0 0; color: var(--faint); font-size: 11px; letter-spacing: .2em; text-transform: uppercase; }
+.pills { display: flex; gap: 8px; flex-wrap: wrap; }
+.formula { border-left: 2px solid var(--line-2); padding: 4px 0 4px 14px; margin-top: 16px; font-size: 13.5px; color: var(--muted); }
+.formula b { color: var(--text); font-weight: 400; }
+.switch { display: flex; align-items: center; gap: 12px; font-size: 14.5px; font-weight: 400; }
+.switch i { width: 38px; height: 22px; border-radius: 99px; background: var(--brand); position: relative; flex: none; }
+.switch i::after { content: ""; position: absolute; top: 3px; left: 19px; width: 16px; height: 16px; border-radius: 50%; background: var(--on-brand); }
+</style></head>
+<body>
+<div class="app">
+<aside class="side">
+  <a class="wordmark" href="?view=product"><span class="mark">GD</span><b>Gestão de apólices</b></a>
+  <details class="nav-group"><summary class="kicker">Carteira<span class="nav-chevron"></span></summary><nav class="nav"><a href="#">Painel</a></nav></details>
+  <details class="nav-group" id="g-products"><summary class="kicker">Produtos<span class="nav-chevron"></span></summary><nav class="nav"><a id="n-products" href="?view=product">Cadastro de produtos</a></nav></details>
+  <details class="nav-group" id="g-people"><summary class="kicker">Pessoas e entidades<span class="nav-chevron"></span></summary><nav class="nav"><a href="#">Moedas</a><a href="#">Países</a><a href="#">Pessoas físicas e jurídicas</a><a id="n-providers" href="?view=providers">Prestadores</a></nav></details>
+  <details class="nav-group"><summary class="kicker">Ativos<span class="nav-chevron"></span></summary><nav class="nav"><a href="#">Cadastro de ativos</a></nav></details>
+  <details class="nav-group"><summary class="kicker">Administração<span class="nav-chevron"></span></summary><nav class="nav"><a href="#">Personalização</a></nav></details>
+</aside>
+<main class="main">
+  <div class="top"><div class="crumb" id="crumb"></div><div class="grow"></div>
+    <button class="icon-btn" type="button" id="theme" aria-label="Trocar o tema"><i class="ti ti-contrast-2"></i></button>
+    <div class="who"><i class="av">AD</i>admin</div></div>
+  <div class="prototype">Proposta visual · dados ilustrativos · nada é gravado</div>
+  <div id="content"></div>
+</main>
+</div>
+<script>
+const params = new URLSearchParams(location.search);
+const view = params.get('view') || 'product';
+document.documentElement.dataset.theme = params.get('theme') || 'dark';
+document.getElementById('theme').onclick = () => { const r = document.documentElement; r.dataset.theme = r.dataset.theme === 'dark' ? 'light' : 'dark'; };
+
+const tag = (cls, label) => `<span class="tag ${cls}">${label}</span>`;
+const field = (label, value = '', o = {}) => {
+  const req = o.req ? ' <em>*</em>' : '';
+  let input;
+  if (o.options) input = `<select class="in"${o.disabled ? ' disabled' : ''}>${o.options.map(x => `<option${x === value ? ' selected' : ''}>${x}</option>`).join('')}</select>`;
+  else if (o.area) input = `<textarea class="in" rows="3" style="height:auto;padding-top:12px">${value}</textarea>`;
+  else if (o.suffix) input = `<div class="suffix"><input class="in" value="${value}"><em>${o.suffix}</em></div>`;
+  else if (o.prefix) input = `<div class="prefix"><span>${o.prefix}</span><input class="in" value="${value}" placeholder="${o.ph || ''}"></div>`;
+  else input = `<input class="in" type="${o.type || 'text'}" value="${value}" placeholder="${o.ph || ''}"${o.disabled ? ' disabled' : ''}>`;
+  const msg = o.msg ? `<div class="msg">${o.msg}</div>` : '';
+  const was = o.was ? `<div class="changed">Na v1: <s>${o.was}</s></div>` : '';
+  return `<div class="f${o.full ? ' full' : ''}${o.bad ? ' bad' : ''}"><label>${label}${req}</label>${input}${msg}${was}</div>`;
+};
+const sec = (title, hint, inner, grid = true) => `<section class="sec"><div><h2>${title}</h2><p class="hint">${hint}</p></div>${grid ? `<div class="grid">${inner}</div>` : `<div>${inner}</div>`}</section>`;
+const chips = (items) => `<div class="chips">${items.map(([l, on]) => `<label class="chip"><input type="checkbox"${on ? ' checked' : ''}><i class="ti ti-check"></i>${l}</label>`).join('')}</div>`;
+const radios = (name, items) => `<div class="chips">${items.map(([l, on]) => `<label class="chip"><input type="radio" name="${name}"${on ? ' checked' : ''}><i class="ti ti-check"></i>${l}</label>`).join('')}</div>`;
+const bar = (note, buttons) => `<div class="bar"><span class="note">${note}</span><div class="grow"></div>${buttons}</div>`;
+const tabs = (on) => `<nav class="tabs">${[['overview','Visão geral'],['mandate','Regulamento'],['policy','Apólice'],['accounts','Contas'],['documents','Documentos'],['history','Histórico']].map(([k, l], i) => `<a class="${k === on ? 'on' : ''}" href="${k === 'accounts' ? '?view=product' : '#'}"><small>0${i + 1}</small>${l}</a>`).join('')}</nav>`;
+const ACCOUNTS = [
+  ['CUST-48211', 'Custódia de títulos', 'Banco Custódia NY', 'Corretora Atlas', ['active', 'Ativa'], 'v1 · mínimo USD 500 ou 0,08% a.a.'],
+  ['CASH-48211', 'Caixa', 'Banco Custódia NY', '—', ['active', 'Ativa'], 'v1 · fixo USD 150/mês'],
+  ['CUST-90117', 'Custódia de títulos', 'Global Custody Ltd', '—', ['draft', 'Rascunho'], 'sem custo: não pode ativar'],
+];
+let crumb = '', html = '';
+const nav = (group, item) => { document.getElementById(group).open = true; document.getElementById(item).classList.add('on'); };
+
+if (view === 'providers') {
+  nav('g-people', 'n-providers');
+  crumb = 'Pessoas e entidades / <span>Prestadores</span>';
+  const rows = [
+    ['Atlântica Life Assurance Ltd', [['Seguradora']], 'ATLABMHM', 1, 'apólice AP-2026-001'],
+    ['Banco Custódia NY', [['Custodiante'], ['Corretora']], 'BCNYUS33', 2, '2 contas'],
+    ['Corretora Atlas', [['Corretora']], '—', 1, '1 conta'],
+    ['Global Custody Ltd', [['Custodiante']], 'GLCULU2L', 1, '1 conta'],
+    ['Northbridge Insurance Company', [['Seguradora']], '—', 1, 'apólice NB-7781'],
+  ];
+  html = `<h1>Seus <mark>prestadores.</mark></h1>
+  <p class="lead">Empresas do cadastro de entidades com o papel que exercem: seguradora, custodiante ou corretora. A seguradora de cada apólice entra aqui sozinha.</p>
+  <div class="registration-toolbar">
+    <div class="f"><label>Buscar pelo nome</label><input class="in" placeholder="Digite para buscar"></div>
+    <div class="f"><label>Papel</label><select class="in"><option>Todos</option><option>Seguradora</option><option>Custodiante</option><option>Corretora</option></select></div>
+    <label class="check"><input type="checkbox"> Mostrar arquivados</label>
+    <button class="btn">Filtrar</button><a class="btn primary" href="?view=provider">Novo prestador</a></div>
+  <div class="registration-table-wrap"><table class="registration-table"><thead><tr><th>Empresa</th><th>Papéis</th><th>BIC/SWIFT</th><th>Em uso</th><th>Ação</th></tr></thead><tbody>
+  ${rows.map(([n, roles, bic, , use]) => `<tr><td>${n}</td><td>${roles.map(([r]) => `<span class="tag plain">${r}</span>`).join(' ')}</td><td>${bic}</td><td>${use}</td><td><a class="link" href="?view=provider&mode=edit">Abrir →</a></td></tr>`).join('')}
+  </tbody></table></div><p class="msg">5 registros · Página 1 de 1</p>`;
+}
+
+else if (view === 'provider') {
+  nav('g-people', 'n-providers');
+  const edit = params.get('mode') === 'edit';
+  crumb = `<a href="?view=providers">Prestadores</a> / <span>${edit ? 'Banco Custódia NY' : 'Novo prestador'}</span>`;
+  html = `<form class="registration-form"><div class="head"><h1>${edit ? 'Banco Custódia <mark>NY.</mark>' : 'Novo <mark>prestador.</mark>'}</h1>${edit ? '<div class="actions"><button type="button" class="btn small" data-dialog="archive">Arquivar</button></div>' : ''}</div>
+  <p class="lead">${edit ? 'Usado em 2 contas. Tirar um papel não muda as contas que já usam este prestador.' : 'A empresa vem do cadastro de pessoas jurídicas. Uma empresa, um prestador.'}</p>
+  <div class="body"><div>
+  ${sec('Empresa', 'Só pessoas jurídicas. Não muda depois de salvo.', field('Empresa', 'Banco Custódia NY', { req: true, options: ['Banco Custódia NY', 'Global Custody Ltd', 'Corretora Atlas'], disabled: edit, msg: edit ? '' : 'Não achou? Cadastre em Pessoas físicas e jurídicas.' }) + field('BIC/SWIFT', 'BCNYUS33', { msg: '8 ou 11 caracteres. Usado na conciliação.' }))}
+  ${sec('Papéis', 'Pelo menos um. Custodiante e corretora aparecem na conta; seguradora, na apólice.', chips([['Seguradora', 0], ['Custodiante', 1], ['Corretora', 1]]), false)}
+  ${sec('Observações', 'Contatos operacionais, horários de corte.', field('Observações', 'Corte de instruções: 15h NY.', { full: true, area: true }))}
+  ${edit ? sec('Motivo', 'Opcional. Fica no histórico.', field('Por que está alterando?', '', { full: true, area: true })) : ''}
+  </div><aside class="aside"><div class="quote"><b>Banco Custódia NY</b><span>Custodiante · Corretora</span></div>
+  ${edit ? '<dl class="kv"><dt>Contas como custodiante</dt><dd>2</dd><dt>Contas como corretora</dt><dd>0</dd><dt>Última alteração</dt><dd>30/11/2026</dd></dl>' : ''}</aside></div>
+  ${bar(edit ? 'Alteração de prestador' : 'Prestador novo', '<a class="btn" href="?view=providers">Cancelar</a><a class="btn primary" href="?view=providers">Salvar prestador</a>')}
+  <dialog class="confirm" id="archive"><h2>Arquivar o Banco Custódia NY?</h2><p>Ele sai das listas de escolha. As 2 contas que já o usam continuam como estão.</p><div class="f"><label>Motivo (opcional, fica no histórico)</label><textarea class="in" rows="2"></textarea></div><div class="actions"><button type="button" class="btn" data-dialog-close>Cancelar</button><button type="button" class="btn danger" data-dialog-close>Arquivar</button></div></dialog></form>`;
+}
+
+else if (view === 'product') {
+  nav('g-products', 'n-products');
+  crumb = '<a href="#">Produtos</a> / <span>GLINA-USD-01</span>';
+  html = `<div class="head"><h1>Glina Conservador <mark>USD.</mark></h1><div class="actions"><a class="btn small" href="#">Editar</a><button class="btn small">Inativar</button><button class="btn small">Encerrar</button></div></div>
+  <p class="lead">${tag('active', 'Ativo')} &nbsp; GLINA-USD-01 · moeda base USD</p>${tabs('accounts')}
+  <div class="stats"><div class="stat"><span class="kicker">Contas ativas</span><b>2</b><span>de 3 cadastradas</span></div>
+    <div class="stat"><span class="kicker">Custo da seguradora</span><b>0,50% a.a.</b><span>v1 em vigor desde 27/11/2026</span></div>
+    <div class="stat"><span class="kicker">Seguradora</span><b>Atlântica Life</b><span>apólice AP-2026-001</span></div></div>
+  <section class="sec"><div><h2>Contas</h2><p class="hint">Onde ficam os ativos da apólice. Cada conta tem um custodiante e o custo dele.</p></div><div>
+    <div class="registration-table-wrap"><table class="registration-table"><thead><tr><th>Conta</th><th>Custodiante</th><th>Status</th><th>Custo do custodiante</th><th>Ação</th></tr></thead><tbody>
+    ${ACCOUNTS.map(([n, type, cust, brk, st, fee]) => `<tr><td>${n}<small>${type}</small></td><td>${cust}<small>${brk === '—' ? 'executa o custodiante' : 'executa ' + brk}</small></td><td>${tag(st[0], st[1])}</td><td>${fee}</td><td><a class="link" href="?view=account">Abrir →</a></td></tr>`).join('')}
+    </tbody></table></div><a class="add" href="?view=account-new"><i class="ti ti-plus"></i>Abrir conta</a></div></section>
+  <section class="sec"><div><h2>Custo da seguradora</h2><p class="hint">Cobrado pela seguradora sobre a apólice. Muda só por versão nova.</p></div><div>
+    <ul class="versions"><li><b>v1</b><div>Em vigor desde 27/11/2026 · 0,50% a.a. linear, base 252, sobre o PL, provisão diária<br><span>admin, 27/11/2026</span></div><a class="link" href="?view=fee&owner=policy">Nova versão →</a></li></ul></div></section>`;
+}
+
+else if (view === 'account-new') {
+  nav('g-products', 'n-products');
+  crumb = '<a href="#">Produtos</a> / <a href="?view=product">GLINA-USD-01</a> / <span>Abrir conta</span>';
+  html = `<form class="registration-form"><h1>Abrir <mark>conta.</mark></h1>
+  <p class="lead">A conta nasce em rascunho, na moeda da apólice (USD). Para ativar, cadastre o custo do custodiante.</p>
+  <div class="body"><div>
+  ${sec('Conta', 'Custodiante e número não mudam depois que a conta sai do rascunho.',
+    field('Tipo', 'Custódia de títulos', { req: true, options: ['Custódia de títulos', 'Caixa'] }) +
+    field('Número da conta no custodiante', 'CUST-90117', { req: true, msg: 'Único no custodiante.' }) +
+    field('Custodiante', 'Global Custody Ltd', { req: true, options: ['Banco Custódia NY', 'Global Custody Ltd'], msg: 'Só prestadores com o papel de custodiante.' }) +
+    field('Moeda', 'USD · US Dollar', { options: ['USD · US Dollar'], disabled: true, msg: 'A da apólice.' }))}
+  ${sec('Operação', 'Quem executa as ordens e por onde elas vão.',
+    `<div class="f full"><span class="label">Quem executa <em>*</em></span>${radios('exec', [['Custodiante', 0], ['Corretora', 1]])}</div>` +
+    field('Corretora principal', 'Corretora Atlas', { req: true, options: ['Corretora Atlas', 'Banco Custódia NY'], msg: 'Obrigatória quando quem executa é a corretora.' }) +
+    field('Canal das ordens', 'SWIFT', { req: true, options: ['SWIFT', 'Portal', 'E-mail', 'API'] }))}
+  ${sec('Vigência', 'Dentro da vigência da apólice (28/10/2026 a 26/11/2031). Sem fim = até a apólice acabar.',
+    field('Início', '2026-12-01', { req: true, type: 'date' }) + field('Fim', '', { type: 'date', msg: 'Opcional.' }))}
+  ${sec('Conciliação', 'O que o custodiante manda para conferir a posição.',
+    field('Conta de caixa', 'CASH-90117') + field('BIC/SWIFT do custodiante', 'GLCULU2L', { disabled: true, msg: 'Vem do cadastro do prestador.' }) +
+    field('Origem do extrato', 'SWIFT MT535 (posição)', { req: true, options: ['SWIFT MT535 (posição)', 'SWIFT MT940 (caixa)', 'Arquivo', 'API', 'Manual'] }) +
+    field('Frequência', 'Diário', { req: true, options: ['Diário', 'Semanal', 'Mensal'] }) +
+    field('Identificador dos ativos', 'ISIN', { req: true, options: ['ISIN', 'CUSIP', 'Ticker'] }))}
+  </div><aside class="aside"><div class="quote"><b>CUST-90117</b><span>Global Custody Ltd · USD · Rascunho</span></div>
+  <ul class="checks"><li class="ok"><i class="ti ti-circle-check"></i>Apólice ativa</li><li class="ok"><i class="ti ti-circle-check"></i>Vigência dentro da apólice</li><li class="ok"><i class="ti ti-circle-check"></i>Número livre no custodiante</li><li><i class="ti ti-circle-dashed"></i>Para ativar: custo do custodiante</li></ul></aside></div>
+  ${bar('Conta nova, em rascunho', '<a class="btn" href="?view=product">Cancelar</a><a class="btn primary" href="?view=account&state=draft">Abrir conta</a>')}</form>`;
+}
+
+else if (view === 'account') {
+  nav('g-products', 'n-products');
+  const draft = params.get('state') === 'draft';
+  crumb = `<a href="#">Produtos</a> / <a href="?view=product">GLINA-USD-01</a> / <span>${draft ? 'CUST-90117' : 'CUST-48211'}</span>`;
+  html = `<div class="head"><h1>Conta <mark>${draft ? 'CUST-90117' : 'CUST-48211'}.</mark></h1><div class="actions"><a class="btn small" href="?view=account-new">Editar</a>${draft ? '<button class="btn small" data-dialog="close">Encerrar</button><button class="btn small primary" data-dialog="blocked">Ativar</button>' : '<button class="btn small">Inativar</button><button class="btn small" data-dialog="close">Encerrar</button>'}</div></div>
+  <p class="lead">${draft ? tag('draft', 'Rascunho') : tag('active', 'Ativa')} &nbsp; Custódia de títulos · USD · apólice AP-2026-001</p>
+  <div class="stats"><div class="stat"><span class="kicker">Custodiante</span><b>${draft ? 'Global Custody' : 'Banco Custódia'}</b><span>executa: ${draft ? 'Corretora Atlas' : 'o custodiante'}</span></div>
+    <div class="stat"><span class="kicker">Custo em vigor</span><b>${draft ? '—' : 'v1'}</b><span>${draft ? 'nenhum: a conta não pode ser ativada' : 'mínimo USD 500/mês ou 0,08% a.a.'}</span></div>
+    <div class="stat"><span class="kicker">Vigência</span><b>01/12/2026</b><span>até a apólice acabar</span></div></div>
+  <div>
+  ${sec('Custo do custodiante', 'Versões com vigência. A que vale hoje está marcada.', `<ul class="versions">${draft ? '<li><b>—</b><div>Nenhuma versão ainda<br><span>Cadastre para poder ativar a conta.</span></div><a class="link" href="?view=fee">Cadastrar →</a></li>' :
+    '<li><b>v2</b><div>Vale a partir de 01/01/2027 · mínimo USD 400 ou 0,07% a.a.<br><span>“Renegociado no contrato de 2027.” · admin, 10/12/2026</span></div><span class="tag plain">próxima</span></li><li><b>v1</b><div>Em vigor desde 01/12/2026 · mínimo USD 500 ou 0,08% a.a. linear, base 252<br><span>admin, 01/12/2026</span></div><span class="tag active">em vigor</span></li>'}</ul>${draft ? '' : '<a class="add" href="?view=fee"><i class="ti ti-plus"></i>Nova versão do custo</a>'}`, false)}
+  ${sec('Operação e conciliação', 'Como a conta é operada e conferida.', `<dl class="kv wide"><dt>Quem executa</dt><dd>${draft ? 'Corretora Atlas' : 'Custodiante'}</dd><dt>Canal das ordens</dt><dd>SWIFT</dd><dt>Conta de caixa</dt><dd>CASH-48211</dd><dt>BIC/SWIFT</dt><dd>BCNYUS33</dd><dt>Extrato</dt><dd>SWIFT MT535 (posição), diário</dd><dt>Identificador dos ativos</dt><dd>ISIN</dd></dl>`, false)}
+  ${sec('Histórico', 'Quem mudou o quê, quando e por quê.', `<ul class="timeline" style="margin-top:0">
+    <li><time><b>10/12/2026</b>14:02 · admin</time><div><div class="what"><small>Custo v2</small>Criado</div><ul class="diff"><li>mínimo: <s>—</s> → <b>USD 400,00</b></li><li>variável: <s>—</s> → <b>0,07% a.a.</b></li><li>vigência: <s>—</s> → <b>01/01/2027</b></li></ul><div class="reason">Renegociado no contrato de 2027.</div></div></li>
+    <li><time><b>01/12/2026</b>09:15 · admin</time><div><div class="what"><small>Conta</small>Status alterado</div><ul class="diff"><li>status: <s>Rascunho</s> → <b>Ativa</b></li></ul></div></li></ul>`, false)}
+  </div>
+  <dialog class="confirm" id="blocked"><h2>Ainda não dá para ativar</h2><p>Falta cadastrar o custo do custodiante em vigor.</p><div class="actions"><button type="button" class="btn primary" data-dialog-close>Entendi</button></div></dialog>
+  <dialog class="confirm" id="close"><h2>Encerrar a conta?</h2><p>Encerrada é definitivo. O histórico e as versões de custo continuam guardados.</p><div class="f"><label>Motivo (opcional, fica no histórico)</label><textarea class="in" rows="2"></textarea></div><div class="actions"><button type="button" class="btn" data-dialog-close>Cancelar</button><button type="button" class="btn danger" data-dialog-close>Encerrar conta</button></div></dialog>`;
+}
+
+else if (view === 'fee') {
+  nav('g-products', 'n-products');
+  const policy = params.get('owner') === 'policy';
+  crumb = `<a href="#">Produtos</a> / <a href="?view=product">GLINA-USD-01</a> / ${policy ? '' : '<a href="?view=account">CUST-48211</a> / '}<span>Custo v2</span>`;
+  html = `<form class="registration-form"><h1>Custo <mark>v2.</mark></h1>
+  <p class="lead">${policy ? 'Custo da seguradora (Atlântica Life) sobre a apólice AP-2026-001.' : 'Custo do custodiante (Banco Custódia NY) na conta CUST-48211.'} A v1 continua gravada; a v2 vale a partir da data abaixo.</p>
+  <div class="body"><div>
+  ${sec('Componentes', 'Pelo menos um. O mínimo é o piso do variável: cobra o maior dos dois.',
+    field('Mínimo', '400,00', { prefix: 'USD', was: 'USD 500,00' }) + field('Variável', '0,07', { suffix: '% a.a.', was: '0,08% a.a.' }) +
+    field('Fixo', '', { prefix: 'USD', ph: 'Opcional' }) + field('Período do fixo', 'Mensal', { options: ['Mensal', 'Trimestral', 'Anual'] }))}
+  ${sec('Cálculo do variável', 'Como a taxa anual vira custo de cada dia.',
+    `<div class="f full"><span class="label">Convenção</span>${radios('conv', [['Linear (juro simples)', 1], ['Exponencial (composto)', 0]])}</div>
+     <div class="f"><span class="label">Base de dias</span>${radios('base', [['252', 1], ['360', 0], ['365', 0]])}</div>` +
+    field('Sobre', 'Valor de mercado', { options: ['Valor de mercado', 'PL', 'Média do período'] }) +
+    `<div class="formula full">Exemplo, sobre USD 10.000.000: <b>linear</b> = 10.000.000 × 0,07% ÷ 252 = <b>USD 27,78 por dia útil</b> · exponencial = 10.000.000 × ((1 + 0,07%)^(1/252) − 1) = USD 27,77</div>`)}
+  ${sec('Provisão e cobrança', 'Provisão é quando o custo é lançado; cobrança é quando é pago.',
+    `<div class="f"><span class="label">Provisão</span>${radios('acc', [['Diária', 1], ['Mensal', 0]])}</div>` +
+    field('Cobrança', 'Mensal', { options: ['Mensal', 'Trimestral', 'Anual'] }) +
+    `<div class="f full"><span class="switch"><i></i>Proporcional nos meses de abertura e encerramento</span></div>`)}
+  ${sec('Vigência e motivo', 'Começa depois da v1 (01/12/2026). Motivo obrigatório da v2 em diante.',
+    field('Vale a partir de', '2027-01-01', { req: true, type: 'date' }) + field('Por que mudou?', 'Renegociado no contrato de 2027.', { req: true, full: true, area: true }))}
+  </div><aside class="aside"><div class="quote"><b>v2 · USD</b><span>${policy ? 'Atlântica Life · apólice' : 'Banco Custódia NY · conta CUST-48211'}</span></div>
+  <dl class="kv"><dt>Mínimo</dt><dd>USD 400,00</dd><dt>Variável</dt><dd>0,07% a.a.</dd><dt>Convenção</dt><dd>Linear · 252</dd><dt>Provisão</dt><dd>Diária</dd></dl>
+  <ul class="checks"><li class="ok"><i class="ti ti-circle-check"></i>Começa depois da v1</li><li class="ok"><i class="ti ti-circle-check"></i>Motivo informado</li><li><i class="ti ti-info-circle"></i>Depois de salva, a versão não muda</li></ul></aside></div>
+  ${bar('Versão nova do custo', `<a class="btn" href="?view=${policy ? 'product' : 'account'}">Cancelar</a><a class="btn primary" href="?view=${policy ? 'product' : 'account'}">Salvar v2</a>`)}</form>`;
+}
+
+document.getElementById('content').innerHTML = html;
+document.getElementById('crumb').innerHTML = crumb;
+document.addEventListener('click', e => {
+  const o = e.target.closest('[data-dialog]'); if (o) { e.preventDefault(); document.getElementById(o.dataset.dialog).showModal(); return; }
+  const c = e.target.closest('[data-dialog-close]'); if (c) c.closest('dialog').close();
+});
+</script>
+</body></html>

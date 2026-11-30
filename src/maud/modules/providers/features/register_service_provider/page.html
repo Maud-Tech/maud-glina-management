@@ -1,0 +1,44 @@
+{% extends "web/base.html" %}
+{% block title %}{% if editing %}{{ provider.name }}{% else %}Novo prestador{% endif %}{% endblock %}
+{% block crumb %}<a href="{% url 'providers_list' %}">Prestadores</a> / <span>{% if editing %}{{ provider.name }}{% else %}Novo prestador{% endif %}</span>{% endblock %}
+{% block content %}
+<form method="post" class="registration-form" novalidate>{% csrf_token %}
+<div class="head">
+  <h1>{% if editing %}{{ title_start }} <mark>{{ title_last }}.</mark>{% else %}Novo <mark>prestador.</mark>{% endif %}</h1>
+  {% if editing and can_archive %}<div class="actions"><button type="button" class="btn small" data-dialog="archive-provider">Arquivar</button></div>{% endif %}
+</div>
+<p class="lead">{% if archived %}Prestador arquivado: não muda e não aparece nas listas de escolha. {% endif %}{% if editing %}Tirar um papel não muda as contas e apólices que já usam este prestador.{% else %}A empresa vem do cadastro de pessoas jurídicas. Uma empresa, um prestador.{% endif %}</p>
+{% include "web/_form_errors.html" %}
+<div class="body"><div>
+  <section class="sec"><div><h2>Empresa</h2><p class="hint">Só pessoas jurídicas. Não muda depois de salvo.</p></div>
+    <div class="grid">
+      {% if editing %}<div class="f"><label for="provider-company">Empresa</label><input class="in" id="provider-company" value="{{ provider.name }}" disabled></div>
+      {% else %}{% include "web/_field.html" with field=form.entity_id label="Empresa" required=True help="Não achou? Cadastre em Pessoas físicas e jurídicas." only %}{% endif %}
+      {% include "web/_field.html" with field=form.swift_bic label="BIC/SWIFT" help="8 ou 11 caracteres. Usado na conciliação." only %}
+    </div></section>
+  <section class="sec"><div><h2>Papéis</h2><p class="hint">Pelo menos um. Custodiante e corretora aparecem na conta; seguradora, na apólice.</p></div>
+    {% include "web/_choices.html" with field=form.roles label="Papéis" required=True multiple=True disabled=archived only %}</section>
+  <section class="sec"><div><h2>Observações</h2><p class="hint">Contatos operacionais, horários de corte.</p></div>
+    <div class="grid">{% include "web/_field.html" with field=form.notes label="Observações" full=True only %}</div></section>
+  {% if editing and not archived %}
+  <section class="sec"><div><h2>Motivo</h2><p class="hint">Opcional. Fica no histórico.</p></div>
+    <div class="grid">{% include "web/_field.html" with field=form.reason label="Por que está alterando?" full=True only %}</div></section>
+  {% endif %}
+</div>
+<aside class="aside"><div class="quote"><b>{% if editing %}{{ provider.name }}{% else %}Prestador novo{% endif %}</b><span>{% if editing %}{{ role_labels|join:" · " }}{% else %}Escolha a empresa e os papéis{% endif %}</span></div></aside>
+</div>
+<div class="bar"><span class="note">{% if editing %}Alteração de prestador{% else %}Prestador novo{% endif %}</span><div class="grow"></div>
+  <a class="btn" href="{% url 'providers_list' %}">{% if archived %}Voltar{% else %}Cancelar{% endif %}</a>
+  {% if not archived and can_save %}<button class="btn primary" type="submit">Salvar prestador <i class="ti ti-check" aria-hidden="true"></i></button>{% endif %}</div>
+</form>
+{% if editing and can_archive %}
+<dialog class="confirm" id="archive-provider" aria-labelledby="archive-provider-title">
+  <form method="post" action="{% url 'providers_archive' provider.id %}">{% csrf_token %}
+    <h2 id="archive-provider-title">Arquivar {{ provider.name }}?</h2>
+    <p>Ele sai das listas de escolha. Contas e apólices que já o usam continuam como estão.</p>
+    <div class="f"><label for="archive-reason">Motivo (opcional, fica no histórico)</label><textarea class="in" id="archive-reason" name="reason" rows="2"></textarea></div>
+    <div class="actions"><button type="button" class="btn" data-dialog-close>Cancelar</button><button type="submit" class="btn danger">Arquivar</button></div>
+  </form>
+</dialog>
+{% endif %}
+{% endblock %}

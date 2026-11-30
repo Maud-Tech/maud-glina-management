@@ -14,14 +14,12 @@ class MenuItem:
     url_name: str
     permission: str | None = None
     # Telas sem item próprio que marcam este item (ex.: "products_" cobre detalhe e formulários)
-    covers_prefix: str | None = None
+    covers: tuple[str, ...] = ()
 
     def is_current(self, current: str | None) -> bool:
         if current is None:
             return False
-        return self.url_name == current or (
-            self.covers_prefix is not None and current.startswith(self.covers_prefix)
-        )
+        return self.url_name == current or (bool(self.covers) and current.startswith(self.covers))
 
 
 @dataclass(frozen=True)
@@ -39,7 +37,7 @@ MENU = (
                 "Cadastro de produtos",
                 "products_list",
                 "products.view_product",
-                covers_prefix="products_",
+                covers=("products_", "accounts_"),
             ),
         ),
     ),
@@ -51,6 +49,12 @@ MENU = (
             MenuItem("Pessoas físicas e jurídicas", "entities_people_list", "entities.view_entity"),
             MenuItem("Endereços", "entities_addresses_list", "entities.view_entityaddress"),
             MenuItem("Contatos", "entities_contacts_list", "entities.view_entitycontact"),
+            MenuItem(
+                "Prestadores",
+                "providers_list",
+                "providers.view_serviceprovider",
+                covers=("providers_",),
+            ),
         ),
     ),
     MenuGroup(

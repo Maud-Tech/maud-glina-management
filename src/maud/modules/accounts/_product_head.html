@@ -1,0 +1,5 @@
+<div class="head">
+  <h1>{{ title_start }} <mark>{{ title_last }}.</mark></h1>
+</div>
+<p class="lead"><span class="tag {{ product_status_style }}">{{ product_status_label }}</span> &nbsp; {{ product.code }} · moeda base {{ product.base_currency }}</p>
+<nav class="tabs" aria-label="Partes do produto">{% for tab in product_tabs %}<a href="{{ tab.url }}"{% if tab.on %} class="on" aria-current="page"{% endif %}><small>0{{ forloop.counter }}</small>{{ tab.label }}</a>{% endfor %}</nav>

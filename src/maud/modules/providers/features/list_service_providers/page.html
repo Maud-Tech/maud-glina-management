@@ -1,0 +1,29 @@
+{% extends "web/base.html" %}
+{% block title %}Prestadores{% endblock %}
+{% block crumb %}Pessoas e entidades / <span>Prestadores</span>{% endblock %}
+{% block content %}
+<h1>Seus <mark>prestadores.</mark></h1>
+<p class="lead">Empresas do cadastro de entidades com o papel que exercem: seguradora, custodiante ou corretora. A seguradora de cada apólice entra aqui sozinha.</p>
+<form method="get" class="registration-toolbar">
+  <div class="f"><label for="search">Buscar pelo nome</label><input class="in" id="search" name="q" value="{{ search }}" placeholder="Digite para buscar"></div>
+  <div class="f"><label for="role">Papel</label><select class="in" id="role" name="role"><option value="">Todos</option>{% for value, label in roles %}<option value="{{ value }}"{% if role == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+  <label class="check"><input type="checkbox" name="archived" value="1"{% if archived %} checked{% endif %}> Mostrar arquivados</label>
+  <button class="btn" type="submit">Filtrar</button>
+  {% if can_add %}<a class="btn primary" href="{% url 'providers_new' %}">Novo prestador</a>{% endif %}
+</form>
+<div class="registration-table-wrap"><table class="registration-table">
+  <thead><tr><th scope="col">Empresa</th><th scope="col">Papéis</th><th scope="col">BIC/SWIFT</th><th scope="col">Situação</th><th scope="col">Ação</th></tr></thead>
+  <tbody>{% for row in rows %}<tr>
+    <td>{{ row.item.name }}</td>
+    <td>{% for label in row.roles %}<span class="tag plain">{{ label }}</span> {% endfor %}</td>
+    <td>{{ row.item.swift_bic|default:"—" }}</td>
+    <td>{% if row.item.archived_at %}<span class="tag closed">Arquivado</span>{% else %}<span class="tag active">Ativo</span>{% endif %}</td>
+    <td><a class="link" href="{% url 'providers_edit' row.item.id %}">Abrir <span aria-hidden="true">→</span></a></td>
+  </tr>{% empty %}<tr><td colspan="5">Nenhum prestador encontrado.{% if can_add %} Clique em Novo prestador para começar.{% endif %}</td></tr>{% endfor %}</tbody>
+</table></div>
+<nav class="registration-toolbar" aria-label="Paginação">
+  <span class="msg">{{ page.paginator.count }} registros · Página {{ page.number }} de {{ page.paginator.num_pages }}</span><div class="grow"></div>
+  {% if page.has_previous %}<a class="btn" href="?{{ page_query }}&amp;page={{ page.previous_page_number }}">Anterior</a>{% endif %}
+  {% if page.has_next %}<a class="btn" href="?{{ page_query }}&amp;page={{ page.next_page_number }}">Próxima</a>{% endif %}
+</nav>
+{% endblock %}
