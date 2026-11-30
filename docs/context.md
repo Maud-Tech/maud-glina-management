@@ -11,7 +11,7 @@ O **app de gestão** sabe o que existe e quanto vale. Não conhece cliente.
 |---|---|---|
 | Apólices, contas, movimentos, posições, preços | **Este app** | No Postgres dele |
 | Fechamentos (todas as versões), total conferido, pendências | **Este app** | Publicados pela API de leitura |
-| Clientes, pedaços, reservas, negócios | App de passivo (`maud-glina-liability`) | Este app não conhece nada disso |
+| Clientes, pedaços, reservas, negócios | App de passivo (`maud-glina-shareholder`) | Este app não conhece nada disso |
 | Extratos, posições e preços de origem | Custódia | Este app ingere e confere |
 
 ## 3. Atores e parceiros

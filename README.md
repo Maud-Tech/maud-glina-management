@@ -7,7 +7,7 @@ O **app de gestão** da arquitetura Glina: **sabe o que existe e quanto vale**. 
 | Peça do desenho | Repositório | Onde roda |
 |---|---|---|
 | API (porteiro) | `maud-glina-api` | AWS, conta da Maud |
-| App de passivo | `maud-glina-liability` | Maud, dentro de casa |
+| App de passivo | `maud-glina-shareholder` | Maud, dentro de casa |
 | **App de gestão** | `maud-glina-management` (este) | Maud, dentro de casa |
 
 ## As peças deste app

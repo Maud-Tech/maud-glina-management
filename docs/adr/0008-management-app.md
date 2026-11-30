@@ -8,7 +8,7 @@ A arquitetura Glina ([desenho](../glina-architecture.svg)) tem três peças, cad
 | Peça | Repositório | Onde roda |
 |---|---|---|
 | API (porteiro) | `maud-glina-api` | AWS, conta da Maud |
-| App de passivo | `maud-glina-liability` | Maud, dentro de casa |
+| App de passivo | `maud-glina-shareholder` | Maud, dentro de casa |
 | App de gestão | `maud-glina-management` (este) | Maud, dentro de casa |
 
 O app de gestão pode ser vendido sozinho. Quem comprar não leva o controle de passivo junto, então a gestão não pode depender dele.

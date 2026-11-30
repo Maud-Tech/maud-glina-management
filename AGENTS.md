@@ -5,7 +5,7 @@ Contexto de negócio: `docs/context.md` · Arquitetura: `docs/architecture.md` �
 
 ## Lugar na arquitetura Glina (ADR 0008)
 
-Três repositórios: `maud-glina-api` (porteiro, AWS), `maud-glina-liability` (app de passivo) e `maud-glina-management` (este). Este roda na Maud, dentro de casa.
+Três repositórios: `maud-glina-api` (porteiro, AWS), `maud-glina-shareholder` (app de passivo) e `maud-glina-management` (este). Este roda na Maud, dentro de casa.
 
 - **Pode ser vendido sozinho.** Por isso **não sabe que o app de passivo existe**: nunca chama o passivo, e nenhum nome, endereço ou tabela dele aparece no código daqui.
 - **Não conhece cliente.** Nada de cliente, pedaço, reserva ou venda neste repositório.
