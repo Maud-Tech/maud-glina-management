@@ -18,7 +18,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SKIP_DIRS = {".git", ".venv", ".cache", "__pycache__", "node_modules", ".claude"}
+SKIP_DIRS = {".git", ".venv", "venv", ".cache", "__pycache__", "node_modules", ".claude"}
 
 # Palavras comuns em português que não são palavras em inglês. Sem acento, porque nome com acento
 # já é recusado pelo ruff. Evite incluir palavra que exista em inglês (ex.: "data", "no", "do").
