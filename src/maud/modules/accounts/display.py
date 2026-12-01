@@ -56,6 +56,7 @@ FIELD_LABELS = {
     "prorate_partial_periods": "proporcional",
     "accrual_day_of_month": "dia da provisão",
     "role": "papel",
+    "exit_date": "data de saída",
 }
 VALUE_LABELS: dict[str, str] = {
     **STATUS,

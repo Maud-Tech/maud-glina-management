@@ -1,8 +1,11 @@
 """Se o produto aceita operações, e por que não. Sem Django, sem banco.
 
 Vale para toda operação: compra, venda, reserva e resgate (decidido com o Victor em 01/12).
+Apólice com a vigência vencida bloqueia até alguém estender a vigência (expirar segue manual).
 
-Aceita só com tudo em ordem no dia: produto ativo, apólice ativa e vigente, regulamento vigente.
+Aceita só com tudo em ordem no dia: produto ativo, apólice ativa e vigente, regulamento vigente,
+pelo menos uma conta ativa e custo da seguradora cadastrado (nem que seja zero). Conta e custo
+são do módulo accounts: chegam pela leitura registrada (`products.api.register_policy_readiness`).
 Inativo é a pausa: volta a aceitar quando reativar. Expirado e encerrado não aceitam mais.
 Quem registra a operação confere aqui antes (pela API de leitura); este app não registra operação.
 """
@@ -20,14 +23,18 @@ class OperationBlocker(StrEnum):
     POLICY_EXPIRED = "policy_expired"
     POLICY_NOT_IN_FORCE = "policy_not_in_force"
     MANDATE_NOT_IN_FORCE = "mandate_not_in_force"
+    ACTIVE_ACCOUNT_MISSING = "active_account_missing"
+    INSURER_FEE_MISSING = "insurer_fee_missing"
 
 
 BLOCKER_TEXT = {
     OperationBlocker.PRODUCT_NOT_ACTIVE: "produto não está ativo",
     OperationBlocker.POLICY_MISSING: "sem apólice",
     OperationBlocker.POLICY_EXPIRED: "apólice expirada",
-    OperationBlocker.POLICY_NOT_IN_FORCE: "apólice fora da vigência",
+    OperationBlocker.POLICY_NOT_IN_FORCE: "apólice fora da vigência (estenda a vigência)",
     OperationBlocker.MANDATE_NOT_IN_FORCE: "sem regulamento vigente",
+    OperationBlocker.ACTIVE_ACCOUNT_MISSING: "sem conta ativa",
+    OperationBlocker.INSURER_FEE_MISSING: "sem custo da seguradora",
 }
 
 
@@ -39,6 +46,8 @@ def operation_blockers(
     policy_until: date | None,
     has_mandate_in_force: bool,
     on: date,
+    has_active_account: bool = False,
+    has_insurer_fee: bool = False,
 ) -> tuple[OperationBlocker, ...]:
     """Tudo o que impede operação no dia `on`; vazio = aceita."""
     found = []
@@ -52,4 +61,9 @@ def operation_blockers(
         found.append(OperationBlocker.POLICY_NOT_IN_FORCE)
     if not has_mandate_in_force:
         found.append(OperationBlocker.MANDATE_NOT_IN_FORCE)
+    if policy_status is PolicyStatus.ACTIVE:  # sem apólice, ou expirada, o motivo já está dado
+        if not has_active_account:
+            found.append(OperationBlocker.ACTIVE_ACCOUNT_MISSING)
+        if not has_insurer_fee:
+            found.append(OperationBlocker.INSURER_FEE_MISSING)
     return tuple(found)

@@ -3,6 +3,7 @@
 Exige `accounts.change_servicelink`. Volta para a tela de onde veio (conta ou apólice).
 """
 
+from datetime import date
 from uuid import UUID
 
 from django.contrib import messages
@@ -36,9 +37,17 @@ def unlink(request: HttpRequest, product_id: UUID, link_id: UUID) -> HttpRespons
         else reverse("accounts_product", args=[product.id])
     )
     try:
+        exit_date = date.fromisoformat(request.POST.get("exit_date", ""))
+    except ValueError:
+        messages.error(request, "Informe a data de saída do prestador.")
+        return redirect(back)
+    try:
         execute(
             UnlinkServiceProviderCommand(
-                actor_id=actor_id(request), link_id=link.id, reason=request.POST.get("reason", "")
+                actor_id=actor_id(request),
+                link_id=link.id,
+                exit_date=exit_date,
+                reason=request.POST.get("reason", ""),
             )
         )
     except DomainError as error:

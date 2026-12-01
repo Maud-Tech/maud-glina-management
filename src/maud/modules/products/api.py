@@ -17,6 +17,7 @@ from maud.modules.products.domain.policy import PolicyStatus
 from maud.modules.products.features.list_products.handler import ListProductsQuery
 from maud.modules.products.features.list_products.handler import execute as list_products
 from maud.modules.products.models import Policy, Product, ProductDocument
+from maud.modules.products.readiness import PolicyReadiness, ReadinessReader, register
 
 POLICY_ACTIVE = PolicyStatus.ACTIVE.value
 POLICY_EXPIRED = PolicyStatus.EXPIRED.value
@@ -179,3 +180,26 @@ def product_status_counts() -> dict[str, int]:
 def product_status_labels() -> dict[str, str]:
     """Nome de cada status do produto na tela, na ordem do ciclo de vida."""
     return dict(Product.Status.choices)
+
+
+def register_policy_readiness(reader: ReadinessReader) -> None:
+    """O accounts registra, ao subir, quem responde "tem conta ativa e custo da seguradora?"
+    para a regra de operações (ADR 0012). O products não importa o accounts."""
+    register(reader)
+
+
+__all__ = [
+    "POLICY_ACTIVE",
+    "POLICY_EXPIRED",
+    "PolicyOverview",
+    "PolicyReadiness",
+    "PolicyView",
+    "ProductView",
+    "expired_policy_ids",
+    "policy_overviews",
+    "policy_view",
+    "product_status_counts",
+    "product_status_labels",
+    "product_view",
+    "register_policy_readiness",
+]

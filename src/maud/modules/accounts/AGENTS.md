@@ -29,8 +29,11 @@ Depende de: `products` (apólice, pela fachada `policy_view`/`expired_policy_ids
   (padrão 252); provisão diária ou mensal (mensal pede o dia do mês, 1 a 31; mês curto usa o
   último dia); cobrança mensal, proporcional. Ativar a conta olha só o custo do custodiante.
 - Vínculo (`ServiceLink`): prestador ativo, com o papel, ligado à apólice ou a uma conta; não
-  repete vínculo aberto nem quem já é seguradora/custodiante/corretora da dona. Desvincular
-  encerra (`ended_at`) e o prestador não ganha custo novo; versões e histórico ficam.
+  repete vínculo aberto nem quem já é seguradora/custodiante/corretora da dona. Desvincular pede
+  a data de saída (entre o dia do vínculo e hoje; `exit_date`) e o prestador não ganha custo novo;
+  versões e histórico ficam. Seguradora e custodiante não são vínculos: não saem por aqui.
+- `readiness.py`: responde ao `products` se cada apólice tem conta ativa e custo da seguradora
+  (registrado em `apps.py`, ADR 0012); a apólice só aceita operações com os dois.
 - Toda escrita grava `AccountChange` (append-only) na mesma transação.
 
 - Pendências cadastrais da apólice (`domain/pendencies.py`): vigência acabada sem expirar,

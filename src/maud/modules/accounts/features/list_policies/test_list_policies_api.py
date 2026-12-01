@@ -55,7 +55,7 @@ def test_policy_shows_product_currency_situation_and_pendencies(
     assert body["insurer"]["name"] == "Seguradora Exemplo"
     assert (body["accepts_operations"], body["operation_blockers"]) == (
         False,
-        ["mandate_not_in_force"],
+        ["mandate_not_in_force", "active_account_missing", "insurer_fee_missing"],
     )
     assert codes(body) == [
         "policy_contract_missing",
@@ -111,3 +111,27 @@ def test_unknown_policy_is_404_and_nothing_is_written(client: Client, policy: An
 
     assert (missing.status_code, missing.json()["code"]) == (404, "policy_not_found")
     assert write.status_code == 405
+
+
+def test_active_account_and_zero_insurer_fee_clear_the_operation_blockers(
+    client: Client,
+    actor: Any,
+    policy: Any,
+    account: AccountResponse,
+    custodian_fee: FeeScheduleResponse,
+) -> None:
+    create_fee(
+        CreateFeeScheduleCommand(
+            actor_id=actor.id,
+            policy_id=policy.id,
+            effective_from=TODAY,
+            terms=FeeTerms(variable_rate_pct=Decimal("0")),  # zerado vale
+        )
+    )
+    change_account_status(
+        ChangeAccountStatusCommand(actor_id=actor.id, account_id=account.id, status="ACTIVE")
+    )
+
+    body = client.get(f"{URL}/{policy.id}", headers=KEY).json()
+
+    assert body["operation_blockers"] == ["mandate_not_in_force"]

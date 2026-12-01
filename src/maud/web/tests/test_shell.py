@@ -199,3 +199,16 @@ def test_every_screen_has_the_loading_skeleton(admin_client: Client) -> None:
         page = admin_client.get(url).content.decode()
         assert 'class="page-content"' in page
         assert 'class="page-skeleton"' in page
+
+
+def test_panel_is_for_every_logged_user(client: Client, django_user_model: Any) -> None:
+    usd = apps.get_model("entities", "Currency").objects.create(
+        code="USD", name="US Dollar", symbol="US$"
+    )
+    apps.get_model("products", "Product").objects.create(
+        code="GLINA-USD-01", name="Glina", base_currency=usd
+    )
+    client.force_login(django_user_model.objects.create_user("sem-permissao", password="x"))
+
+    assert "Produtos ativos" in client.get("/").content.decode()
+    assert client.get("/painel/apolices/").status_code == 200

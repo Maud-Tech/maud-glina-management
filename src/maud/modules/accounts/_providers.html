@@ -18,6 +18,7 @@
   <form method="post" action="{{ row.unlink_url }}">{% csrf_token %}
     <h2 id="unlink-{{ row.item.link_id }}-title">Desvincular {{ row.item.name }}?</h2>
     <p>Deixa de ser {{ row.item.role_label|lower }} aqui e não ganha custo novo. As versões de custo e o histórico continuam guardados.</p>
+    <div class="f"><label for="unlink-exit-{{ row.item.link_id }}">Data de saída</label><input class="in" type="date" id="unlink-exit-{{ row.item.link_id }}" name="exit_date" value="{{ today|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}" required></div>
     <div class="f"><label for="unlink-reason-{{ row.item.link_id }}">Motivo (opcional, fica no histórico)</label><textarea class="in" id="unlink-reason-{{ row.item.link_id }}" name="reason" rows="2"></textarea></div>
     <div class="actions"><button type="button" class="btn" data-dialog-close>Cancelar</button><button type="submit" class="btn danger">Desvincular</button></div>
   </form>

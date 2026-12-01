@@ -8,7 +8,7 @@ Não tem model nem regra de negócio. Lê dos módulos só pelo `api.py` deles.
 - `templates/web/_skeleton.html`: esqueleto de carregamento de toda tela. O `app.js` liga a classe `is-loading` (se a espera passar de 120 ms) em link para outra tela, filtro e envio de formulário; o conteúdo dá lugar ao esqueleto até a próxima tela chegar. Link com `target=_blank`, `download` ou `data-no-skeleton` fica de fora. Cargas do htmx: `_skeleton_rows.html` com `hx-indicator` (ex.: janela do painel).
 - `templates/web/_sidebar.html`, `_wordmark.html`: menu e marca da gestora.
 - `templates/web/login.html`, `dashboard.html`: entrar e painel operacional (protótipo
-  `docs/ui/panel-preview.html`). Sem produto ou sem `view_product`: primeiros passos.
+  `docs/ui/panel-preview.html`), para todo usuário logado. Sem produto: primeiros passos.
 - `panel.py`: transforma `accounts.api.operations_panel()` em tela (só apresentação). Tabela com
   as 5 mais urgentes (nome do produto e a apólice, 1 para 1); o botão "Ver as N com pendência"
   abre uma janela (`<dialog>`) que carrega `painel/apolices/` (`dashboard_policies`, pedaço

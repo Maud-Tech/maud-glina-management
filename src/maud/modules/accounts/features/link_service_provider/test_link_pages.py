@@ -60,12 +60,17 @@ def test_account_link_and_unlink_by_the_page(
     linked = admin_client.post(detail + "links/", {"choice": f"{admin.id}:ADMINISTRATOR"})
     link = ServiceLink.objects.get()
     page = admin_client.get(detail).content.decode()
-    response = admin_client.post(base(policy) + f"links/{link.id}/end/", {"reason": "trocou"})
+    missing = admin_client.post(base(policy) + f"links/{link.id}/end/", {"reason": "trocou"})
+    response = admin_client.post(
+        base(policy) + f"links/{link.id}/end/", {"reason": "trocou", "exit_date": "2026-12-01"}
+    )
 
     assert linked["Location"] == detail + f"fees/new/?provider={admin.id}"
     assert "Administradora Beta" in page and "Desvincular" in page
+    assert 'name="exit_date"' in page
+    assert missing["Location"] == detail  # sem data de saída, volta sem desvincular
     assert response["Location"] == detail
-    assert ServiceLink.objects.get().ended_at is not None
+    assert str(ServiceLink.objects.get().exit_date) == "2026-12-01"
 
 
 def test_linking_needs_permission(client: Client, django_user_model: Any, policy: Any) -> None:

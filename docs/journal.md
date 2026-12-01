@@ -15,6 +15,12 @@ Modelo:
 
 ---
 
+## 2026-12-01 · products, accounts, web · regras confirmadas pelo responsável do negócio
+- **O que mudou:** a apólice só aceita operações com pelo menos uma conta ativa e com custo da seguradora cadastrado (zero vale); os dois viraram bloqueios (`active_account_missing`, `insurer_fee_missing`). Vigência vencida continua bloqueando e o motivo pede para estender a vigência (expirar segue manual). Desvincular prestador pede a data de saída, que fica no histórico. O painel abre para todo usuário logado. [ADR 0012](adr/0012-products-reads-account-readiness.md): o `products` pergunta ao `accounts` (leitor registrado) se a apólice tem conta ativa e custo da seguradora.
+- **Por quê:** respostas do responsável pela regra de negócio em 01/12 ao `duvidas-regra-de-negocio.md`. Mantidos como estavam: provisão no último dia do mês curto, ativar conta só com custo do custodiante, lista de pendências, campos que vão para fora, financeiro. Rentabilidade fica para um módulo futuro.
+- **Pendente / atenção:** **`ServiceLink` ganhou `exit_date`: quem puxar roda `makemigrations accounts` e `migrate`.** Em aberto (perguntas de volta): encerrar produto só com clientes pagos (a gestão não conhece clientes), setor "seguros" da seguradora (campo de texto livre), qual conta do custodiante paga os custos da apólice, conversão de moeda (qual moeda e cotação) e "todos com o mesmo poder". Mexe nas fachadas de `products` e `accounts`: avisar o time.
+- **Autor:** Victor (+ IA)
+
 ## 2026-12-01 · web · esqueleto de carregamento em todas as telas
 - **O que mudou:** ao clicar num link para outra tela, aplicar um filtro ou enviar um formulário, o conteúdo dá lugar a um esqueleto (título, cartões e linhas com brilho passando) até a próxima tela chegar; só aparece se a espera passar de 120 ms. Na janela de pendências do painel, a carga, a busca e a troca de página mostram esqueleto de linhas no lugar da tabela, e o campo de busca mantém o foco.
 - **Por quê:** pedido do Victor em 01/12: usar esqueleto para aguardar e carregar, em todas as telas. No mesmo pedido, o menu lateral ficou mais sofisticado: ícone por grupo, item atual em pílula na cor da gestora, fundo levemente destacado e fixo na tela grande.

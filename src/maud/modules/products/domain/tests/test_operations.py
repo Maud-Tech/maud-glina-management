@@ -14,6 +14,8 @@ READY = {
     "policy_until": date(2027, 1, 1),
     "has_mandate_in_force": True,
     "on": TODAY,
+    "has_active_account": True,
+    "has_insurer_fee": True,
 }
 
 
@@ -31,6 +33,8 @@ def test_active_product_with_policy_and_mandate_in_force_accepts() -> None:
         ({"policy_until": date(2026, 11, 30)}, OperationBlocker.POLICY_NOT_IN_FORCE),
         ({"policy_from": date(2026, 12, 2)}, OperationBlocker.POLICY_NOT_IN_FORCE),
         ({"has_mandate_in_force": False}, OperationBlocker.MANDATE_NOT_IN_FORCE),
+        ({"has_active_account": False}, OperationBlocker.ACTIVE_ACCOUNT_MISSING),
+        ({"has_insurer_fee": False}, OperationBlocker.INSURER_FEE_MISSING),
     ],
 )
 def test_each_gap_blocks_new_operations(changes: dict[str, object], blocker: str) -> None:
@@ -39,3 +43,9 @@ def test_each_gap_blocks_new_operations(changes: dict[str, object], blocker: str
 
 def test_last_day_of_the_policy_still_accepts() -> None:
     assert operation_blockers(**{**READY, "policy_until": TODAY}) == ()  # type: ignore[arg-type]
+
+
+def test_account_and_insurer_fee_only_count_for_an_active_policy() -> None:
+    no_policy = {**READY, "policy_status": None, "policy_from": None, "has_active_account": False}
+
+    assert operation_blockers(**no_policy) == (OperationBlocker.POLICY_MISSING,)  # type: ignore[arg-type]

@@ -2,7 +2,7 @@
 
 from uuid import UUID
 
-from django.contrib.auth.decorators import login_required, permission_required
+from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import render
@@ -36,18 +36,17 @@ def panel_filters(request: HttpRequest) -> PanelFilters:
 
 @login_required
 def dashboard(request: HttpRequest) -> HttpResponse:
-    """Painel operacional para quem vê produtos (e já tem produto); senão, primeiros passos."""
+    """Painel operacional para todo usuário logado (decidido em 01/12); sem produto ainda,
+    os primeiros passos."""
     context = {}
-    if request.user.has_perm("products.view_product"):
-        filters = panel_filters(request)
-        panel = operations_panel(filters)
-        if panel.products_by_status or filters.active:
-            context = panel_context(panel)
+    filters = panel_filters(request)
+    panel = operations_panel(filters)
+    if panel.products_by_status or filters.active:
+        context = panel_context(panel)
     return render(request, "web/dashboard.html", context)
 
 
 @login_required
-@permission_required("products.view_product", raise_exception=True)
 def dashboard_policies(request: HttpRequest) -> HttpResponse:
     """Apólices com pendência (janela do painel), paginadas; volta só o pedaço de HTML que o htmx
     põe dentro da janela. Segue os mesmos filtros do painel."""

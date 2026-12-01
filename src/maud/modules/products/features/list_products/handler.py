@@ -22,6 +22,7 @@ from maud.modules.products.domain.operations import operation_blockers
 from maud.modules.products.domain.policy import PolicyStatus
 from maud.modules.products.domain.product import ProductStatus, normalize_text
 from maud.modules.products.models import Mandate, Policy, Product
+from maud.modules.products.readiness import NOT_READY, readiness
 from maud.shared.clock import get_clock
 
 
@@ -100,6 +101,11 @@ def execute(query: ListProductsQuery) -> list[ProductListItem]:
         if moment is not None:
             published[product_id] = max(moment, published.get(product_id, moment))
 
+    # Conta ativa e custo da seguradora: o accounts responde, em lote (ADR 0012)
+    ready = readiness(
+        [(policy.id, policy.insurer_entity_id) for policy in policies.values()], today
+    )
+
     items = []
     for product in rows:
         mandate = current.get(product.id)
@@ -111,6 +117,9 @@ def execute(query: ListProductsQuery) -> list[ProductListItem]:
             policy_until=policy.effective_until if policy else None,
             has_mandate_in_force=mandate is not None,
             on=today,
+            has_active_account=policy is not None
+            and ready.get(policy.id, NOT_READY).has_active_account,
+            has_insurer_fee=policy is not None and ready.get(policy.id, NOT_READY).has_insurer_fee,
         )
         moments = [product.updated_at, *([policy.updated_at] if policy else [])]
         if product.id in published:

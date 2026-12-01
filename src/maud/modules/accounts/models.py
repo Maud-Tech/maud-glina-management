@@ -217,7 +217,9 @@ class ServiceLink(models.Model):
     """Prestador vinculado à apólice ou a uma conta, num papel (gestora, administradora...).
 
     Seguradora, custodiante e corretora já vêm da apólice e da conta; o vínculo é para os demais.
-    Desvincular encerra o vínculo (`ended_at`); o histórico fica em AccountChange.
+    Desvincular encerra o vínculo com a data de saída (`exit_date`, a partir dela o custo dele não
+    vale mais) e o instante do registro (`ended_at`); o histórico fica em AccountChange.
+    Seguradora e custodiante da apólice e da conta não são vínculos: não saem por aqui.
     """
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -239,7 +241,8 @@ class ServiceLink(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
     )
     created_at = models.DateTimeField()
-    ended_at = models.DateTimeField(null=True, blank=True)
+    ended_at = models.DateTimeField(null=True, blank=True)  # quando o desvínculo foi registrado
+    exit_date = models.DateField(null=True, blank=True)  # data de saída do prestador
 
     class Meta:
         constraints = [

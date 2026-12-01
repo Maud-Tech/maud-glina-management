@@ -133,16 +133,29 @@ def test_unlinked_provider_gets_no_new_fee_but_keeps_history(
     linked = link(actor, manager, "MANAGER", policy_id=policy.id)
     fee(actor, manager, policy_id=policy.id)
 
-    unlink(UnlinkServiceProviderCommand(actor_id=actor.id, link_id=linked.id, reason="saiu"))
+    with pytest.raises(DomainError) as error:
+        unlink(
+            UnlinkServiceProviderCommand(
+                actor_id=actor.id, link_id=linked.id, exit_date=TODAY + timedelta(days=1)
+            )
+        )
+    assert error.value.code == "service_link_exit_date_invalid"
+    unlink(
+        UnlinkServiceProviderCommand(
+            actor_id=actor.id, link_id=linked.id, exit_date=TODAY, reason="saiu"
+        )
+    )
 
     with pytest.raises(DomainError) as error:
         fee(actor, manager, 31, "renegociado", policy_id=policy.id)
     assert error.value.code == "fee_provider_not_linked"
     with pytest.raises(DomainError) as error:
-        unlink(UnlinkServiceProviderCommand(actor_id=actor.id, link_id=linked.id))
+        unlink(UnlinkServiceProviderCommand(actor_id=actor.id, link_id=linked.id, exit_date=TODAY))
     assert error.value.code == "service_link_ended"
     ended = AccountChange.objects.get(action="ENDED")
     assert (ended.reason, ended.changes["role"]) == ("saiu", ["MANAGER", None])
+    assert ended.changes["exit_date"] == [None, TODAY.isoformat()]
+    assert ServiceLink.objects.get().exit_date == TODAY
     assert len(list_providers(ListServiceProvidersQuery(policy_id=policy.id))) == 1
 
 

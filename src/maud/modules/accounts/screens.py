@@ -180,4 +180,5 @@ def provider_section(
         "can_link": request.user.has_perm("accounts.add_servicelink") and open_owner,
         "can_unlink": request.user.has_perm("accounts.change_servicelink") and open_owner,
         "can_fee": request.user.has_perm("accounts.add_feeschedule") and open_owner,
+        "today": get_clock().now().date(),
     }

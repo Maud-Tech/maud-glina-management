@@ -29,15 +29,20 @@ Depende de: `entities` (moeda, país, seguradora e emissor, pela fachada `refere
   `ProductChange`; regulamento e limites em `MandateChange` (limite pelo id, sem chave
   estrangeira, para sobreviver à remoção). As duas tabelas são `@append_only`.
 - Escrita só pelas slices; o admin é somente leitura. Sem evento no outbox (ADR 0008).
-- Aceita operações (`domain/operations.py`; qualquer uma, resgate inclusive) só com produto `ACTIVE`, apólice `ACTIVE` e
-  vigente no dia e regulamento vigente; senão diz os bloqueios (`product_not_active`,
-  `policy_missing`, `policy_expired`, `policy_not_in_force`, `mandate_not_in_force`). Inativo é
-  pausa; expirado e encerrado não voltam. Este app não registra operação: quem registra lê.
+- Aceita operações (`domain/operations.py`; qualquer uma, resgate inclusive) só com produto `ACTIVE`,
+  apólice `ACTIVE` e vigente no dia, regulamento vigente, pelo menos uma conta ativa e custo da
+  seguradora em vigor (zero vale); senão diz os bloqueios (`product_not_active`, `policy_missing`,
+  `policy_expired`, `policy_not_in_force`, `mandate_not_in_force`, `active_account_missing`,
+  `insurer_fee_missing`). Conta e custo vêm do `accounts` pelo leitor registrado
+  (`readiness.py`, ADR 0012). Inativo é pausa; expirado e encerrado não voltam; vigência vencida
+  volta a aceitar quando estendida (expirar segue manual). Este app não registra operação.
 
 ## Fachada (api.py)
 - `policy_view(policy_id)`, `expired_policy_ids()`, `product_view(product_id)`,
   `POLICY_ACTIVE`/`POLICY_EXPIRED`: usados pelo `accounts` (contas da apólice).
 - `product_status_counts()`, `product_status_labels()`: para o painel.
+- `register_policy_readiness(reader)`, `PolicyReadiness`: o `accounts` registra quem responde
+  "tem conta ativa e custo da seguradora?" (ADR 0012).
 - `policy_overviews(policy_id=, status=)`: apólice com produto, situação do dia e se tem
   contrato anexado; base da API de apólices (`accounts`).
 

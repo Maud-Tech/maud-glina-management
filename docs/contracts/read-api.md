@@ -63,8 +63,10 @@ códigos estáveis e nenhum valor de custo (mínimo, taxa, fixo). Quem repassa e
 | `product_not_active` | Produto em rascunho, inativo (pausa), expirado ou encerrado |
 | `policy_missing` | Produto sem apólice |
 | `policy_expired` | Apólice expirada (é o encerramento da apólice) |
-| `policy_not_in_force` | Apólice ativa, mas fora da vigência no dia (ainda não começou ou já passou do fim) |
+| `policy_not_in_force` | Apólice ativa, mas fora da vigência no dia (ainda não começou ou já passou do fim). Volta a aceitar quando a vigência for estendida |
 | `mandate_not_in_force` | Nenhuma versão publicada do regulamento vale no dia |
+| `active_account_missing` | Apólice sem nenhuma conta ativa |
+| `insurer_fee_missing` | Apólice sem custo da seguradora em vigor (zero vale) |
 
 - Vale para **toda operação**, resgate inclusive: bloqueado não recebe nada.
 - Quem registra a operação confere `accepts_operations` antes de aceitar e grava o `as_of` usado.
@@ -82,6 +84,4 @@ códigos estáveis e nenhum valor de custo (mínimo, taxa, fixo). Quem repassa e
 ## Em aberto
 
 - ⚠️ Chave de acesso: definir a chave de quem lê em `MAUD_API_KEYS` em cada ambiente.
-- ⚠️ Conta da apólice: a regra de operações não exige conta ativa com custodiante; hoje a falta
-  dela aparece só como pendência (`active_account_missing`).
 - ⚠️ Quais campos de apólice podem sair pela API externa.

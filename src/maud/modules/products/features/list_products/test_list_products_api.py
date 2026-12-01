@@ -1,3 +1,4 @@
+from collections.abc import Iterator
 from typing import Any
 from uuid import uuid4
 
@@ -5,6 +6,8 @@ import pytest
 from django.test import Client, override_settings
 from django.utils import timezone
 
+from maud.modules.products import readiness
+from maud.modules.products.api import PolicyReadiness, register_policy_readiness
 from maud.modules.products.features.change_product_status.handler import (
     ChangeProductStatusCommand,
 )
@@ -30,6 +33,17 @@ def api_key() -> Any:
 
 
 @pytest.fixture
+def ready() -> Iterator[None]:
+    """Toda apólice com conta ativa e custo da seguradora (o products não monta contas)."""
+    previous = readiness._reader
+    register_policy_readiness(
+        lambda policies, on: {pid: PolicyReadiness(True, True) for pid, _ in policies}
+    )
+    yield
+    readiness._reader = previous
+
+
+@pytest.fixture
 def active(
     actor: Any,
     product: ProductResponse,
@@ -45,6 +59,7 @@ def test_read_api_needs_the_key(client: Client, active: ProductResponse) -> None
     assert client.get(URL).status_code == 401
 
 
+@pytest.mark.usefixtures("ready")
 def test_active_product_accepts_operations(client: Client, active: ProductResponse) -> None:
     body = client.get(f"{URL}/{active.id}", headers=KEY).json()
 
@@ -61,6 +76,7 @@ def test_active_product_accepts_operations(client: Client, active: ProductRespon
     assert body["as_of"] == TODAY.isoformat()
 
 
+@pytest.mark.usefixtures("ready")
 def test_inactive_and_expired_do_not_accept(
     client: Client, actor: Any, active: ProductResponse, policy: PolicyResponse
 ) -> None:
@@ -79,6 +95,7 @@ def test_inactive_and_expired_do_not_accept(
     assert expired["operation_blockers"] == ["product_not_active", "policy_expired"]
 
 
+@pytest.mark.usefixtures("ready")
 def test_list_filters_by_acceptance_and_change_time(
     client: Client, actor: Any, active: ProductResponse, usd: Any
 ) -> None:
@@ -106,3 +123,12 @@ def test_list_is_paginated(client: Client, actor: Any, active: ProductResponse, 
 
     assert first["count"] == 2
     assert [row["code"] for row in first["items"] + second["items"]] == ["GLINA-USD-01", "NOVO-01"]
+
+
+def test_without_active_account_and_insurer_fee_the_policy_is_not_ready_to_sell(
+    client: Client, active: ProductResponse
+) -> None:
+    body = client.get(f"{URL}/{active.id}", headers=KEY).json()
+
+    assert body["accepts_operations"] is False
+    assert body["operation_blockers"] == ["active_account_missing", "insurer_fee_missing"]
