@@ -15,6 +15,12 @@ Modelo:
 
 ---
 
+## 2026-12-01 · web · esqueleto de carregamento em todas as telas
+- **O que mudou:** ao clicar num link para outra tela, aplicar um filtro ou enviar um formulário, o conteúdo dá lugar a um esqueleto (título, cartões e linhas com brilho passando) até a próxima tela chegar; só aparece se a espera passar de 120 ms. Na janela de pendências do painel, a carga, a busca e a troca de página mostram esqueleto de linhas no lugar da tabela, e o campo de busca mantém o foco.
+- **Por quê:** pedido do Victor em 01/12: usar esqueleto para aguardar e carregar, em todas as telas. No mesmo pedido, o menu lateral ficou mais sofisticado: ícone por grupo, item atual em pílula na cor da gestora, fundo levemente destacado e fixo na tela grande.
+- **Pendente / atenção:** `base.html` ganhou a área `.page-content` em volta do conteúdo e o esqueleto ao lado. Link que não troca de tela (abre em outra aba, baixa arquivo) fica de fora; um link novo que baixe arquivo na mesma aba precisa de `data-no-skeleton`.
+- **Autor:** Victor (+ IA)
+
 ## 2026-12-01 · web · painel mais claro, lista numa janela e rentabilidade de exemplo
 - **O que mudou:** menos texto no painel; os quatro cartões com as mesmas áreas (topo, número, barra, legenda "● nome número"), alinhadas entre si (subgrid), legendas que quebram linha em vez de cortar; todo gráfico com título dizendo o que é; rentabilidade em barras (retorno de cada mês contra a meta do mês tracejada, 12 meses, dica por mês) com o retorno do mês, a diferença para a meta, o acumulado em 12 meses e quantas apólices estão acima da meta; financeiro com mini tabela de mínimos e fixos por moeda; "Precisam de atenção" com 5 linhas (produto e apólice juntos, 1 para 1) e um botão que abre uma janela só com as apólices com pendência, com busca, páginas (htmx) e atalho para a tela de produtos. Conteúdo centralizado em telas grandes em todas as telas, pelo recuo do `.main` (não pela margem de cada bloco: abas e cartões com margem própria ficavam deslocados na tela do produto). CSS e JS com versão no endereço (o navegador estava usando cópia velha).
 - **Por quê:** pedido do Victor em 01/12 (texto demais, gráficos pouco óbvios, legendas cortadas, lista longa, conteúdo descentralizado) e para ver a rentabilidade preenchida.

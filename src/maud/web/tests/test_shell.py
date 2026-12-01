@@ -192,3 +192,10 @@ def test_dialog_lists_only_policies_with_pendencies(settings: Any) -> None:
 
     assert [row["policy"].policy_number for row in every["rows"]] == ["A"]
     assert searched["total"] == 0
+
+
+def test_every_screen_has_the_loading_skeleton(admin_client: Client) -> None:
+    for url in ("/", "/products/", "/providers/"):
+        page = admin_client.get(url).content.decode()
+        assert 'class="page-content"' in page
+        assert 'class="page-skeleton"' in page

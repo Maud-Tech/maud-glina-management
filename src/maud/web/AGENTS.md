@@ -5,6 +5,7 @@ Não tem model nem regra de negócio. Lê dos módulos só pelo `api.py` deles.
 
 ## Conteúdo
 - `templates/web/base.html`: layout de toda tela (menu, barra de cima, avisos). Tela de slice faz `{% extends "web/base.html" %}` e preenche `title`, `crumb` e `content`.
+- `templates/web/_skeleton.html`: esqueleto de carregamento de toda tela. O `app.js` liga a classe `is-loading` (se a espera passar de 120 ms) em link para outra tela, filtro e envio de formulário; o conteúdo dá lugar ao esqueleto até a próxima tela chegar. Link com `target=_blank`, `download` ou `data-no-skeleton` fica de fora. Cargas do htmx: `_skeleton_rows.html` com `hx-indicator` (ex.: janela do painel).
 - `templates/web/_sidebar.html`, `_wordmark.html`: menu e marca da gestora.
 - `templates/web/login.html`, `dashboard.html`: entrar e painel operacional (protótipo
   `docs/ui/panel-preview.html`). Sem produto ou sem `view_product`: primeiros passos.
@@ -20,7 +21,7 @@ Não tem model nem regra de negócio. Lê dos módulos só pelo `api.py` deles.
   mudar o campo (`data-autosubmit` no `app.js`).
 - `templates/web/_field.html`, `_choices.html`, `_form_errors.html`: campo com rótulo, ajuda, erro e
   valor anterior; escolha em pílulas (rádio ou caixas); erros do formulário. Use com `include ... only`.
-- `navigation.py`: o menu. Tela nova entra aqui, no grupo certo, com a permissão de quem pode abrir.
+- `navigation.py`: o menu. Tela nova entra aqui, no grupo certo, com a permissão de quem pode abrir. Grupo novo leva um `icon` (nome do ícone Tabler).
 - `context_processors.py`: toda tela recebe `shell` (identidade da gestora, tema, menu).
 - `views.py`, `urls.py`: entrar, sair, painel.
 - `static/web/app.css`: todos os componentes. Tela não traz CSS próprio.

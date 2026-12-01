@@ -1,12 +1,13 @@
 {% comment %}Conteúdo da janela "Com pendência": busca, tabela paginada e navegação (htmx).{% endcomment %}
-<form class="panel-dialog-tools" hx-get="{% url 'dashboard_policies' %}" hx-target="#all-policies-body" hx-trigger="input changed delay:300ms from:input, submit">
+<form class="panel-dialog-tools" hx-get="{% url 'dashboard_policies' %}" hx-target="#all-policies-body" hx-indicator="#all-policies" hx-trigger="input changed delay:300ms from:input, submit">
   {% for key, values in query.lists %}{% if key != "q" and key != "page" %}{% for value in values %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}{% endif %}{% endfor %}
-  <label class="panel-search"><i class="ti ti-search" aria-hidden="true"></i><input class="in" type="search" name="q" value="{{ search }}" placeholder="Buscar produto ou apólice" aria-label="Buscar produto ou apólice" autocomplete="off"></label>
+  <label class="panel-search"><i class="ti ti-search" aria-hidden="true"></i><input class="in" type="search" id="panel-search-q" name="q" value="{{ search }}" placeholder="Buscar produto ou apólice" aria-label="Buscar produto ou apólice" autocomplete="off"></label>
   <span class="panel-line">{{ total }} com pendência</span>
 </form>
+{% include "web/_skeleton_rows.html" with on=False only %}
 {% include "web/_panel_table.html" with rows=rows has_returns=has_returns only %}
 {% if pages > 1 %}<nav class="panel-pages" aria-label="Páginas">
-  <button type="button" class="btn small" {% if page > 1 %}hx-get="{% url 'dashboard_policies' %}?{% for key, values in query.lists %}{% if key != 'page' %}{% for value in values %}{{ key }}={{ value|urlencode }}&amp;{% endfor %}{% endif %}{% endfor %}page={{ page|add:'-1' }}" hx-target="#all-policies-body"{% else %}disabled{% endif %}><i class="ti ti-chevron-left" aria-hidden="true"></i>Anterior</button>
+  <button type="button" class="btn small" {% if page > 1 %}hx-get="{% url 'dashboard_policies' %}?{% for key, values in query.lists %}{% if key != 'page' %}{% for value in values %}{{ key }}={{ value|urlencode }}&amp;{% endfor %}{% endif %}{% endfor %}page={{ page|add:'-1' }}" hx-target="#all-policies-body" hx-indicator="#all-policies"{% else %}disabled{% endif %}><i class="ti ti-chevron-left" aria-hidden="true"></i>Anterior</button>
   <span>Página {{ page }} de {{ pages }}</span>
-  <button type="button" class="btn small" {% if page < pages %}hx-get="{% url 'dashboard_policies' %}?{% for key, values in query.lists %}{% if key != 'page' %}{% for value in values %}{{ key }}={{ value|urlencode }}&amp;{% endfor %}{% endif %}{% endfor %}page={{ page|add:'1' }}" hx-target="#all-policies-body"{% else %}disabled{% endif %}>Próxima<i class="ti ti-chevron-right" aria-hidden="true"></i></button>
+  <button type="button" class="btn small" {% if page < pages %}hx-get="{% url 'dashboard_policies' %}?{% for key, values in query.lists %}{% if key != 'page' %}{% for value in values %}{{ key }}={{ value|urlencode }}&amp;{% endfor %}{% endif %}{% endfor %}page={{ page|add:'1' }}" hx-target="#all-policies-body" hx-indicator="#all-policies"{% else %}disabled{% endif %}>Próxima<i class="ti ti-chevron-right" aria-hidden="true"></i></button>
 </nav>{% endif %}

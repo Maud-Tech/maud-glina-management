@@ -25,8 +25,11 @@
         <button class="icon-btn" type="submit" title="Sair" aria-label="Sair"><i class="ti ti-logout" aria-hidden="true"></i></button>
       </form>
     </div>
+    <div class="page-content">
     {% for message in messages %}<div class="notice{% if message.level_tag == 'error' %} error{% endif %}" role="status">{{ message }}</div>{% endfor %}
     {% block content %}{% endblock %}
+    </div>
+    {% include "web/_skeleton.html" %}
   </main>
 </div>
 {% endblock %}

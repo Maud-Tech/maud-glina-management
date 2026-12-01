@@ -72,13 +72,13 @@
 </div>
 
 <section class="sec" id="atencao">
-  <div><h2>Precisam de atenção</h2>{% if panel.policies_with_pendencies %}<button type="button" class="btn small" data-dialog="all-policies" hx-get="{% url 'dashboard_policies' %}?{{ request.GET.urlencode }}" hx-target="#all-policies-body">Ver as {{ panel.policies_with_pendencies }} com pendência</button>{% endif %}</div>
+  <div><h2>Precisam de atenção</h2>{% if panel.policies_with_pendencies %}<button type="button" class="btn small" data-dialog="all-policies" hx-get="{% url 'dashboard_policies' %}?{{ request.GET.urlencode }}" hx-target="#all-policies-body" hx-indicator="#all-policies">Ver as {{ panel.policies_with_pendencies }} com pendência</button>{% endif %}</div>
   {% include "web/_panel_table.html" with rows=rows has_returns=returns.available only %}
 </section>
 
 <dialog class="panel-dialog" id="all-policies" aria-labelledby="all-policies-title">
   <header><h2 id="all-policies-title">Apólices com pendência</h2><div class="panel-dialog-actions"><a class="btn small" href="{% url 'products_list' %}?status=ACTIVE"><i class="ti ti-package" aria-hidden="true"></i>Abrir produtos</a><button type="button" class="icon-btn" data-dialog-close aria-label="Fechar"><i class="ti ti-x" aria-hidden="true"></i></button></div></header>
-  <div id="all-policies-body" class="panel-dialog-body"><p class="panel-line">Carregando…</p></div>
+  <div id="all-policies-body" class="panel-dialog-body">{% include "web/_skeleton_rows.html" with on=True only %}</div>
 </dialog>
 {% else %}
 <h1>Olá, <mark>{{ user.first_name|default:user.get_username }}</mark>.</h1>

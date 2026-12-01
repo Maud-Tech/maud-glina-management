@@ -551,3 +551,52 @@ dialog.panel-dialog h2 { margin: 0; font-size: 20px; font-weight: 600; }
   .panel-card header { flex-wrap: wrap; }
   dialog.panel-dialog > header, .panel-dialog-body { padding-inline: 16px; }
 }
+
+/* Esqueleto de carregamento (web/_skeleton.html): enquanto a próxima tela carrega, o conteúdo
+   dá lugar a blocos cinza com brilho passando. Também nas cargas do htmx (lista da janela). */
+.page-skeleton { display: none; }
+.is-loading .page-content { display: none; }
+.is-loading .page-skeleton { display: block; }
+.sk { border-radius: 10px; background: linear-gradient(90deg, var(--line) 25%, color-mix(in srgb, var(--line) 35%, transparent) 50%, var(--line) 75%); background-size: 300% 100%; animation: sk-shine 1.3s ease-in-out infinite; }
+@keyframes sk-shine { from { background-position: 100% 0; } to { background-position: -50% 0; } }
+@media (prefers-reduced-motion: reduce) { .sk { animation: none; } }
+.sk-title { width: 46%; height: 42px; margin: 10px 0 14px; }
+.sk-line { height: 14px; }
+.sk-big { width: 40%; height: 34px; }
+.sk-bar { height: 14px; margin-top: auto; }
+.sk-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 28px; }
+.sk-card { display: flex; flex-direction: column; gap: 14px; min-height: 150px; padding: 20px 22px; border: 1px solid var(--line); border-radius: 18px; background: var(--panel); }
+.sk-panel { display: flex; flex-direction: column; gap: 16px; margin-top: 14px; padding: 22px 24px; border: 1px solid var(--line); border-radius: 18px; background: var(--panel); }
+.sk-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+.sk-list { display: none; flex-direction: column; gap: 0; }
+.sk-list.on, .panel-dialog.htmx-request .sk-list { display: flex; }
+.panel-dialog.htmx-request .panel-dialog-body .registration-table-wrap, .panel-dialog.htmx-request .panel-pages { display: none; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 1100px) { .sk-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .sk-cards { grid-template-columns: minmax(0, 1fr); } .sk-title { width: 80%; } }
+
+/* Menu lateral: ícone por grupo, item ativo em pílula na cor da gestora, fundo levemente
+   destacado; na tela grande fica fixo enquanto o conteúdo rola. */
+.side { background: color-mix(in srgb, var(--panel) 70%, var(--bg)); padding: 26px 16px 26px 18px; }
+.side .wordmark { padding: 0 8px 22px; margin-bottom: 18px; border-bottom: 1px solid var(--line); }
+.nav-group { margin-bottom: 6px; padding-right: 0; }
+.nav-group > summary { justify-content: flex-start; gap: 10px; padding: 9px 10px; border-radius: 10px; font-size: 12.5px; font-weight: 600; letter-spacing: .02em; color: var(--muted); transition: background .15s, color .15s; }
+.nav-group > summary:hover { background: color-mix(in srgb, var(--text) 5%, transparent); color: var(--text); }
+.nav-group[open] > summary, .nav-group[data-navigation-active] > summary { color: var(--text); }
+.nav-icon { font-size: 18px; width: 20px; text-align: center; flex: none; opacity: .85; }
+.nav-group[data-navigation-active] > summary .nav-icon { color: var(--brand); opacity: 1; }
+.nav-label { flex: 1; min-width: 0; }
+.nav-chevron { transition: transform .2s ease; opacity: .6; }
+.nav-group .nav { gap: 2px; margin: 2px 0 8px; padding-left: 24px; }
+.nav a { position: relative; display: block; padding: 7px 12px; border: 0; border-radius: 9px; font-size: 14.5px; color: var(--muted); opacity: 1; line-height: 1.35; transition: background .15s, color .15s; }
+.nav a:hover { background: color-mix(in srgb, var(--text) 5%, transparent); color: var(--text); }
+.nav a.on { background: color-mix(in srgb, var(--brand) 14%, transparent); color: var(--text); font-weight: 600; border-left: 0; }
+.nav a.on::before { content: ""; position: absolute; left: -10px; top: 50%; width: 4px; height: 4px; border-radius: 99px; background: var(--brand); transform: translateY(-50%); }
+.nav a:focus-visible, .nav-group > summary:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+@media (min-width: 761px) { .app { grid-template-columns: 252px minmax(0, 1fr); } .side { position: sticky; top: 0; height: 100vh; overflow-y: auto; scrollbar-width: thin; } }
+@media (max-width: 760px) {
+  .side { padding: 18px 16px; }
+  .nav-group .nav { padding-left: 0; }
+  .side .nav a.on::before { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .nav-chevron, .nav a, .nav-group > summary { transition: none; } }

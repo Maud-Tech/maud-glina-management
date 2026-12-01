@@ -1,0 +1,9 @@
+{% comment %}Esqueleto da tela: aparece no lugar do conteúdo enquanto a próxima tela carrega
+(classe is-loading no <html>, ligada pelo app.js em link, filtro e envio de formulário).{% endcomment %}
+<div class="page-skeleton" aria-hidden="true">
+  <div class="sk sk-title"></div>
+  <div class="sk sk-line" style="width: 34%"></div>
+  <div class="sk-cards">{% for _ in "1234" %}<div class="sk-card"><div class="sk sk-line" style="width: 50%"></div><div class="sk sk-big"></div><div class="sk sk-bar"></div></div>{% endfor %}</div>
+  <div class="sk-panel"><div class="sk sk-line" style="width: 22%"></div>{% for _ in "123456" %}<div class="sk-row"><div class="sk sk-line" style="width: 28%"></div><div class="sk sk-line" style="width: 14%"></div><div class="sk sk-line" style="width: 18%"></div><div class="sk sk-line" style="width: 10%"></div></div>{% endfor %}</div>
+</div>
+<p class="sr-only" role="status" data-loading-status></p>

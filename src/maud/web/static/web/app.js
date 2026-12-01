@@ -2,6 +2,24 @@
 (function () {
   "use strict";
   const root = document.documentElement;
+
+  // Esqueleto de carregamento: a tela atual dá lugar ao esqueleto até a próxima chegar.
+  // Só aparece se demorar mais que 120 ms (tela rápida não pisca).
+  let loadingTimer = null;
+  function startLoading() {
+    clearTimeout(loadingTimer);
+    loadingTimer = setTimeout(function () {
+      root.classList.add("is-loading");
+      const status = document.querySelector("[data-loading-status]");
+      if (status) status.textContent = "Carregando…";
+    }, 120);
+  }
+  function stopLoading() {
+    clearTimeout(loadingTimer);
+    root.classList.remove("is-loading");
+  }
+  // Voltar/avançar pode trazer a tela do cache já com o esqueleto ligado.
+  window.addEventListener("pageshow", stopLoading);
   // Grupos independentes; o grupo da rota atual fica aberto ao navegar.
   document.querySelectorAll("[data-navigation-group]").forEach(function (group) {
     const user = group.closest("[data-navigation-user]").dataset.navigationUser;
@@ -40,6 +58,7 @@
     for (const other of field.form.elements) {
       if (other.name && other.value === "") other.disabled = true;
     }
+    startLoading();
     field.form.submit();
   });
 
@@ -135,5 +154,26 @@
       const label = event.target.closest(".drop").querySelector(".chosen");
       if (label) label.textContent = event.target.files.length ? event.target.files[0].name : "";
     }
+  });
+
+  // Link para outra tela deste app (mesma aba, sem tecla de atalho): liga o esqueleto.
+  document.addEventListener("click", function (event) {
+    if (event.defaultPrevented || event.button !== 0) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = event.target.closest("a[href]");
+    if (!link || link.hasAttribute("download") || "noSkeleton" in link.dataset) return;
+    if (link.target && link.target !== "_self") return;
+    const url = new URL(link.href, location.href);
+    if (url.origin !== location.origin || !/^https?:$/.test(url.protocol)) return;
+    if (url.pathname === location.pathname && url.search === location.search) return; // âncora
+    startLoading();
+  });
+
+  // Envio de formulário que troca de tela (o htmx cuida dos dele): liga o esqueleto.
+  document.addEventListener("submit", function (event) {
+    const form = event.target;
+    if (event.defaultPrevented || form.target === "_blank") return;
+    if (form.matches("[hx-get], [hx-post], [hx-put], [hx-patch], [hx-delete]")) return;
+    startLoading();
   });
 })();

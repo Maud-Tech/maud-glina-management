@@ -65,7 +65,7 @@ A gestora escolhe **uma cor** (`--brand`). Tudo o mais é fixo ou derivado dela 
 
 | Componente | Como é |
 |---|---|
-| Menu lateral | Marca da gestora no topo, grupos recolhíveis com rótulo em frase, item atual com filete na esquerda |
+| Menu lateral | Marca da gestora no topo, separada por filete; grupos recolhíveis com ícone (`MenuGroup.icon`, Tabler) e rótulo em frase; grupo da tela atual com o ícone na cor da gestora; item atual em pílula suave na cor da gestora; fundo levemente destacado; fixo na tela grande enquanto o conteúdo rola |
 | Barra de cima | Caminho (Ativos / Novo ativo), busca com filete embaixo, usuário |
 | Cabeçalho da tela | Título com destaque e uma linha de explicação |
 | Abas | `.tabs`: sublinhado na cor da gestora, sem número; no celular rolam de lado |
@@ -75,6 +75,7 @@ A gestora escolhe **uma cor** (`--brand`). Tudo o mais é fixo ou derivado dela 
 | Escolha única pequena | Pílulas com ícone (ex.: família do ativo) |
 | Liga e desliga | Chave; ligada na cor da gestora |
 | Número grande | `.stats`: cartões lado a lado (empilham no celular), rótulo em frase, número em Jost 26px peso 500, explicação embaixo |
+| Carregando | Esqueleto (`_skeleton.html`, `.sk`): blocos cinza com brilho passando no lugar do conteúdo enquanto a próxima tela carrega (aparece só se a espera passar de 120 ms; sem animação com `prefers-reduced-motion`). Lista carregada pelo htmx: esqueleto de linhas (`_skeleton_rows.html`) via `hx-indicator`, sem tirar o campo de busca da tela. Nada de texto "Carregando…" solto. |
 | Painel | Pouco texto: o número e o gráfico falam. Cartões de número com as mesmas quatro áreas (`.pc-head`, `.pc-value`, `.pc-bar`, `.pc-legend`), alinhadas entre os cartões por `subgrid`: título, número, barra e legenda na mesma altura. Barra = o todo dividido nas partes; legenda sempre "● nome número", no máximo 3 nomes (os 2 maiores e "outros"), quebra linha em vez de cortar. Todo gráfico tem título curto dizendo o que é (`.panel-chart-title`). Rentabilidade: uma barra por mês (vermelha se negativa) contra a meta do mês tracejada, dica por mês. Lista grande → 5 linhas e a lista do que pede ação (apólices com pendência) numa janela (`dialog.panel-dialog`) com busca, páginas e atalho para a tela completa. Dado inventado só com etiqueta "dados de exemplo". |
 | Lista numerada | Itens com número pequeno (01, 02), nome, explicação e o valor à direita, separados por filete |
 | Tabela | `.registration-table`: cabeçalho 13px semibold; palavra não quebra no meio; no celular cada linha vira um bloco |
