@@ -29,10 +29,19 @@ Depende de: `entities` (moeda, país, seguradora e emissor, pela fachada `refere
   `ProductChange`; regulamento e limites em `MandateChange` (limite pelo id, sem chave
   estrangeira, para sobreviver à remoção). As duas tabelas são `@append_only`.
 - Escrita só pelas slices; o admin é somente leitura. Sem evento no outbox (ADR 0008).
+- Aceita operações (`domain/operations.py`; qualquer uma, resgate inclusive) só com produto `ACTIVE`, apólice `ACTIVE` e
+  vigente no dia e regulamento vigente; senão diz os bloqueios (`product_not_active`,
+  `policy_missing`, `policy_expired`, `policy_not_in_force`, `mandate_not_in_force`). Inativo é
+  pausa; expirado e encerrado não voltam. Este app não registra operação: quem registra lê.
 
 ## Fachada (api.py)
-- `policy_view(policy_id)`, `expired_policy_ids()`, `POLICY_ACTIVE`/`POLICY_EXPIRED`: usados pelo
-  `accounts` (contas da apólice). A leitura do app de passivo será pela API de leitura.
+- `policy_view(policy_id)`, `expired_policy_ids()`, `product_view(product_id)`,
+  `POLICY_ACTIVE`/`POLICY_EXPIRED`: usados pelo `accounts` (contas da apólice).
+
+## API de leitura (só leitura, com `X-Api-Key`)
+- `GET /api/v1/products` e `GET /api/v1/products/{id}` (`list_products/endpoint.py`): produto,
+  apólice, regulamento vigente, `accepts_operations` com os bloqueios, `as_of` e `updated_at`.
+  Contrato: `docs/contracts/read-api.md`.
 
 ## Prestadores
 Ao cadastrar a apólice (ou trocar a seguradora), a seguradora entra no cadastro de prestadores
@@ -50,7 +59,9 @@ com o papel de seguradora (`providers.api.ensure_insurer_role`).
 - `publish_mandate`: publica o rascunho com data de vigência (e motivo, da v2 em diante).
 - `attach_product_document`: anexa PDF ao produto (e à apólice, se for o caso).
 - `archive_product_document`: arquiva o documento.
-- `list_products`: lista com busca, status, a versão vigente do regulamento e a apólice.
+- `list_products`: lista com busca (código, nome, apólice, seguradora), status, se aceita
+  operações e alterados desde; versão vigente do regulamento, apólice e bloqueios. Serve a tela
+  e a API de leitura.
 - `get_product`: produto com apólice, regulamento vigente, próximo, rascunho, versões e documentos.
 - `list_product_history`: linha do tempo dos dois históricos, do mais novo ao mais antigo.
 - `open_product_document`: entrega o PDF de um documento do produto (só com login).
@@ -58,7 +69,8 @@ com o papel de seguradora (`providers.api.ensure_insurer_role`).
 ## Telas
 Protótipo aprovado: `docs/ui/products-preview.html` (cenários em `docs/ui/products-scenarios.md`).
 Rotas em `pages.py`; cada tela é `page.py` + `page.html` na slice e grava só pelo handler.
-- Lista `/products/` (`list_products`), novo (`create_product`), editar (`update_product`).
+- Lista `/products/` (`list_products`, com filtro e coluna de operações), novo
+  (`create_product`), editar (`update_product`).
 - Detalhe `/products/<id>/?tab=` com 5 abas (`get_product`): visão geral, regulamento,
   apólice, documentos e histórico. Botões de status e de expirar abrem confirmação.
 - Ações sem tela própria (POST e volta ao detalhe): `change_product_status`, `expire_policy`,
@@ -79,6 +91,7 @@ Rotas em `pages.py`; cada tela é `page.py` + `page.html` na slice e grava só p
 
 ## domain/
 - `product.py`: status e mudanças permitidas, validação do cadastro, expiração junto com a apólice.
+- `operations.py`: se aceita operações no dia e os bloqueios.
 - `policy.py`: número e vigência; apólice vigente num dia.
 - `mandate.py`: termos e limites do regulamento, o que falta para publicar, vigência e motivo.
 - `changes.py`: diferença entre dois retratos (antes e depois por campo).

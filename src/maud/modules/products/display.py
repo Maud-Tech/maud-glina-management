@@ -14,6 +14,7 @@ from django.utils import timezone
 from maud.modules.assets.api import asset_class_choices
 from maud.modules.entities.api import reference_queryset
 from maud.modules.products.domain.mandate import REQUIRED_TO_PUBLISH, LimitDimension
+from maud.modules.products.domain.operations import BLOCKER_TEXT, OperationBlocker
 from maud.modules.products.models import (
     ExposureLimit,
     Mandate,
@@ -355,3 +356,11 @@ def limit_rows(
             }
         )
     return rows
+
+
+def operations_view(accepts: bool, blockers: list[str]) -> dict[str, str]:
+    """Se aceita operações hoje: rótulo, estilo da etiqueta e o motivo quando não aceita."""
+    if accepts:
+        return {"label": "Aceita", "style": "active", "note": "operações liberadas"}
+    reasons = [BLOCKER_TEXT.get(OperationBlocker(code), code) for code in blockers]
+    return {"label": "Bloqueadas", "style": "closed", "note": "; ".join(reasons)}

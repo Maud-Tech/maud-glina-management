@@ -30,6 +30,7 @@ from maud.modules.products.display import (
     limit_rows,
     limit_target_options,
     moment,
+    operations_view,
     size,
     term_rows,
 )
@@ -46,6 +47,8 @@ from maud.modules.products.features.list_product_history.handler import (
 from maud.modules.products.features.list_product_history.handler import (
     execute as list_history,
 )
+from maud.modules.products.features.list_products.handler import ListProductsQuery
+from maud.modules.products.features.list_products.handler import execute as list_products
 from maud.modules.products.models import ProductDocument
 from maud.modules.products.queries import activation_readiness
 from maud.modules.products.screens import product_detail_or_404
@@ -269,6 +272,8 @@ def product_detail(request: HttpRequest, product_id: UUID) -> HttpResponse:
         "policy_status_label": POLICY_STATUS.get(detail.policy.status, "") if detail.policy else "",
         "documents_count": sum(1 for d in detail.documents if d.archived_at is None),
     }
+    [summary] = list_products(ListProductsQuery(product_id=product.id))
+    context["operations"] = operations_view(summary.accepts_operations, summary.operation_blockers)
     options = limit_target_options()
     current, upcoming = detail.current_mandate, detail.upcoming_mandate
     if tab == "overview" and current is not None:

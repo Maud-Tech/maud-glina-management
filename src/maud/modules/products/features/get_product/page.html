@@ -14,10 +14,11 @@
 <nav class="tabs" aria-label="Partes do produto">{% for item in nav_tabs %}<a href="{{ item.url }}"{% if item.key == tab %} class="on" aria-current="page"{% endif %}><small>0{{ forloop.counter }}</small>{{ item.label }}</a>{% endfor %}</nav>
 
 {% if tab == "overview" %}
-<div class="stats">
+<div class="stats four">
   <div class="stat"><span class="kicker">Status</span><b>{{ status_label }}</b><span>{{ product.code }}</span></div>
   <div class="stat"><span class="kicker">Regulamento vigente</span>{% if detail.current_mandate %}<b>v{{ detail.current_mandate.version }}</b><span>em vigor desde {{ detail.current_mandate.effective_from|date:"d/m/Y" }}</span>{% else %}<b>—</b><span>{% if detail.draft_mandate %}v{{ detail.draft_mandate.version }} em rascunho{% else %}nenhuma versão{% endif %}</span>{% endif %}</div>
   <div class="stat"><span class="kicker">Apólice</span><b>{{ detail.policy.policy_number|default:"—" }}</b><span>{{ policy_note }}</span></div>
+  <div class="stat"><span class="kicker">Operações</span><b>{{ operations.label }}</b><span>{{ operations.note }}</span></div>
 </div>
 <div class="body"><div>
   {% if actions %}{% for action in actions %}{% if action.status == "ACTIVE" and action.missing %}

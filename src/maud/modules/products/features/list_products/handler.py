@@ -1,18 +1,24 @@
-"""Listar produtos. Slice de CONSULTA (só lê).
+"""Listar produtos. Slice de CONSULTA (só lê). Serve a tela e a API de leitura.
 
-Filtros: trecho do código ou do nome, e status. Cada linha traz a versão do regulamento que vale
-hoje e o nível de risco dela (vazios enquanto não houver versão vigente) e a apólice, se houver.
+Filtros: trecho do código, do nome, do número da apólice ou do nome da seguradora; status; se
+aceita operações hoje; alterados desde um instante; um produto só (`product_id`).
+Cada linha traz a versão do regulamento que vale hoje (com o risco), a apólice, se aceita
+operações (e por que não, em `domain/operations.py`) e `updated_at`: o último instante em
+que produto, apólice ou regulamento mudaram (para quem guarda uma cópia saber o que reler).
 """
 
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from uuid import UUID
 
 from django.db.models import Q
-from ninja import Schema
+from ninja import Field, Schema
 
+from maud.modules.entities.api import reference_queryset
 from maud.modules.products.domain.mandate import MandateState
-from maud.modules.products.domain.product import normalize_text
+from maud.modules.products.domain.operations import operation_blockers
+from maud.modules.products.domain.policy import PolicyStatus
+from maud.modules.products.domain.product import ProductStatus, normalize_text
 from maud.modules.products.models import Mandate, Policy, Product
 from maud.shared.clock import get_clock
 
@@ -24,55 +30,110 @@ class ProductListItem(Schema):
     status: str
     base_currency: str
     mandate_version: int | None
+    mandate_effective_from: date | None = None
     risk_level: int | None
+    policy_id: UUID | None = None
     policy_number: str | None = None
     policy_status: str | None = None
+    policy_effective_from: date | None = None
     policy_effective_until: date | None = None
+    insurer_entity_id: UUID | None = None
+    insurer_name: str | None = None
+    accepts_operations: bool = False
+    operation_blockers: list[str] = Field(default_factory=list)
+    as_of: date | None = None
+    updated_at: datetime | None = None
 
 
 @dataclass(frozen=True)
 class ListProductsQuery:
     search: str | None = None
     status: str | None = None
+    accepts_operations: bool | None = None
+    updated_since: datetime | None = None
+    product_id: UUID | None = None
 
 
 def execute(query: ListProductsQuery) -> list[ProductListItem]:
     products = Product.objects.order_by("code")
+    if query.product_id is not None:
+        products = products.filter(pk=query.product_id)
     search = normalize_text(query.search or "")
     if search:
-        products = products.filter(Q(code__icontains=search) | Q(name__icontains=search))
+        insurers = reference_queryset("entity").filter(display_name__icontains=search)
+        products = products.filter(
+            Q(code__icontains=search)
+            | Q(name__icontains=search)
+            | Q(policies__policy_number__icontains=search)
+            | Q(policies__insurer_entity_id__in=insurers.values("pk"))
+        ).distinct()
     if query.status:
         products = products.filter(status=query.status)
     rows = list(products)
+    ids = [product.id for product in rows]
 
     # Versão vigente hoje de cada produto, numa consulta só
     today = get_clock().now().date()
     current: dict[UUID, Mandate] = {}
-    for mandate in Mandate.objects.filter(
-        product_id__in=[product.id for product in rows],
-        state=MandateState.PUBLISHED.value,
-        effective_from__lte=today,
+    for version in Mandate.objects.filter(
+        product_id__in=ids, state=MandateState.PUBLISHED.value, effective_from__lte=today
     ).order_by("product_id", "effective_from"):
-        current[mandate.product_id] = mandate  # a última de cada produto fica
-    policies = {
-        policy.product_id: policy
-        for policy in Policy.objects.filter(product_id__in=[product.id for product in rows])
-    }
+        current[version.product_id] = version  # a última de cada produto fica
+    policies = {policy.product_id: policy for policy in Policy.objects.filter(product_id__in=ids)}
+    insurer_names = dict(
+        reference_queryset("entity")
+        .filter(pk__in=[policy.insurer_entity_id for policy in policies.values()])
+        .values_list("pk", "display_name")
+    )
+    # Última mudança: produto, apólice ou qualquer versão do regulamento publicada
+    published: dict[UUID, datetime] = {}
+    for product_id, moment in Mandate.objects.filter(
+        product_id__in=ids, published_at__isnull=False
+    ).values_list("product_id", "published_at"):
+        if moment is not None:
+            published[product_id] = max(moment, published.get(product_id, moment))
 
-    return [
-        ProductListItem(
-            id=product.id,
-            code=product.code,
-            name=product.name,
-            status=product.status,
-            base_currency=product.base_currency_id,
-            mandate_version=current[product.id].version if product.id in current else None,
-            risk_level=current[product.id].risk_level if product.id in current else None,
-            policy_number=policies[product.id].policy_number if product.id in policies else None,
-            policy_status=policies[product.id].status if product.id in policies else None,
-            policy_effective_until=(
-                policies[product.id].effective_until if product.id in policies else None
-            ),
+    items = []
+    for product in rows:
+        mandate = current.get(product.id)
+        policy = policies.get(product.id)
+        blockers = operation_blockers(
+            product_status=ProductStatus(product.status),
+            policy_status=PolicyStatus(policy.status) if policy else None,
+            policy_from=policy.effective_from if policy else None,
+            policy_until=policy.effective_until if policy else None,
+            has_mandate_in_force=mandate is not None,
+            on=today,
         )
-        for product in rows
-    ]
+        moments = [product.updated_at, *([policy.updated_at] if policy else [])]
+        if product.id in published:
+            moments.append(published[product.id])
+        items.append(
+            ProductListItem(
+                id=product.id,
+                code=product.code,
+                name=product.name,
+                status=product.status,
+                base_currency=product.base_currency_id,
+                mandate_version=mandate.version if mandate else None,
+                mandate_effective_from=mandate.effective_from if mandate else None,
+                risk_level=mandate.risk_level if mandate else None,
+                policy_id=policy.id if policy else None,
+                policy_number=policy.policy_number if policy else None,
+                policy_status=policy.status if policy else None,
+                policy_effective_from=policy.effective_from if policy else None,
+                policy_effective_until=policy.effective_until if policy else None,
+                insurer_entity_id=policy.insurer_entity_id if policy else None,
+                insurer_name=insurer_names.get(policy.insurer_entity_id) if policy else None,
+                accepts_operations=not blockers,
+                operation_blockers=[blocker.value for blocker in blockers],
+                as_of=today,
+                updated_at=max(moments),
+            )
+        )
+    if query.accepts_operations is not None:
+        items = [item for item in items if item.accepts_operations is query.accepts_operations]
+    if query.updated_since is not None:
+        since = query.updated_since
+        items = [item for item in items if item.updated_at and item.updated_at > since]
+    return items

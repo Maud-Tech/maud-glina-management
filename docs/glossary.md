@@ -29,6 +29,7 @@ Os termos já implementados têm nome em inglês definido. Os demais permanecem 
 | Prestador | `ServiceProvider` | Empresa (`Entity` jurídica) com os papéis que exerce para a gestora. Uma empresa, um prestador; arquivado, nunca apagado. |
 | Papel do prestador | `INSURER` · `CUSTODIAN` · `BROKER` · `MANAGER` · `ADMINISTRATOR` | Seguradora, custodiante, corretora, gestora e administradora. A seguradora de apólice ganha o papel automaticamente. |
 | Prestador vinculado | `ServiceLink` | Prestador ligado à apólice ou a uma conta num papel (ex.: gestora da apólice). Pode ter tabela de custo própria. Desvincular encerra o vínculo; o histórico fica. |
+| Aceita operações | `accepts_operations` | Produto pode receber operação (qualquer uma, resgate inclusive) no dia: produto ativo, apólice ativa e vigente, regulamento vigente. Senão, os bloqueios dizem o porquê. Inativo é pausa; expirado e encerrado não voltam. |
 | BIC/SWIFT | `swift_bic` | Código do banco usado na conciliação (8 ou 11 caracteres). |
 | Conta da apólice | `PolicyAccount` | Conta no custodiante onde ficam os ativos da apólice. Uma apólice tem várias. Não é a "conta corrente". |
 | Número da conta | `external_id` | Identificador da conta no custodiante; único por custodiante. |

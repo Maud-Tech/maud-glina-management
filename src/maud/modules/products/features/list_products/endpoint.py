@@ -1,0 +1,45 @@
+"""GET /api/v1/products e GET /api/v1/products/{product_id}: leitura interna de produtos.
+
+Só leitura (ADR 0008). Quem registra operação confere `accepts_operations` antes; o valor é do
+dia `as_of` e muda sozinho com o tempo (fim da vigência), então a cópia de quem lê tem de ser
+relida todo dia, além de quando `updated_at` mudar.
+"""
+
+from datetime import datetime
+from uuid import UUID
+
+from django.http import HttpRequest
+
+from maud.modules.products.features.list_products.handler import (
+    ListProductsQuery,
+    ProductListItem,
+    execute,
+)
+from maud.modules.products.router import router
+from maud.shared.errors import NotFoundError
+
+
+@router.get("", response=list[ProductListItem], summary="Listar produtos")
+def get_products(
+    request: HttpRequest,
+    search: str | None = None,
+    status: str | None = None,
+    accepts_operations: bool | None = None,
+    updated_since: datetime | None = None,
+) -> list[ProductListItem]:
+    return execute(
+        ListProductsQuery(
+            search=search,
+            status=status,
+            accepts_operations=accepts_operations,
+            updated_since=updated_since,
+        )
+    )
+
+
+@router.get("/{product_id}", response=ProductListItem, summary="Ver produto")
+def get_product(request: HttpRequest, product_id: UUID) -> ProductListItem:
+    found = execute(ListProductsQuery(product_id=product_id))
+    if not found:
+        raise NotFoundError("Produto não encontrado.", code="product_not_found")
+    return found[0]

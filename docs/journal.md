@@ -15,6 +15,12 @@ Modelo:
 
 ---
 
+## 2026-12-01 · products · aceita operações e API de leitura de produtos
+- **O que mudou:** regra nova de "aceita operações": só com produto ativo, apólice ativa e vigente no dia e regulamento vigente; senão, a lista dos bloqueios. Primeira API de leitura: `GET /api/v1/products` (busca, status, aceita operações, alterados desde) e `GET /api/v1/products/{id}`, com chave. Na tela, a lista ganhou a coluna e o filtro "Operações" e busca também por número da apólice e seguradora; a visão geral do produto mostra se aceita e por quê. Contrato em `docs/contracts/read-api.md`; OpenAPI regerado.
+- **Por quê:** task "Cadastro de Produtos, Policies e Regulamentos": produto e apólice controlam se aceitam operações (quem registra é o outro app; aqui fica o controle) e começar a comunicação entre os dois sistemas nesta semana. Cadastro, regras, telas, permissões, busca e edição de produto, apólice e regulamento já existiam.
+- **Pendente / atenção:** sem migration. Chave de quem lê em `MAUD_API_KEYS` em cada ambiente. `accepts_operations` muda com o tempo sem `updated_at` mudar: quem lê relê todo dia. O bloqueio vale para toda operação, resgate inclusive (Victor, 01/12). Em aberto: exigir conta ativa. `config/api.py` ganhou o router de produtos: avisar o time.
+- **Autor:** Victor (+ IA)
+
 ## 2026-12-01 · web, accounts · sem dicas nas seções; vincular prestador numa janela
 - **O que mudou:** saiu o texto de dica ao lado do título de todas as seções (`.sec .hint`), em todas as telas; `docs/ui.md` atualizado. Vincular prestador virou um botão "+ Vincular prestador" que abre uma janela com os prestadores agrupados por papel (sem a seguradora, que vem da apólice) e o atalho para cadastrar um novo; ao vincular, vai direto para o custo dele.
 - **Por quê:** pedido do Victor em 01/12: as dicas sujavam a tela e o vincular estava ruim de usar.

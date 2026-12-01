@@ -64,3 +64,17 @@ def test_list_shows_policy_and_mandate_in_force(
 
     assert "v1 · risco 2" in page
     assert "AP-0001" in page
+
+
+def test_list_and_detail_say_why_operations_are_blocked(
+    client: Client, django_user_model: Any, product: ProductResponse
+) -> None:
+    viewer(client, django_user_model)
+
+    listed = client.get(URL, {"operations": "no"}).content.decode()
+    accepting = client.get(URL, {"operations": "yes"}).content.decode()
+    detail = client.get(reverse("products_detail", args=[product.id])).content.decode()
+
+    assert "GLINA-USD-01" in listed and "Bloqueadas" in listed
+    assert "GLINA-USD-01" not in accepting
+    assert "produto não está ativo; sem apólice; sem regulamento vigente" in detail

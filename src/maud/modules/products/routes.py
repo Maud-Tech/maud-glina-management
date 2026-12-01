@@ -1,8 +1,10 @@
 """Ponto de entrada HTTP do módulo products (usado só por config/api.py).
 
-Ainda sem rotas: a escrita é pela tela (ADR 0010) e a API de leitura é uma task separada.
+Importar o endpoint de uma slice registra a rota dela no router do módulo.
+Só leitura: GET /products e GET /products/{id}. A escrita é pela tela (ADR 0010).
 """
 
+from maud.modules.products.features.list_products import endpoint as _list_products  # noqa: F401
 from maud.modules.products.router import router
 
 __all__ = ["router"]

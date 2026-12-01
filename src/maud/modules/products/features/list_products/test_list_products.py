@@ -30,3 +30,23 @@ def test_filters_by_code_or_name_and_by_status(actor: Any, product: ProductRespo
     ]
     assert [row.code for row in execute(ListProductsQuery(search="outr"))] == ["OUTRO"]
     assert execute(ListProductsQuery(status="ACTIVE")) == []
+
+
+def test_search_finds_by_policy_number_and_insurer(
+    actor: Any, product: ProductResponse, policy: Any
+) -> None:
+    create_product(CreateProductCommand(actor_id=actor.id, code="OUTRO", name="Outro produto"))
+
+    assert [row.code for row in execute(ListProductsQuery(search="ap-0001"))] == ["GLINA-USD-01"]
+    assert [row.code for row in execute(ListProductsQuery(search="exemplo"))] == ["GLINA-USD-01"]
+
+
+def test_draft_product_tells_why_it_does_not_accept_operations(product: ProductResponse) -> None:
+    [row] = execute(ListProductsQuery())
+
+    assert row.accepts_operations is False
+    assert row.operation_blockers == [
+        "product_not_active",
+        "policy_missing",
+        "mandate_not_in_force",
+    ]
