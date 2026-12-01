@@ -8,7 +8,7 @@ cadastro de empresas (`entities`) e de papéis (`providers`); apólice (`product
 
 Depende de: `products` (apólice, pela fachada `policy_view`/`expired_policy_ids`), `providers`
 (papéis, `provider_view`/`provider_names`/`provider_choices`/`insurer_provider_id`/
-`ensure_insurer_role`/`role_label`), `entities` (moeda, por FK e `reference_queryset`).
+`ensure_insurer_role`/`role_label`), `products` também por `policy_overviews`, `entities` (moeda, por FK e `reference_queryset`).
 
 ## Invariantes
 - Uma apólice tem N contas. Conta nasce `DRAFT`, só em apólice `ACTIVE`; moeda escolhida entre
@@ -33,6 +33,16 @@ Depende de: `products` (apólice, pela fachada `policy_view`/`expired_policy_ids
   encerra (`ended_at`) e o prestador não ganha custo novo; versões e histórico ficam.
 - Toda escrita grava `AccountChange` (append-only) na mesma transação.
 
+- Pendências cadastrais da apólice (`domain/pendencies.py`): vigência acabada sem expirar,
+  contrato não anexado, sem regulamento vigente, sem custo da seguradora, sem conta ativa, conta
+  em rascunho. Não bloqueiam operação; apólice expirada não tem pendência.
+
+## API de leitura (só leitura, com `X-Api-Key`)
+- `GET /api/v1/policies` (ativas; `status=EXPIRED` para as expiradas) e
+  `GET /api/v1/policies/{id}` (`list_policies/endpoint.py`): apólice, produto, moeda, situação,
+  pendências e contas ativas. Nada de valor de custo (pode ser repassada pela API externa).
+  Contrato: `docs/contracts/read-api.md`.
+
 ## Fachada (api.py)
 _(vazia até outro módulo precisar de contas: posições, extratos, conciliação)_
 
@@ -48,6 +58,7 @@ _(vazia até outro módulo precisar de contas: posições, extratos, conciliaç�
 - `list_fee_schedules`: versões da tabela de custo (de um prestador, se pedido), marcando a que
   vale hoje.
 - `list_account_history`: linha do tempo das contas e custos da apólice.
+- `list_policies`: apólices com produto, situação e pendências cadastrais (API de leitura).
 - `close_accounts_of_expired_policies`: job que encerra contas de apólice expirada.
 
 ## Telas
@@ -78,5 +89,6 @@ mesmo cabeçalho e abas do produto; o `products` só aponta para a rota pelo nom
 
 ## domain/
 - `account.py`: dados, status e transições, vigência dentro da apólice, corretora obrigatória.
+- `pendencies.py`: o que falta no cadastro da apólice.
 - `fees.py`: termos do custo (com o dia da provisão mensal), versão nova depois da anterior e
   motivo.

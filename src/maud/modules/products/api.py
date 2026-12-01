@@ -1,18 +1,20 @@
 """Fachada pública do módulo products: a ÚNICA coisa que outros módulos podem importar daqui.
 
-Funções recebem e devolvem tipos simples (nunca models do ORM). A leitura pelo app de passivo
-será pela API de leitura (task separada), não por esta fachada.
+Funções recebem e devolvem tipos simples (nunca models do ORM). Quem é de fora lê pela API de
+leitura (`/api/v1/products`, `/api/v1/policies`), não por esta fachada.
 Mudar uma assinatura deste arquivo é mudança de contrato entre frentes: combine antes.
 """
 
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from uuid import UUID
 
 from django.core.exceptions import ValidationError
 
 from maud.modules.products.domain.policy import PolicyStatus
-from maud.modules.products.models import Policy, Product
+from maud.modules.products.features.list_products.handler import ListProductsQuery
+from maud.modules.products.features.list_products.handler import execute as list_products
+from maud.modules.products.models import Policy, Product, ProductDocument
 
 POLICY_ACTIVE = PolicyStatus.ACTIVE.value
 POLICY_EXPIRED = PolicyStatus.EXPIRED.value
@@ -83,3 +85,79 @@ def product_view(product_id: UUID) -> ProductView | None:
 def expired_policy_ids() -> list[UUID]:
     """Apólices expiradas (as contas delas são encerradas pelo módulo accounts)."""
     return list(Policy.objects.filter(status=POLICY_EXPIRED).values_list("id", flat=True))
+
+
+@dataclass(frozen=True)
+class PolicyOverview:
+    """A apólice com o produto dela, a situação do dia e o que o products sabe do cadastro."""
+
+    id: UUID
+    policy_number: str
+    status: str
+    effective_from: date
+    effective_until: date | None
+    currency: str
+    insurer_entity_id: UUID
+    insurer_name: str
+    product_id: UUID
+    product_code: str
+    product_name: str
+    product_status: str
+    mandate_version: int | None
+    accepts_operations: bool
+    operation_blockers: tuple[str, ...]
+    has_policy_contract: bool
+    as_of: date
+    updated_at: datetime
+
+
+def policy_overviews(
+    *, policy_id: UUID | None = None, status: str | None = None
+) -> list[PolicyOverview]:
+    """Apólices (todas, de um status ou uma só), em ordem de número. Só leitura."""
+    policies = Policy.objects.all()
+    if policy_id is not None:
+        policies = policies.filter(pk=policy_id)
+    if status is not None:
+        policies = policies.filter(status=status)
+    currencies = dict(policies.values_list("id", "currency_id"))
+    product_ids = tuple(policies.values_list("product_id", flat=True))
+    if not product_ids:
+        return []
+    items = list_products(ListProductsQuery(product_ids=product_ids))
+    with_contract = set(
+        ProductDocument.objects.filter(
+            policy_id__in=[item.policy_id for item in items],
+            document_type=ProductDocument.Type.POLICY_CONTRACT,
+            archived_at__isnull=True,
+        ).values_list("policy_id", flat=True)
+    )
+    overviews = [
+        PolicyOverview(
+            id=item.policy_id,
+            policy_number=item.policy_number or "",
+            status=item.policy_status or "",
+            effective_from=item.policy_effective_from,
+            effective_until=item.policy_effective_until,
+            currency=currencies.get(item.policy_id, item.base_currency),
+            insurer_entity_id=item.insurer_entity_id,
+            insurer_name=item.insurer_name or "",
+            product_id=item.id,
+            product_code=item.code,
+            product_name=item.name,
+            product_status=item.status,
+            mandate_version=item.mandate_version,
+            accepts_operations=item.accepts_operations,
+            operation_blockers=tuple(item.operation_blockers),
+            has_policy_contract=item.policy_id in with_contract,
+            as_of=item.as_of,
+            updated_at=item.updated_at,
+        )
+        for item in items
+        if item.policy_id in currencies
+        and item.policy_effective_from is not None
+        and item.insurer_entity_id is not None
+        and item.as_of is not None
+        and item.updated_at is not None
+    ]
+    return sorted(overviews, key=lambda overview: overview.policy_number)

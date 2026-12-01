@@ -243,6 +243,87 @@
           }
         ]
       }
+    },
+    "/api/v1/policies": {
+      "get": {
+        "operationId": "accounts_get_policies",
+        "summary": "Listar apólices",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "default": "ACTIVE",
+              "title": "Status",
+              "type": "string"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PolicyItem"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "description": "Por padrão, só as ativas. `status=EXPIRED` lista as expiradas.",
+        "tags": [
+          "accounts"
+        ],
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
+    "/api/v1/policies/{policy_id}": {
+      "get": {
+        "operationId": "accounts_get_policy",
+        "summary": "Ver apólice",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "policy_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Policy Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyItem"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "accounts"
+        ],
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -493,6 +574,178 @@
           "risk_level"
         ],
         "title": "ProductListItem",
+        "type": "object"
+      },
+      "InsurerItem": {
+        "properties": {
+          "entity_id": {
+            "format": "uuid",
+            "title": "Entity Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "entity_id",
+          "name"
+        ],
+        "title": "InsurerItem",
+        "type": "object"
+      },
+      "PendencyItem": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "PendencyItem",
+        "type": "object"
+      },
+      "PolicyItem": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "policy_number": {
+            "title": "Policy Number",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "effective_from": {
+            "format": "date",
+            "title": "Effective From",
+            "type": "string"
+          },
+          "effective_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective Until"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "insurer": {
+            "$ref": "#/components/schemas/InsurerItem"
+          },
+          "product": {
+            "$ref": "#/components/schemas/ProductItem"
+          },
+          "mandate_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mandate Version"
+          },
+          "accepts_operations": {
+            "title": "Accepts Operations",
+            "type": "boolean"
+          },
+          "operation_blockers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Operation Blockers",
+            "type": "array"
+          },
+          "pendencies": {
+            "items": {
+              "$ref": "#/components/schemas/PendencyItem"
+            },
+            "title": "Pendencies",
+            "type": "array"
+          },
+          "active_accounts": {
+            "title": "Active Accounts",
+            "type": "integer"
+          },
+          "as_of": {
+            "format": "date",
+            "title": "As Of",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "policy_number",
+          "status",
+          "effective_from",
+          "effective_until",
+          "currency",
+          "insurer",
+          "product",
+          "mandate_version",
+          "accepts_operations",
+          "operation_blockers",
+          "pendencies",
+          "active_accounts",
+          "as_of",
+          "updated_at"
+        ],
+        "title": "PolicyItem",
+        "type": "object"
+      },
+      "ProductItem": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "status"
+        ],
+        "title": "ProductItem",
         "type": "object"
       }
     },

@@ -1,7 +1,8 @@
 """Listar produtos. Slice de CONSULTA (só lê). Serve a tela e a API de leitura.
 
 Filtros: trecho do código, do nome, do número da apólice ou do nome da seguradora; status; se
-aceita operações hoje; alterados desde um instante; um produto só (`product_id`).
+aceita operações hoje; alterados desde um instante; um produto só (`product_id`) ou alguns
+(`product_ids`).
 Cada linha traz a versão do regulamento que vale hoje (com o risco), a apólice, se aceita
 operações (e por que não, em `domain/operations.py`) e `updated_at`: o último instante em
 que produto, apólice ou regulamento mudaram (para quem guarda uma cópia saber o que reler).
@@ -52,12 +53,15 @@ class ListProductsQuery:
     accepts_operations: bool | None = None
     updated_since: datetime | None = None
     product_id: UUID | None = None
+    product_ids: tuple[UUID, ...] | None = None
 
 
 def execute(query: ListProductsQuery) -> list[ProductListItem]:
     products = Product.objects.order_by("code")
     if query.product_id is not None:
         products = products.filter(pk=query.product_id)
+    if query.product_ids is not None:
+        products = products.filter(pk__in=query.product_ids)
     search = normalize_text(query.search or "")
     if search:
         insurers = reference_queryset("entity").filter(display_name__icontains=search)

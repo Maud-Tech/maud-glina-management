@@ -15,6 +15,12 @@ Modelo:
 
 ---
 
+## 2026-12-01 · accounts, products · API interna de consulta de apólices
+- **O que mudou:** `GET /api/v1/policies` (só as ativas; `status=EXPIRED` para as expiradas) e `GET /api/v1/policies/{id}`, com chave e só leitura. Cada apólice traz produto, moeda, seguradora, status, vigência, versão do regulamento, se aceita operações (com os bloqueios), pendências cadastrais e quantas contas ativas tem. Pendências: vigência acabada sem expirar, contrato não anexado, sem regulamento vigente, sem custo da seguradora, sem conta ativa, conta em rascunho. Fachada nova `products.api.policy_overviews`. Contrato e OpenAPI atualizados.
+- **Por quê:** task "API interna de consulta de apólices": listar as ativas, consultar por id, informar produto, moeda, situação e pendências, sem alterar nada; algumas rotas podem ser repassadas pela API externa.
+- **Pendente / atenção:** sem migration. A API mora no `accounts` porque é o módulo que vê apólice e contas (o `products` não lê contas). Nada de valor de custo sai na resposta. Quais campos podem ir para fora ainda não foi decidido. `config/api.py` ganhou o router de `accounts`: avisar o time.
+- **Autor:** Victor (+ IA)
+
 ## 2026-12-01 · products · aceita operações e API de leitura de produtos
 - **O que mudou:** regra nova de "aceita operações": só com produto ativo, apólice ativa e vigente no dia e regulamento vigente; senão, a lista dos bloqueios. Primeira API de leitura: `GET /api/v1/products` (busca, status, aceita operações, alterados desde) e `GET /api/v1/products/{id}`, com chave. Na tela, a lista ganhou a coluna e o filtro "Operações" e busca também por número da apólice e seguradora; a visão geral do produto mostra se aceita e por quê. Contrato em `docs/contracts/read-api.md`; OpenAPI regerado.
 - **Por quê:** task "Cadastro de Produtos, Policies e Regulamentos": produto e apólice controlam se aceitam operações (quem registra é o outro app; aqui fica o controle) e começar a comunicação entre os dois sistemas nesta semana. Cadastro, regras, telas, permissões, busca e edição de produto, apólice e regulamento já existiam.

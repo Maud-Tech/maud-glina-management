@@ -5,6 +5,7 @@ from django.http import HttpRequest, HttpResponse
 from ninja import NinjaAPI
 from ninja.operation import Operation
 
+from maud.modules.accounts import routes as accounts_routes
 from maud.modules.example import routes as example_routes
 from maud.modules.products import routes as products_routes
 from maud.shared.errors import ConflictError, DomainError, NotFoundError
@@ -39,6 +40,8 @@ api = MaudApi(
 
 api.add_router("/example", example_routes.router)
 api.add_router("/products", products_routes.router)
+# Caminho inteiro nas rotas (/policies...): o módulo ganha outros recursos sem mudar prefixo.
+api.add_router("", accounts_routes.router)
 
 
 def _error(request: HttpRequest, exc: DomainError, status: int) -> HttpResponse:

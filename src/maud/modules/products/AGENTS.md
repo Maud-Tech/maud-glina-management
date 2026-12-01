@@ -37,6 +37,8 @@ Depende de: `entities` (moeda, país, seguradora e emissor, pela fachada `refere
 ## Fachada (api.py)
 - `policy_view(policy_id)`, `expired_policy_ids()`, `product_view(product_id)`,
   `POLICY_ACTIVE`/`POLICY_EXPIRED`: usados pelo `accounts` (contas da apólice).
+- `policy_overviews(policy_id=, status=)`: apólice com produto, situação do dia e se tem
+  contrato anexado; base da API de apólices (`accounts`).
 
 ## API de leitura (só leitura, com `X-Api-Key`)
 - `GET /api/v1/products` e `GET /api/v1/products/{id}` (`list_products/endpoint.py`): produto,

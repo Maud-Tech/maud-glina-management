@@ -1,10 +1,11 @@
-# API de leitura interna: produtos
+# API de leitura interna: produtos e apólices
 
 Quem lê: o app que registra operações dos clientes (ADR 0008). **Só leitura**: este app nunca chama
 quem lê, não recebe operação e não avisa mudança. Quem lê guarda uma cópia e relê.
 
-Forma exata dos payloads: `openapi.json` (operações `products_get_products` e
-`products_get_product`). Regras gerais (chave, erros, datas): `README.md`.
+Forma exata dos payloads: `openapi.json` (operações `products_get_products`,
+`products_get_product`, `accounts_get_policies` e `accounts_get_policy`). Regras gerais (chave,
+erros, datas): `README.md`. **Nenhuma rota altera nada**: só `GET` (outro método volta 405).
 
 ## Rotas
 
@@ -16,6 +17,39 @@ Forma exata dos payloads: `openapi.json` (operações `products_get_products` e
 Cada produto traz: código, nome, status, moeda-base, apólice (id, número, status, vigência,
 seguradora), regulamento vigente (versão, início, risco), `accepts_operations`,
 `operation_blockers`, `as_of` e `updated_at`.
+
+## Apólices
+
+| Rota | O que devolve |
+|---|---|
+| `GET /api/v1/policies` | Apólices **ativas**, em ordem de número. `status=EXPIRED` lista as expiradas |
+| `GET /api/v1/policies/{policy_id}` | Uma apólice, de qualquer status. 404 `policy_not_found` |
+
+Cada apólice traz: número, status (`ACTIVE`/`EXPIRED`), vigência, moeda, seguradora (id e nome),
+produto (id, código, nome, status), versão do regulamento vigente, `accepts_operations` e
+`operation_blockers` (mesma regra dos produtos), `pendencies`, `active_accounts`, `as_of` e
+`updated_at` (inclui mudanças de contas e custos da apólice).
+
+### Pendências cadastrais (`pendencies`)
+
+O que alguém precisa cadastrar ou corrigir. Não é bloqueio: a apólice pode aceitar operação e
+ainda ter pendência. Apólice expirada não tem pendência. Cada uma vem com `code` (estável) e
+`message` (para humanos).
+
+| `code` | Quando |
+|---|---|
+| `policy_past_end_date` | A vigência acabou e a apólice não foi expirada |
+| `policy_contract_missing` | Nenhum PDF do tipo "Contrato da apólice" ativo |
+| `mandate_not_in_force` | Nenhuma versão do regulamento vale hoje |
+| `insurer_fee_missing` | Sem custo da seguradora em vigor |
+| `active_account_missing` | Nenhuma conta ativa |
+| `account_in_draft` | Há conta em rascunho esperando ativação |
+
+### Repasse para a API externa
+
+Algumas rotas podem ser repassadas para fora pela API externa. Por isso a resposta só leva
+códigos estáveis e nenhum valor de custo (mínimo, taxa, fixo). Quem repassa escolhe os campos;
+`pendencies` e `active_accounts` são de uso interno.
 
 ## Aceita operações
 
@@ -45,5 +79,6 @@ seguradora), regulamento vigente (versão, início, risco), `accepts_operations`
 ## Em aberto
 
 - ⚠️ Chave de acesso: definir a chave de quem lê em `MAUD_API_KEYS` em cada ambiente.
-- ⚠️ Conta da apólice: a regra não exige conta ativa com custodiante (o `products` não lê
-  contas). Entra quando a gestão começar a receber as operações de ativos.
+- ⚠️ Conta da apólice: a regra de operações não exige conta ativa com custodiante; hoje a falta
+  dela aparece só como pendência (`active_account_missing`).
+- ⚠️ Quais campos de apólice podem sair pela API externa.
