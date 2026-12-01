@@ -12,10 +12,10 @@
 <form method="post" class="registration-form">
   {% csrf_token %}<input type="hidden" name="request_key" value="{{ request_key }}"><input type="hidden" name="variant" value="{{ variant }}">
   <div class="body"><div>
-    <section class="sec"><div><h2>Identificação</h2><p class="hint">Campos com * são obrigatórios.</p></div><div>{% include "web/_registration_fields.html" with form=bundle.main %}</div></section>
-    {% if bundle.detail %}<section class="sec"><div><h2>Dados específicos</h2><p class="hint">Detalhes da natureza ou família escolhida.</p></div><div>{% include "web/_registration_fields.html" with form=bundle.detail %}</div></section>{% endif %}
+    <section class="sec"><div><h2>Identificação</h2></div><div>{% include "web/_registration_fields.html" with form=bundle.main %}</div></section>
+    {% if bundle.detail %}<section class="sec"><div><h2>Dados específicos</h2></div><div>{% include "web/_registration_fields.html" with form=bundle.detail %}</div></section>{% endif %}
     {% if bundle.identifiers is not None %}
-    <section class="sec"><div><h2>Identificadores</h2><p class="hint">Opcional. Adicione ISIN, CUSIP e outros códigos deste ativo.</p></div>
+    <section class="sec"><div><h2>Identificadores</h2></div>
       <div data-registration-formset>
         {{ bundle.identifiers.management_form }}
         {% if bundle.identifiers.non_form_errors %}<div class="notice error" role="alert">{{ bundle.identifiers.non_form_errors }}</div>{% endif %}

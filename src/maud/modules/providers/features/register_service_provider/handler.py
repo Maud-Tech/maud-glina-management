@@ -1,4 +1,4 @@
-"""Cadastrar um prestador (seguradora, custodiante, corretora). Slice de COMANDO (tela, com login).
+"""Cadastrar um prestador com seus papéis. Slice de COMANDO (tela, com login).
 
 Passo a passo:
     1. valida papéis e BIC/SWIFT (domain/provider.py)

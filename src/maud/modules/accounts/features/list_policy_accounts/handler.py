@@ -43,7 +43,7 @@ def execute(query: ListPolicyAccountsQuery) -> list[AccountListItem]:
     today = get_clock().now().date()
     items = []
     for account in accounts:
-        fee = fee_in_force(today, account_id=account.id)
+        fee = fee_in_force(today, account_id=account.id, provider_id=account.custodian_id)
         items.append(
             AccountListItem(
                 id=account.id,

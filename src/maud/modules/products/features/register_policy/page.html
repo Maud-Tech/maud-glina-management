@@ -7,20 +7,20 @@
 <p class="lead">Uma apólice por produto, na moeda do produto. O número não se repete na mesma seguradora.</p>
 {% include "modules/products/_form_errors.html" %}
 <div class="body"><div>
-  <section class="sec"><div><h2>Apólice</h2><p class="hint">A seguradora vem do cadastro de pessoas jurídicas.</p></div>
+  <section class="sec"><div><h2>Apólice</h2></div>
     <div class="grid">
       {% include "modules/products/_field.html" with field=form.policy_number label="Número" required=True only %}
       {% include "modules/products/_field.html" with field=form.insurer_entity_id label="Seguradora" required=True help="Só pessoas jurídicas aparecem aqui." only %}
       <div class="f"><label for="policy-currency">Moeda</label><input class="in" id="policy-currency" value="{{ product.base_currency }}" disabled><div class="msg">Igual à moeda base do produto.</div></div>
       {% include "modules/products/_field.html" with field=form.issue_date label="Emissão" only %}
     </div></section>
-  <section class="sec"><div><h2>Vigência</h2><p class="hint">O último dia conta como vigente. Sem data final, vale até ser expirada.</p></div>
+  <section class="sec"><div><h2>Vigência</h2></div>
     <div class="grid">
       {% include "modules/products/_field.html" with field=form.effective_from label="Início" required=True only %}
       {% include "modules/products/_field.html" with field=form.effective_until label="Fim" help="Opcional." only %}
     </div></section>
   {% if editing %}
-  <section class="sec"><div><h2>Motivo</h2><p class="hint">Opcional. Fica no histórico.</p></div>
+  <section class="sec"><div><h2>Motivo</h2></div>
     <div class="grid">{% include "modules/products/_field.html" with field=form.reason label="Por que está alterando?" full=True only %}</div></section>
   {% endif %}
 </div>

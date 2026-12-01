@@ -15,6 +15,18 @@ Modelo:
 
 ---
 
+## 2026-12-01 · web, accounts · sem dicas nas seções; vincular prestador numa janela
+- **O que mudou:** saiu o texto de dica ao lado do título de todas as seções (`.sec .hint`), em todas as telas; `docs/ui.md` atualizado. Vincular prestador virou um botão "+ Vincular prestador" que abre uma janela com os prestadores agrupados por papel (sem a seguradora, que vem da apólice) e o atalho para cadastrar um novo; ao vincular, vai direto para o custo dele.
+- **Por quê:** pedido do Victor em 01/12: as dicas sujavam a tela e o vincular estava ruim de usar.
+- **Pendente / atenção:** regra que estava só na dica (ex.: "Só PDF, até 20 MB", "Campos com * são obrigatórios") agora só aparece na mensagem de erro do campo. Mexe em templates de vários módulos e no `app.css`: avisar o time.
+- **Autor:** Victor (+ IA)
+
+## 2026-11-30 · providers, accounts · prestadores vinculados e custo por prestador
+- **O que mudou:** papéis novos de prestador: gestora (`MANAGER`) e administradora (`ADMINISTRATOR`). Qualquer prestador pode ser vinculado à apólice ou a uma conta num papel (`ServiceLink`; vincular e desvincular, com histórico) e ter a própria tabela de custo, com versões separadas por prestador. Provisão mensal pede o dia do mês. A conta escolhe a moeda (padrão: a da apólice), travada fora do rascunho. Na aba Contas e no detalhe da conta, um bloco "Prestadores e custos" mostra cada prestador com o custo em vigor, as versões, o link para custo novo, desvincular e o formulário de vincular.
+- **Por quê:** task "Cadastro de Contas e Prestadores da Policy" (consumação): ligar todos os prestadores às apólices e contas, cada um com o seu custo (mínimo, %, linear/exponencial, diário ou mensal com dia).
+- **Pendente / atenção:** **models mudaram: quem puxar roda `makemigrations providers accounts` e `migrate`** (ADR 0009). Tabela nova `ServiceLink`; `FeeSchedule` ganhou `accrual_day_of_month`, a versão passou a ser única por (dona, prestador, versão) e há check do dia da provisão (custo mensal já gravado sem dia barra a migration). Permissões novas `add_servicelink`/`change_servicelink` para os grupos. Fachada `providers.api` ganhou `ROLES`, `MANAGER`, `ADMINISTRATOR`, `role_label` e `insurer_provider_id`: avisar o time. Ativar conta continua olhando só o custo do custodiante. Cálculo da provisão segue fora.
+- **Autor:** Victor (+ IA)
+
 ## 2026-11-30 · web · ajuste visual: Inter no texto, seções em painéis
 - **O que mudou:** nova seção no fim do `app.css`, valendo para todas as telas. Texto em Inter 16px regular (Jost fica nos títulos), nada abaixo de 13px, título de tela 40px; contraste maior em texto de apoio e filetes; seções em painéis discretos com título em cima; números grandes em cartões; rótulos de grupo sem caixa alta espaçada; abas sublinhadas sem número (etapas do regulamento continuam em pílulas, classe nova `.steps`); conteúdo com no máximo 1200px; tabelas que não quebram palavra e viram blocos no celular. Fonte Inter 5.1.0 (OFL) copiada para `web/static/web/vendor/` com a licença. `docs/ui.md` atualizado.
 - **Por quê:** layout percebido como confuso e sobrecarregado, fonte pequena e seções pouco claras. Mock `docs/ui/refresh-preview.html` aprovado pelo Victor em 30/11, com Jost nos títulos e Inter no texto.

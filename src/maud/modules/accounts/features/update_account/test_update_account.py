@@ -2,6 +2,7 @@ from dataclasses import replace
 from typing import Any
 
 import pytest
+from django.apps import apps
 
 from maud.modules.accounts.features.change_account_status.handler import (
     ChangeAccountStatusCommand,
@@ -54,6 +55,18 @@ def test_account_number_locks_after_draft(
     with pytest.raises(DomainError) as error:
         update(actor, account, custodian, external_id="CUST-999")
 
+    assert error.value.code == "account_identity_locked"
+    apps.get_model("entities", "Currency").objects.create(code="EUR", name="Euro", symbol="€")
+    with pytest.raises(DomainError) as error:
+        execute(
+            UpdateAccountCommand(
+                actor_id=actor.id,
+                account_id=account.id,
+                custodian_id=custodian.id,
+                terms=ACCOUNT_TERMS,
+                currency="EUR",
+            )
+        )
     assert error.value.code == "account_identity_locked"
 
 

@@ -11,8 +11,10 @@ from maud.modules.accounts.features.create_fee_schedule.page import (
     policy_fee_new,
 )
 from maud.modules.accounts.features.get_account.page import account_detail
+from maud.modules.accounts.features.link_service_provider.page import account_link, policy_link
 from maud.modules.accounts.features.list_policy_accounts.page import accounts_product
 from maud.modules.accounts.features.open_account.page import account_new
+from maud.modules.accounts.features.unlink_service_provider.page import unlink
 from maud.modules.accounts.features.update_account.page import account_edit
 
 PRODUCT = "products/<uuid:product_id>/accounts/"
@@ -22,8 +24,11 @@ urlpatterns = [
     path(PRODUCT, accounts_product, name="accounts_product"),
     path(PRODUCT + "new/", account_new, name="accounts_new"),
     path(PRODUCT + "fees/new/", policy_fee_new, name="accounts_policy_fee_new"),
+    path(PRODUCT + "links/", policy_link, name="accounts_policy_link"),
+    path(PRODUCT + "links/<uuid:link_id>/end/", unlink, name="accounts_unlink"),
     path(ACCOUNT, account_detail, name="accounts_detail"),
     path(ACCOUNT + "edit/", account_edit, name="accounts_edit"),
     path(ACCOUNT + "status/", account_status, name="accounts_status"),
     path(ACCOUNT + "fees/new/", account_fee_new, name="accounts_fee_new"),
+    path(ACCOUNT + "links/", account_link, name="accounts_account_link"),
 ]

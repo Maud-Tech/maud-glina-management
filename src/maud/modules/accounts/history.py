@@ -1,8 +1,9 @@
 """Histórico append-only das contas e tabelas de custo: gravado na mesma transação da alteração."""
 
+from datetime import timedelta
 from uuid import UUID
 
-from maud.modules.accounts.models import AccountChange, FeeSchedule, PolicyAccount
+from maud.modules.accounts.models import AccountChange, FeeSchedule, PolicyAccount, ServiceLink
 from maud.shared.clock import get_clock
 
 FEE_FIELDS = (
@@ -20,6 +21,7 @@ FEE_FIELDS = (
     "accrual_frequency",
     "billing_frequency",
     "prorate_partial_periods",
+    "accrual_day_of_month",
 )
 
 
@@ -49,6 +51,10 @@ def fee_snapshot(fee: FeeSchedule) -> dict[str, object]:
     return snapshot
 
 
+def link_snapshot(link: ServiceLink) -> dict[str, object]:
+    return {"provider": str(link.provider_id), "role": link.role}
+
+
 def changed_fields(before: dict[str, object], after: dict[str, object]) -> dict[str, list[object]]:
     """{campo: [antes, depois]} só do que mudou; campo vazio no registro novo fica de fora."""
     names = list(dict.fromkeys([*before, *after]))
@@ -76,6 +82,17 @@ def record_change(
     account_id: UUID | None = None,
     reason: str = "",
 ) -> None:
+    # Ordem de gravação = ordem do histórico: nunca no mesmo instante (ou antes) do último registro
+    # da apólice (relógio fixo nos testes, relógios fora de ordem entre máquinas).
+    now = get_clock().now()
+    last = (
+        AccountChange.objects.filter(policy_id=policy_id)
+        .order_by("-changed_at")
+        .values_list("changed_at", flat=True)
+        .first()
+    )
+    if last is not None and now <= last:
+        now = last + timedelta(microseconds=1)
     AccountChange.objects.create(
         policy_id=policy_id,
         account_id=account_id,
@@ -85,5 +102,5 @@ def record_change(
         changes=changes,
         reason=reason.strip(),
         changed_by_id=actor_id,
-        changed_at=get_clock().now(),
+        changed_at=now,
     )

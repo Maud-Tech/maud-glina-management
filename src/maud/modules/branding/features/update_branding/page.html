@@ -9,7 +9,7 @@
 <div class="body">
   <div>
     <section class="sec">
-      <div><h2>Identidade</h2><p class="hint">Como a gestora aparece no menu, na aba do navegador e nos relatórios. Opcional: se o logotipo já traz o nome, pode deixar em branco.</p></div>
+      <div><h2>Identidade</h2></div>
       <div class="grid">
         <div class="f full{% if form.name.errors %} bad{% endif %}">
           <label for="id_name">Nome da gestora</label>
@@ -20,7 +20,7 @@
     </section>
 
     <section class="sec">
-      <div><h2>Cor</h2><p class="hint">Uma cor só. Botões, etapa atual e destaques saem dela; o texto em cima fica escuro ou branco, o que for mais legível.</p></div>
+      <div><h2>Cor</h2></div>
       <div class="f{% if form.brand_color.errors %} bad{% endif %}">
         <div class="swatches" role="radiogroup" aria-label="Cores sugeridas">
           {% for swatch in swatches %}<label class="swatch" title="{{ swatch }}"><input type="radio" name="brand_color_swatch" value="{{ swatch }}" data-brand-input{% if swatch == chosen_color %} checked{% endif %}><span style="--c: {{ swatch }}"></span></label>{% endfor %}
@@ -34,7 +34,7 @@
     </section>
 
     <section class="sec">
-      <div><h2>Logotipo</h2><p class="hint">PNG, JPG ou WEBP, até 2 MB. Fundo transparente fica melhor nos dois temas.</p></div>
+      <div><h2>Logotipo</h2></div>
       <div class="f{% if form.logo.errors %} bad{% endif %}">
         {% if current.has_logo %}<div class="current-image"><img src="{% url 'branding_image' 'logo' %}?v={{ current.version }}" alt="Logotipo atual">Logotipo atual
           <label class="check"><input type="checkbox" name="remove_logo"> Remover</label></div>{% endif %}
@@ -45,7 +45,7 @@
     </section>
 
     <section class="sec">
-      <div><h2>Ícone da aba</h2><p class="hint">O desenho pequeno na aba do navegador. PNG ou ICO, quadrado.</p></div>
+      <div><h2>Ícone da aba</h2></div>
       <div class="f{% if form.favicon.errors %} bad{% endif %}">
         {% if current.has_favicon %}<div class="current-image"><img src="{% url 'branding_image' 'favicon' %}?v={{ current.version }}" alt="Ícone atual">Ícone atual
           <label class="check"><input type="checkbox" name="remove_favicon"> Remover</label></div>{% endif %}

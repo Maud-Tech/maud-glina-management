@@ -1,0 +1,38 @@
+{% comment %}Bloco "Prestadores e custos" da apólice ou da conta (screens.provider_section).{% endcomment %}
+<section class="sec"><div><h2>{{ providers_title }}</h2></div><div>
+  <ul class="providers">{% for row in providers %}<li>
+    <div class="who"><b>{{ row.item.name|default:"—" }}</b><span class="tag">{{ row.item.role_label|lower }}</span></div>
+    <div class="cost">{% if row.item.fee_in_force %}<b>v{{ row.item.fee_in_force.version }}</b> · {{ row.fee_summary }}<br><span>{{ row.fee_details }}</span>{% else %}<span class="empty">sem custo em vigor</span>{% endif %}</div>
+    <div class="do">
+      {% if can_fee %}<a class="link" href="{{ row.fee_url }}">{% if row.versions %}Nova versão{% else %}Cadastrar custo{% endif %} <span aria-hidden="true">→</span></a>{% endif %}
+      {% if can_unlink and row.item.link_id %}<button type="button" class="btn small" data-dialog="unlink-{{ row.item.link_id }}">Desvincular</button>{% endif %}
+    </div>
+    {% if row.versions %}<details><summary>Versões do custo ({{ row.versions|length }})</summary>
+      <ul class="versions">{% for version in row.versions %}<li><b>v{{ version.fee.version }}</b><div>{{ version.when }} · {{ version.summary }}<br><span>{{ version.details }}{% if version.fee.reason %} · “{{ version.fee.reason }}”{% endif %}</span></div><span class="tag {{ version.style }}">{% if version.style == "active" %}em vigor{% elif version.style == "draft" %}próxima{% else %}substituída{% endif %}</span></li>{% endfor %}</ul>
+    </details>{% endif %}
+  </li>{% endfor %}</ul>
+  {% if can_link %}<button type="button" class="add" data-dialog="link-provider"><i class="ti ti-plus" aria-hidden="true"></i>Vincular prestador</button>{% endif %}
+</div></section>
+{% for row in providers %}{% if can_unlink and row.item.link_id %}
+<dialog class="confirm" id="unlink-{{ row.item.link_id }}" aria-labelledby="unlink-{{ row.item.link_id }}-title">
+  <form method="post" action="{{ row.unlink_url }}">{% csrf_token %}
+    <h2 id="unlink-{{ row.item.link_id }}-title">Desvincular {{ row.item.name }}?</h2>
+    <p>Deixa de ser {{ row.item.role_label|lower }} aqui e não ganha custo novo. As versões de custo e o histórico continuam guardados.</p>
+    <div class="f"><label for="unlink-reason-{{ row.item.link_id }}">Motivo (opcional, fica no histórico)</label><textarea class="in" id="unlink-reason-{{ row.item.link_id }}" name="reason" rows="2"></textarea></div>
+    <div class="actions"><button type="button" class="btn" data-dialog-close>Cancelar</button><button type="submit" class="btn danger">Desvincular</button></div>
+  </form>
+</dialog>
+{% endif %}{% endfor %}
+{% if can_link %}
+<dialog class="confirm" id="link-provider" aria-labelledby="link-provider-title">
+  <form method="post" action="{{ link_url }}">{% csrf_token %}
+    <h2 id="link-provider-title">Vincular prestador</h2>
+    {% if link_groups %}
+    <div class="f"><label for="link-choice">Prestador</label>
+      <select class="in" id="link-choice" name="choice" required><option value="">Escolha</option>{% for group in link_groups %}<optgroup label="{{ group.label }}">{% for value, name in group.options %}<option value="{{ value }}">{{ name }}</option>{% endfor %}</optgroup>{% endfor %}</select>
+      <div class="msg"><a class="link" href="{% url 'providers_new' %}">Cadastrar prestador novo</a></div></div>
+    {% else %}<p>Nenhum prestador disponível. <a class="link" href="{% url 'providers_new' %}">Cadastrar prestador novo</a></p>{% endif %}
+    <div class="actions"><button type="button" class="btn" data-dialog-close>Cancelar</button>{% if link_groups %}<button type="submit" class="btn primary">Vincular e cadastrar custo</button>{% endif %}</div>
+  </form>
+</dialog>
+{% endif %}

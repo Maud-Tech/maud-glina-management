@@ -21,6 +21,7 @@ def form(custodian: Any, **changes: Any) -> dict[str, Any]:
         "account_type": "CUSTODY",
         "external_id": "CUST-777",
         "custodian_id": str(custodian.id),
+        "currency": "USD",
         "executed_by": "CUSTODIAN",
         "broker_id": "",
         "order_channel": "SWIFT",

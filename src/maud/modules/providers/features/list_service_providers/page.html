@@ -3,7 +3,7 @@
 {% block crumb %}Pessoas e entidades / <span>Prestadores</span>{% endblock %}
 {% block content %}
 <h1>Seus <mark>prestadores.</mark></h1>
-<p class="lead">Empresas do cadastro de entidades com o papel que exercem: seguradora, custodiante ou corretora. A seguradora de cada apólice entra aqui sozinha.</p>
+<p class="lead">Empresas do cadastro de entidades com o papel que exercem: seguradora, custodiante, corretora, gestora ou administradora. A seguradora de cada apólice entra aqui sozinha.</p>
 <form method="get" class="registration-toolbar">
   <div class="f"><label for="search">Buscar pelo nome</label><input class="in" id="search" name="q" value="{{ search }}" placeholder="Digite para buscar"></div>
   <div class="f"><label for="role">Papel</label><select class="in" id="role" name="role"><option value="">Todos</option>{% for value, label in roles %}<option value="{{ value }}"{% if role == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>

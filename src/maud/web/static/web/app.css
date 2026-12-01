@@ -86,7 +86,6 @@ h1 mark { display: inline-block; line-height: .84; padding: .1em .14em .12em; ba
 .body { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 64px; margin-top: 26px; }
 .sec { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 40px; padding: 30px 0; border-top: 1px solid var(--line); }
 .sec h2 { margin: 0 0 6px; font-size: 19px; font-weight: 500; letter-spacing: -.01em; }
-.sec .hint { margin: 0; color: var(--muted); font-size: 13.5px; }
 .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 26px; }
 .grid .full { grid-column: 1 / -1; }
 .f > label:not(.drop), .f .label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 7px; font-weight: 400; }
@@ -345,7 +344,6 @@ h1 { font-size: 40px; margin: 28px 0 8px; }
 .sec { display: block; margin-top: 16px; padding: 22px 24px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
 .sec > div:first-child { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; margin-bottom: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
 .sec h2 { font-size: 18px; font-weight: 600; margin: 0; }
-.sec .hint { font-size: 14px; }
 .sec .versions li:first-child, .sec .timeline > li:first-child { border-top: 0; padding-top: 0; }
 .sec .timeline { margin-top: 0; }
 .body, .registration-form .body { gap: 24px; margin-top: 8px; }
@@ -379,3 +377,21 @@ h1 { font-size: 40px; margin: 28px 0 8px; }
   .registration-table td { padding: 0; border: 0; }
   .registration-table td:first-child { grid-column: 1 / -1; font-weight: 600; }
 }
+
+/* Prestadores e custos (apólice e conta): quem, custo em vigor, ações; versões abrem embaixo */
+.providers { list-style: none; margin: 0; padding: 0; }
+.providers > li { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.6fr) auto; gap: 8px 18px; align-items: start; padding: 16px 0; border-top: 1px solid var(--line); }
+.providers > li:first-child { border-top: 0; padding-top: 0; }
+.providers .who { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.providers .who b { font-weight: 600; font-size: 16px; }
+.providers .who small { color: var(--faint); font-size: 13px; }
+.providers .cost { font-size: 15px; } .providers .cost span { color: var(--muted); font-size: 14px; }
+.providers .cost .empty { margin: 0; }
+.providers .do { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }
+.providers details { grid-column: 1 / -1; }
+.providers summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+.providers details .versions { margin-top: 10px; }
+@media (max-width: 760px) {
+  .providers > li { grid-template-columns: minmax(0, 1fr); }
+  .providers .do { justify-content: flex-start; }
+  }

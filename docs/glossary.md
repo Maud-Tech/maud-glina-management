@@ -27,7 +27,8 @@ Os termos já implementados têm nome em inglês definido. Os demais permanecem 
 | Histórico do produto | `ProductChange` | Linha append-only por alteração em produto, apólice ou documento: quem, quando, antes e depois, motivo. |
 | Histórico do regulamento | `MandateChange` | Linha append-only por alteração no regulamento ou nos seus limites, do rascunho à publicação. |
 | Prestador | `ServiceProvider` | Empresa (`Entity` jurídica) com os papéis que exerce para a gestora. Uma empresa, um prestador; arquivado, nunca apagado. |
-| Papel do prestador | `INSURER` · `CUSTODIAN` · `BROKER` | Seguradora, custodiante e corretora. A seguradora de apólice ganha o papel automaticamente. |
+| Papel do prestador | `INSURER` · `CUSTODIAN` · `BROKER` · `MANAGER` · `ADMINISTRATOR` | Seguradora, custodiante, corretora, gestora e administradora. A seguradora de apólice ganha o papel automaticamente. |
+| Prestador vinculado | `ServiceLink` | Prestador ligado à apólice ou a uma conta num papel (ex.: gestora da apólice). Pode ter tabela de custo própria. Desvincular encerra o vínculo; o histórico fica. |
 | BIC/SWIFT | `swift_bic` | Código do banco usado na conciliação (8 ou 11 caracteres). |
 | Conta da apólice | `PolicyAccount` | Conta no custodiante onde ficam os ativos da apólice. Uma apólice tem várias. Não é a "conta corrente". |
 | Número da conta | `external_id` | Identificador da conta no custodiante; único por custodiante. |
@@ -36,7 +37,7 @@ Os termos já implementados têm nome em inglês definido. Os demais permanecem 
 | Forma de operação | `executed_by` + `order_channel` | Quem executa (custodiante ou corretora) e por onde vão as ordens (SWIFT, portal, e-mail, API). |
 | Dados de conciliação | `cash_account_id`, `statement_source`, `statement_frequency`, `asset_identifier` | Conta de caixa, origem e frequência do extrato e como o extrato identifica os ativos. |
 | Status da conta | `DRAFT` · `ACTIVE` · `INACTIVE` · `CLOSED` | Rascunho, ativa, inativa e encerrada (final). Encerrada também quando a apólice expira. |
-| Tabela de custo | `FeeSchedule` | Como o prestador cobra, em versões com vigência; nunca muda depois de gravada. Da apólice (seguradora) ou da conta (custodiante). |
+| Tabela de custo | `FeeSchedule` | Como o prestador cobra, em versões com vigência; nunca muda depois de gravada. Uma sequência por prestador: na apólice, a seguradora e os vinculados; na conta, custodiante, corretora e os vinculados. Provisão mensal tem dia do mês. |
 | Custo mínimo | `minimum_amount` | Piso do custo variável: cobra o maior entre o mínimo e o variável. |
 | Custo variável | `variable_rate_pct` + `rate_convention` | % ao ano sobre a base de cálculo; linear (juro simples) ou exponencial (composto). |
 | Base de dias | `day_count_basis` | 252 (padrão), 360 ou 365. |

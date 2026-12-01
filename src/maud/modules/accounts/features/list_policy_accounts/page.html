@@ -4,15 +4,15 @@
 {% block content %}
 {% include "modules/accounts/_product_head.html" %}
 {% if not policy %}
-<section class="sec"><div><h2>Contas</h2><p class="hint">As contas pertencem à apólice do produto.</p></div>
+<section class="sec"><div><h2>Contas</h2></div>
   <div><p class="empty">Cadastre a apólice antes de abrir contas.</p><a class="link" href="{% url 'products_detail' product.id %}?tab=policy">Ir para a apólice →</a></div></section>
 {% else %}
 <div class="stats">
   <div class="stat"><span class="kicker">Contas ativas</span><b>{{ active_count }}</b><span>de {{ total }} cadastrada{{ total|pluralize }}</span></div>
-  <div class="stat"><span class="kicker">Custo da seguradora</span>{% if insurer_fee_now %}<b>v{{ insurer_fee_now.fee.version }}</b><span>{{ insurer_fee_now.summary }}</span>{% else %}<b>—</b><span>nenhuma versão em vigor</span>{% endif %}</div>
+  <div class="stat"><span class="kicker">Custo da seguradora</span>{% if insurer_fee_now.item.fee_in_force %}<b>v{{ insurer_fee_now.item.fee_in_force.version }}</b><span>{{ insurer_fee_now.fee_summary }}</span>{% else %}<b>—</b><span>nenhuma versão em vigor</span>{% endif %}</div>
   <div class="stat"><span class="kicker">Seguradora</span><b>{{ insurer }}</b><span>apólice {{ policy.policy_number }}{% if policy.status != "ACTIVE" %} · expirada{% endif %}</span></div>
 </div>
-<section class="sec"><div><h2>Contas</h2><p class="hint">Onde ficam os ativos da apólice. Cada conta tem um custodiante e o custo dele.</p></div><div>
+<section class="sec"><div><h2>Contas</h2></div><div>
   <div class="registration-table-wrap"><table class="registration-table">
     <thead><tr><th scope="col">Conta</th><th scope="col">Custodiante</th><th scope="col">Status</th><th scope="col">Custo do custodiante</th><th scope="col">Ação</th></tr></thead>
     <tbody>{% for row in rows %}<tr>
@@ -25,10 +25,6 @@
   </table></div>
   {% if can_open %}<a class="add" href="{% url 'accounts_new' product.id %}"><i class="ti ti-plus" aria-hidden="true"></i>Abrir conta</a>{% elif policy.status != "ACTIVE" %}<p class="msg">Apólice expirada: não abre conta nova.</p>{% endif %}
 </div></section>
-<section class="sec"><div><h2>Custo da seguradora</h2><p class="hint">Cobrado pela seguradora sobre a apólice. Muda só por versão nova.</p></div><div>
-  {% if insurer_fees %}<ul class="versions">{% for row in insurer_fees %}<li><b>v{{ row.fee.version }}</b><div>{{ row.when }} · {{ row.summary }}<br><span>{{ row.details }}{% if row.fee.reason %} · “{{ row.fee.reason }}”{% endif %}</span></div><span class="tag {{ row.style }}">{% if row.style == "active" %}em vigor{% elif row.style == "draft" %}próxima{% else %}substituída{% endif %}</span></li>{% endfor %}</ul>
-  {% else %}<p class="empty">Nenhuma versão cadastrada.</p>{% endif %}
-  {% if can_fee %}<a class="add" href="{% url 'accounts_policy_fee_new' product.id %}"><i class="ti ti-plus" aria-hidden="true"></i>{% if insurer_fees %}Nova versão do custo{% else %}Cadastrar o custo da seguradora{% endif %}</a>{% endif %}
-</div></section>
+{% include "modules/accounts/_providers.html" with providers_title="Prestadores da apólice" %}
 {% endif %}
 {% endblock %}

@@ -5,13 +5,14 @@ Passo a passo:
     2. a apólice existe, está ativa e a vigência da conta cabe na dela
     3. custodiante e corretora são prestadores ativos com o papel certo; corretora obrigatória
        quando é ela quem executa
-    4. número da conta único no custodiante; moeda = a da apólice
+    4. número da conta único no custodiante; moeda escolhida (vazia = a da apólice)
     5. grava a conta em rascunho e a linha de histórico na mesma transação
 
 Erros: 404 policy_not_found
        422 account_external_id_required, account_external_id_too_long, account_option_unknown,
            account_dates_invalid, account_policy_not_active, account_outside_policy_validity,
-           provider_not_found, provider_archived, provider_role_missing, account_broker_required
+           provider_not_found, provider_archived, provider_role_missing, account_broker_required,
+           account_currency_invalid
        409 account_external_id_taken
 """
 
@@ -30,7 +31,7 @@ from maud.modules.accounts.domain.account import (
 )
 from maud.modules.accounts.history import account_snapshot, as_created, record_change
 from maud.modules.accounts.models import AccountChange, PolicyAccount
-from maud.modules.accounts.queries import get_policy
+from maud.modules.accounts.queries import check_currency, get_policy
 from maud.modules.accounts.responses import AccountResponse, account_response
 from maud.modules.accounts.roles import check_broker_provider, check_custodian_provider
 from maud.modules.products.api import POLICY_ACTIVE
@@ -44,6 +45,7 @@ class OpenAccountCommand:
     custodian_id: UUID
     terms: AccountTerms
     broker_id: UUID | None = None
+    currency: str | None = None
 
 
 def execute(command: OpenAccountCommand) -> AccountResponse:
@@ -63,6 +65,8 @@ def execute(command: OpenAccountCommand) -> AccountResponse:
     if command.broker_id is not None:
         check_broker_provider(command.broker_id)
 
+    currency = check_currency(command.currency) if command.currency else policy.currency
+
     with transaction.atomic():
         # 4. Número único no custodiante
         if PolicyAccount.objects.filter(
@@ -78,7 +82,7 @@ def execute(command: OpenAccountCommand) -> AccountResponse:
             policy_id=policy.id,
             custodian_id=command.custodian_id,
             broker_id=command.broker_id,
-            currency_id=policy.currency,
+            currency_id=currency,
             status=AccountStatus.DRAFT.value,
             account_type=terms.account_type,
             external_id=terms.external_id,

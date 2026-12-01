@@ -1,7 +1,8 @@
 """Só este módulo escreve nas tabelas de prestadores e do histórico deles.
 
-O prestador é o papel de uma Entity jurídica (seguradora, custodiante, corretora). A empresa
-continua no módulo entities; aqui ficam só os papéis e o que a gestora precisa para operar.
+O prestador é o papel de uma Entity jurídica (seguradora, custodiante, corretora, gestora,
+administradora). A empresa continua no módulo entities; aqui ficam só os papéis e o que a gestora
+precisa para operar.
 """
 
 import uuid
@@ -21,6 +22,8 @@ class ServiceProvider(models.Model):
         INSURER = ProviderRole.INSURER.value, "Seguradora"
         CUSTODIAN = ProviderRole.CUSTODIAN.value, "Custodiante"
         BROKER = ProviderRole.BROKER.value, "Corretora"
+        MANAGER = ProviderRole.MANAGER.value, "Gestora"
+        ADMINISTRATOR = ProviderRole.ADMINISTRATOR.value, "Administradora"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     entity = models.OneToOneField(

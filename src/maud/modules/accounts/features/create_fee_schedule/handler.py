@@ -1,18 +1,19 @@
 """Criar a próxima versão de uma tabela de custo. Slice de COMANDO (tela, com login).
 
-Dona da tabela: a apólice (custo da seguradora) ou a conta (custo do custodiante).
+Dona da tabela: a apólice ou a conta. Cada prestador da dona tem a própria sequência de versões.
 Passo a passo:
     1. valida os termos (domain/fees.py) e que há exatamente uma dona
-    2. apólice: a seguradora dela entra no cadastro de prestadores e é quem cobra
-       conta: não pode estar encerrada; quem cobra é o custodiante dela
-    3. versão = última + 1; começa depois da anterior; da v2 em diante, com motivo
+    2. quem cobra (`provider_id`; vazio = o padrão da dona):
+       apólice: a seguradora (padrão; entra no cadastro de prestadores) ou um vinculado à apólice
+       conta: não pode estar encerrada; o custodiante (padrão), a corretora ou um vinculado à conta
+    3. versão = última do prestador + 1; começa depois da anterior; da v2 em diante, com motivo
     4. grava (a tabela nunca muda depois) e a linha de histórico na mesma transação
 
 Erros: 404 policy_not_found, account_not_found
        422 fee_owner_required, fee_schedule_empty, fee_amount_invalid, fee_rate_invalid,
            fee_minimum_requires_variable, fee_day_count_invalid, fee_option_unknown,
-           fee_effective_date_not_after_previous, fee_reason_required, account_closed,
-           provider_archived
+           fee_accrual_day_invalid, fee_effective_date_not_after_previous, fee_reason_required,
+           account_closed, provider_archived, fee_provider_not_linked
 """
 
 from dataclasses import dataclass
@@ -30,9 +31,10 @@ from maud.modules.accounts.domain.fees import (
 )
 from maud.modules.accounts.history import as_created, fee_snapshot, record_change
 from maud.modules.accounts.models import AccountChange, FeeSchedule
-from maud.modules.accounts.queries import get_account, get_policy, latest_fee
+from maud.modules.accounts.queries import get_account, get_policy, get_provider, latest_fee
 from maud.modules.accounts.responses import FeeScheduleResponse, fee_response
-from maud.modules.providers.api import ensure_insurer_role
+from maud.modules.accounts.roles import account_payers, policy_linked_payers
+from maud.modules.providers.api import ensure_insurer_role, insurer_provider_id
 from maud.shared.clock import get_clock
 from maud.shared.errors import DomainError
 
@@ -44,6 +46,7 @@ class CreateFeeScheduleCommand:
     terms: FeeTerms
     policy_id: UUID | None = None
     account_id: UUID | None = None
+    provider_id: UUID | None = None
     reason: str = ""
 
 
@@ -61,20 +64,31 @@ def execute(command: CreateFeeScheduleCommand) -> FeeScheduleResponse:
             account = get_account(command.account_id, for_update=True)
             check_editable(AccountStatus(account.status))
             policy_id, account_id = account.policy_id, account.id
-            provider_id, currency = account.custodian_id, account.currency_id
+            provider_id, currency = command.provider_id or account.custodian_id, account.currency_id
+            allowed = account_payers(account)
         else:
             assert command.policy_id is not None
             policy = get_policy(command.policy_id)
             policy_id, account_id = policy.id, None
-            provider_id = ensure_insurer_role(policy.insurer_entity_id, command.actor_id)
             currency = policy.currency
+            allowed = policy_linked_payers(policy.id)
+            insurer = insurer_provider_id(policy.insurer_entity_id)
+            if command.provider_id is None or command.provider_id == insurer:
+                provider_id = ensure_insurer_role(policy.insurer_entity_id, command.actor_id)
+                allowed.add(provider_id)
+            else:
+                provider_id = command.provider_id
+        if provider_id not in allowed:
+            raise DomainError(
+                "Esse prestador não está ligado a esta "
+                f"{'conta' if account_id else 'apólice'}: vincule antes de cadastrar o custo.",
+                code="fee_provider_not_linked",
+            )
+        if get_provider(provider_id).archived:
+            raise DomainError("Prestador arquivado não ganha custo novo.", code="provider_archived")
 
         # 3. Versão, data e motivo
-        previous = (
-            latest_fee(account_id=account_id)
-            if account_id is not None
-            else latest_fee(policy_id=policy_id)
-        )
+        previous = latest_fee(policy_id=policy_id, account_id=account_id, provider_id=provider_id)
         version = previous.version + 1 if previous else 1
         check_effective_date(command.effective_from, previous.effective_from if previous else None)
         reason = check_reason(version, command.reason)
@@ -97,6 +111,7 @@ def execute(command: CreateFeeScheduleCommand) -> FeeScheduleResponse:
             accrual_frequency=terms.accrual_frequency,
             billing_frequency=terms.billing_frequency,
             prorate_partial_periods=terms.prorate_partial_periods,
+            accrual_day_of_month=terms.accrual_day_of_month,
             reason=reason,
             created_by_id=command.actor_id,
             created_at=get_clock().now(),

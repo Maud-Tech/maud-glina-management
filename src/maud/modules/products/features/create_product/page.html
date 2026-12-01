@@ -7,14 +7,14 @@
 <p class="lead">O produto nasce em rascunho. Depois de salvo, você cadastra a apólice e o regulamento e então ativa.</p>
 {% include "modules/products/_form_errors.html" %}
 <div class="body"><div>
-  <section class="sec"><div><h2>Identificação</h2><p class="hint">Código e moeda não mudam depois que o produto sai do rascunho.</p></div>
+  <section class="sec"><div><h2>Identificação</h2></div>
     <div class="grid">
       {% include "modules/products/_field.html" with field=form.code label="Código" required=True help="Letras, números e hífen. Único no app." only %}
       {% include "modules/products/_field.html" with field=form.name label="Nome" required=True only %}
       {% include "modules/products/_field.html" with field=form.base_currency label="Moeda base" required=True help="Padrão USD. A apólice segue esta moeda." only %}
       {% include "modules/products/_field.html" with field=form.description label="Descrição" full=True only %}
     </div></section>
-  <section class="sec"><div><h2>Datas</h2><p class="hint">Opcionais. O encerramento não pode ser antes do lançamento.</p></div>
+  <section class="sec"><div><h2>Datas</h2></div>
     <div class="grid">
       {% include "modules/products/_field.html" with field=form.launch_date label="Lançamento" only %}
       {% include "modules/products/_field.html" with field=form.closing_date label="Encerramento" only %}

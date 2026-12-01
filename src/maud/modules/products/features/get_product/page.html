@@ -21,23 +21,23 @@
 </div>
 <div class="body"><div>
   {% if actions %}{% for action in actions %}{% if action.status == "ACTIVE" and action.missing %}
-  <section class="sec"><div><h2>Antes de ativar</h2><p class="hint">O produto só fica ativo com as duas condições abaixo.</p></div>
+  <section class="sec"><div><h2>Antes de ativar</h2></div>
     <ul class="checks">
       {% if "uma apólice ativa e vigente hoje" in action.missing %}<li class="err"><i class="ti ti-alert-circle" aria-hidden="true"></i><span>Falta uma apólice ativa e vigente hoje. <a class="link" href="?tab=policy">Ver apólice →</a></span></li>{% else %}<li class="ok"><i class="ti ti-circle-check" aria-hidden="true"></i>Apólice vigente</li>{% endif %}
       {% if "o regulamento publicado" in action.missing %}<li class="err"><i class="ti ti-alert-circle" aria-hidden="true"></i><span>Falta publicar o regulamento. <a class="link" href="?tab=mandate">Ver regulamento →</a></span></li>{% else %}<li class="ok"><i class="ti ti-circle-check" aria-hidden="true"></i>Regulamento publicado</li>{% endif %}
     </ul></section>
   {% endif %}{% endfor %}{% endif %}
   {% if detail.current_mandate %}
-  <section class="sec"><div><h2>Perfil</h2><p class="hint">Do regulamento em vigor (v{{ detail.current_mandate.version }}).{% if upcoming_version %} O que muda na v{{ upcoming_version }} aparece marcado.{% endif %}</p></div>
+  <section class="sec"><div><h2>Perfil</h2></div>
     <dl class="kv wide">{% for row in profile %}<dt>{{ row.label }}</dt><dd>{{ row.value }}{% if row.other %} <span class="changed">→ {{ row.other }} na v{{ upcoming_version }}</span>{% endif %}</dd>{% endfor %}
     {% for row in limits %}<dt>{{ row.label }}</dt><dd>{{ row.value }}{% if row.other %} <span class="changed">→ {{ row.other }} na v{{ upcoming_version }}</span>{% endif %}</dd>{% endfor %}</dl></section>
-  <section class="sec"><div><h2>Entrada e saída</h2><p class="hint">Sem taxas de entrada ou saída.</p></div>
+  <section class="sec"><div><h2>Entrada e saída</h2></div>
     <dl class="kv wide">{% for row in flows %}<dt>{{ row.label }}</dt><dd>{{ row.value }}{% if row.other %} <span class="changed">→ {{ row.other }} na v{{ upcoming_version }}</span>{% endif %}</dd>{% endfor %}</dl></section>
   {% else %}
-  <section class="sec"><div><h2>Regulamento</h2><p class="hint">Perfil, entrada e saída e limites aparecem aqui quando houver versão em vigor.</p></div>
+  <section class="sec"><div><h2>Regulamento</h2></div>
     <div><p class="empty">Nenhuma versão em vigor.</p><a class="link" href="?tab=mandate">Ver regulamento →</a></div></section>
   {% endif %}
-  <section class="sec"><div><h2>Identificação</h2><p class="hint">Dados do cadastro do produto.</p></div>
+  <section class="sec"><div><h2>Identificação</h2></div>
     <dl class="kv wide"><dt>Código</dt><dd>{{ product.code }}</dd><dt>Nome</dt><dd>{{ product.name }}</dd><dt>Moeda base</dt><dd>{{ product.base_currency }}</dd>
       <dt>Descrição</dt><dd>{{ product.description|default:"—" }}</dd><dt>Lançamento</dt><dd>{{ product.launch_date|date:"d/m/Y"|default:"—" }}</dd><dt>Encerramento</dt><dd>{{ product.closing_date|date:"d/m/Y"|default:"—" }}</dd></dl></section>
 </div>
@@ -47,7 +47,7 @@
 
 {% elif tab == "mandate" %}
 <div class="body"><div>
-  <section class="sec"><div><h2>Versões</h2><p class="hint">Versão publicada não muda. Para alterar, abra um rascunho: ele copia a última versão publicada.</p></div>
+  <section class="sec"><div><h2>Versões</h2></div>
     <div>{% if versions %}<ul class="versions">{% for version in versions %}<li><b>v{{ version.version }}</b><div>{{ version.note }}{% if version.reason %}<br><span>“{{ version.reason }}”{% if version.author %} · {{ version.author }}{% endif %}</span>{% elif version.author %}<br><span>{{ version.author }}</span>{% endif %}</div>
       {% if version.draft %}{% if can_mandate %}<a class="link" href="{% url 'products_mandate' product.id version.id %}">Continuar →</a>{% else %}<a class="link" href="{% url 'products_mandate' product.id version.id %}">Ver →</a>{% endif %}{% else %}<a class="link" href="{% url 'products_mandate' product.id version.id %}">Ver →</a>{% endif %}</li>{% endfor %}</ul>
       {% else %}<p class="empty">Nenhuma versão ainda.</p>{% endif %}
@@ -59,14 +59,14 @@
 {% elif tab == "policy" %}
 <div class="body"><div>
   {% if detail.policy %}
-  <section class="sec"><div><h2>Apólice</h2><p class="hint">Uma por produto, sempre na moeda do produto.</p></div>
+  <section class="sec"><div><h2>Apólice</h2></div>
     <div><dl class="kv wide"><dt>Número</dt><dd>{{ detail.policy.policy_number }}</dd><dt>Seguradora</dt><dd>{{ insurer }}</dd><dt>Moeda</dt><dd>{{ detail.policy.currency }}</dd>
       <dt>Emissão</dt><dd>{{ detail.policy.issue_date|date:"d/m/Y"|default:"—" }}</dd>
       <dt>Vigência</dt><dd>{{ detail.policy.effective_from|date:"d/m/Y" }}{% if detail.policy.effective_until %} a {{ detail.policy.effective_until|date:"d/m/Y" }}{% else %}, sem data final{% endif %}</dd>
       <dt>Situação</dt><dd><span class="tag {% if detail.policy.status == 'ACTIVE' %}active{% else %}expired{% endif %}">{{ policy_status_label }}</span></dd></dl>
       {% if can_change_policy %}<p class="spaced"><a class="btn small" href="{% url 'products_policy_edit' product.id %}">Editar apólice</a></p>{% endif %}</div></section>
   {% if can_change_policy %}
-  <section class="sec"><div><h2>Expirar</h2><p class="hint">Use quando a seguradora encerrar ou não renovar o contrato.</p></div>
+  <section class="sec"><div><h2>Expirar</h2></div>
     <div class="danger-zone"><b>Expirar a apólice expira o produto.</b><p>O produto deixa de estar ativo e, depois disso, só pode ser encerrado. Não dá para desfazer.</p>
       <button type="button" class="btn small danger" data-dialog="expire-policy">Expirar apólice</button></div></section>
   <dialog class="confirm" id="expire-policy" aria-labelledby="expire-policy-title">
@@ -78,7 +78,7 @@
     </form></dialog>
   {% endif %}
   {% else %}
-  <section class="sec"><div><h2>Apólice</h2><p class="hint">Uma por produto. A seguradora tem de ser pessoa jurídica.</p></div>
+  <section class="sec"><div><h2>Apólice</h2></div>
     <div><p class="empty">Nenhuma apólice cadastrada.</p>{% if can_add_policy %}<a class="btn primary" href="{% url 'products_policy_new' product.id %}">Cadastrar apólice</a>{% endif %}</div></section>
   {% endif %}
 </div></div>
@@ -86,7 +86,7 @@
 {% elif tab == "documents" %}
 <div class="body"><div>
   {% if can_attach %}
-  <section class="sec"><div><h2>Enviar</h2><p class="hint">Só PDF, até 20 MB. O arquivo fica guardado com o produto.</p></div>
+  <section class="sec"><div><h2>Enviar</h2></div>
     <form method="post" enctype="multipart/form-data" action="{% url 'products_document_attach' product.id %}" class="grid">{% csrf_token %}
       <div class="f"><label for="document-type">Tipo <em>*</em></label><select class="in" id="document-type" name="document_type">{% for value, label in document_types %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></div>
       <div class="f"><label for="document-title">Título <em>*</em></label><input class="in" id="document-title" name="title" maxlength="200" placeholder="Ex.: Regulamento v2" required></div>
@@ -94,7 +94,7 @@
       <div class="f full"><button class="btn primary" type="submit">Enviar documento <i class="ti ti-upload" aria-hidden="true"></i></button></div>
     </form></section>
   {% endif %}
-  <section class="sec"><div><h2>Enviados</h2><p class="hint">Documento não é apagado: é arquivado e continua no histórico.</p></div>
+  <section class="sec"><div><h2>Enviados</h2></div>
     <div>{% for document in documents %}<div class="file{% if document.archived %} archived{% endif %}"><i class="ti ti-file-type-pdf" aria-hidden="true"></i><span class="grow">{{ document.title }}<span class="meta">{{ document.meta }}</span></span>
       <a class="link" href="{% url 'products_document_open' product.id document.id %}" target="_blank" rel="noopener">Abrir</a>
       {% if can_attach and not document.archived %}<button type="button" class="btn small" data-dialog="archive-{{ document.id }}">Arquivar</button>

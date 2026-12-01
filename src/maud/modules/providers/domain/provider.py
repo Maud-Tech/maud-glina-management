@@ -13,6 +13,17 @@ class ProviderRole(StrEnum):
     INSURER = "INSURER"
     CUSTODIAN = "CUSTODIAN"
     BROKER = "BROKER"
+    MANAGER = "MANAGER"
+    ADMINISTRATOR = "ADMINISTRATOR"
+
+
+ROLE_LABELS = {
+    ProviderRole.INSURER: "seguradora",
+    ProviderRole.CUSTODIAN: "custodiante",
+    ProviderRole.BROKER: "corretora",
+    ProviderRole.MANAGER: "gestora",
+    ProviderRole.ADMINISTRATOR: "administradora",
+}
 
 
 def validate_roles(roles: Iterable[str]) -> tuple[str, ...]:
@@ -45,11 +56,6 @@ def check_active(archived: bool) -> None:
 
 def check_role(roles: Iterable[str], role: ProviderRole, name: str) -> None:
     if role.value not in set(roles):
-        labels = {
-            ProviderRole.INSURER: "seguradora",
-            ProviderRole.CUSTODIAN: "custodiante",
-            ProviderRole.BROKER: "corretora",
-        }
         raise DomainError(
-            f"{name} não está cadastrado como {labels[role]}.", code="provider_role_missing"
+            f"{name} não está cadastrado como {ROLE_LABELS[role]}.", code="provider_role_missing"
         )

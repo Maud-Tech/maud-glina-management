@@ -57,7 +57,7 @@ A gestora escolhe **uma cor** (`--brand`). Tudo o mais é fixo ou derivado dela 
 - **Inter no texto, Jost nos títulos** (tela, seção, números grandes, marca), servidas pelo próprio app (sem CDN; licenças em `web/static/web/vendor/`). Ajuste de 30/11/2026, `docs/ui/refresh-proposal.md`; o ADR 0010 citava só a Jost.
 - **Título da tela:** 40px (30px no celular), peso 700, com a palavra-chave em `<mark>`. O bloco do destaque tem a altura das letras e não invade a linha de cima quando o título quebra.
 - **Logotipo da gestora:** 56px de altura, até 180px de largura, na proporção da imagem (sem o quadrado da cor). Sem logotipo, as iniciais no quadrado da cor.
-- **Título de seção:** 18px, peso 600, na linha de cima do painel, com a dica ao lado.
+- **Título de seção:** 18px, peso 600, na linha de cima do painel, sozinho: sem texto de dica ao lado (pedido do Victor em 01/12: sujava a tela). Regra que precisa ser dita vai na mensagem do campo ou na tela de confirmação.
 - **Texto:** 16px, peso 400. Rótulo de campo 14px na cor do texto; nada abaixo de 13px. Largura máxima do conteúdo: 1200px.
 - **Rótulo de grupo:** 12,5px, peso 600, em frase normal (sem caixa alta).
 
@@ -70,7 +70,7 @@ A gestora escolhe **uma cor** (`--brand`). Tudo o mais é fixo ou derivado dela 
 | Cabeçalho da tela | Título com destaque e uma linha de explicação |
 | Abas | `.tabs`: sublinhado na cor da gestora, sem número; no celular rolam de lado |
 | Etapas | `.tabs.steps`: pílulas numeradas; a atual preenchida com a cor da gestora |
-| Seção | `.sec`: painel com borda fina e fundo `--panel`; título e dica em cima, conteúdo (campos em duas colunas) embaixo |
+| Seção | `.sec`: painel com borda fina e fundo `--panel`; só o título em cima, conteúdo (campos em duas colunas) embaixo |
 | Campo | Rótulo em cima, campo de 48px com borda fina, mensagem embaixo (ajuda, erro ou conferência) |
 | Escolha única pequena | Pílulas com ícone (ex.: família do ativo) |
 | Liga e desliga | Chave; ligada na cor da gestora |

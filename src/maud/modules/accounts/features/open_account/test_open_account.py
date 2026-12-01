@@ -3,6 +3,7 @@ from datetime import timedelta
 from typing import Any
 
 import pytest
+from django.apps import apps
 
 from maud.modules.accounts.features.open_account.handler import OpenAccountCommand, execute
 from maud.modules.accounts.models import AccountChange, PolicyAccount
@@ -86,3 +87,31 @@ def test_unknown_policy_is_not_found(actor: Any, custodian: Any, usd: Any) -> No
         id = "00000000-0000-0000-0000-000000000000"
 
     assert code_of(lambda: open_with(actor, Missing, custodian)) == "policy_not_found"
+
+
+def test_account_may_use_another_currency_while_draft(
+    actor: Any, policy: Any, custodian: Any
+) -> None:
+    apps.get_model("entities", "Currency").objects.create(code="EUR", name="Euro", symbol="€")
+    opened = execute(
+        OpenAccountCommand(
+            actor_id=actor.id,
+            policy_id=policy.id,
+            custodian_id=custodian.id,
+            terms=ACCOUNT_TERMS,
+            currency="eur",
+        )
+    )
+    assert opened.currency == "EUR"
+
+    with pytest.raises(DomainError) as error:
+        execute(
+            OpenAccountCommand(
+                actor_id=actor.id,
+                policy_id=policy.id,
+                custodian_id=custodian.id,
+                terms=replace(ACCOUNT_TERMS, external_id="CUST-002"),
+                currency="XXX",
+            )
+        )
+    assert error.value.code == "account_currency_invalid"

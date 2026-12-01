@@ -115,7 +115,11 @@ class PolicyAccount(models.Model):
 
 @append_only
 class FeeSchedule(models.Model):
-    """Tabela de custo, em versões. Da apólice (seguradora) ou da conta (custodiante). Só INSERT."""
+    """Tabela de custo de um prestador, em versões. Só INSERT.
+
+    Dona: a apólice (seguradora ou prestador vinculado a ela) ou a conta (custodiante, corretora
+    ou prestador vinculado a ela). Cada prestador tem a própria sequência de versões na dona.
+    """
 
     PERIODS = _choices(Period, {"MONTHLY": "Mensal", "QUARTERLY": "Trimestral", "ANNUAL": "Anual"})
     CONVENTIONS = _choices(
@@ -164,6 +168,7 @@ class FeeSchedule(models.Model):
     accrual_frequency = models.CharField(max_length=20, choices=ACCRUALS)
     billing_frequency = models.CharField(max_length=20, choices=PERIODS)
     prorate_partial_periods = models.BooleanField(default=True)
+    accrual_day_of_month = models.PositiveSmallIntegerField(null=True, blank=True)
     reason = models.TextField(blank=True, default="")
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
@@ -178,14 +183,25 @@ class FeeSchedule(models.Model):
                 name="ck_fee_schedule_one_owner",
             ),
             models.UniqueConstraint(
-                fields=["policy", "version"],
+                fields=["policy", "provider", "version"],
                 condition=Q(policy__isnull=False),
-                name="uq_fee_schedule_policy_version",
+                name="uq_fee_schedule_policy_provider_version",
             ),
             models.UniqueConstraint(
-                fields=["account", "version"],
+                fields=["account", "provider", "version"],
                 condition=Q(account__isnull=False),
-                name="uq_fee_schedule_account_version",
+                name="uq_fee_schedule_account_provider_version",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    Q(accrual_frequency=AccrualFrequency.MONTHLY.value)
+                    & Q(accrual_day_of_month__gte=1, accrual_day_of_month__lte=31)
+                )
+                | (
+                    ~Q(accrual_frequency=AccrualFrequency.MONTHLY.value)
+                    & Q(accrual_day_of_month__isnull=True)
+                ),
+                name="ck_fee_schedule_accrual_day",
             ),
             models.CheckConstraint(
                 condition=Q(day_count_basis__in=[252, 360, 365]),
@@ -195,6 +211,52 @@ class FeeSchedule(models.Model):
 
     def __str__(self) -> str:
         return f"v{self.version} {self.effective_from}"
+
+
+class ServiceLink(models.Model):
+    """Prestador vinculado à apólice ou a uma conta, num papel (gestora, administradora...).
+
+    Seguradora, custodiante e corretora já vêm da apólice e da conta; o vínculo é para os demais.
+    Desvincular encerra o vínculo (`ended_at`); o histórico fica em AccountChange.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    policy = models.ForeignKey(
+        "products.Policy", on_delete=models.PROTECT, related_name="service_links"
+    )
+    account = models.ForeignKey(
+        PolicyAccount,
+        on_delete=models.PROTECT,
+        related_name="service_links",
+        null=True,
+        blank=True,
+    )
+    provider = models.ForeignKey(
+        "providers.ServiceProvider", on_delete=models.PROTECT, related_name="service_links"
+    )
+    role = models.CharField(max_length=20)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    created_at = models.DateTimeField()
+    ended_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["policy", "provider", "role"],
+                condition=Q(account__isnull=True, ended_at__isnull=True),
+                name="uq_service_link_policy_open",
+            ),
+            models.UniqueConstraint(
+                fields=["account", "provider", "role"],
+                condition=Q(account__isnull=False, ended_at__isnull=True),
+                name="uq_service_link_account_open",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.provider_id} {self.role}"
 
 
 @append_only
@@ -207,11 +269,13 @@ class AccountChange(models.Model):
     class ObjectType(models.TextChoices):
         ACCOUNT = "ACCOUNT", "Conta"
         FEE_SCHEDULE = "FEE_SCHEDULE", "Tabela de custo"
+        SERVICE_LINK = "SERVICE_LINK", "Prestador vinculado"
 
     class Action(models.TextChoices):
         CREATED = "CREATED", "Criado"
         UPDATED = "UPDATED", "Alterado"
         STATUS_CHANGED = "STATUS_CHANGED", "Status alterado"
+        ENDED = "ENDED", "Encerrado"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     policy = models.ForeignKey(

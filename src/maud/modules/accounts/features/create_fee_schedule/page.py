@@ -1,7 +1,9 @@
-"""Tela de versão nova do custo: do custodiante (conta) ou da seguradora (apólice).
+"""Tela de versão nova do custo de um prestador da conta ou da apólice.
 
-Exige `accounts.add_feeschedule`. Vem preenchida com a versão anterior; o que mudar aparece com
-o valor anterior riscado. Um exemplo mostra o custo de um dia nas duas convenções.
+`?provider=<id>` escolhe quem cobra; sem ele, o custodiante (conta) ou a seguradora (apólice).
+Prestador que não está ligado à dona dá 404. Exige `accounts.add_feeschedule`.
+Vem preenchida com a versão anterior do mesmo prestador; o que mudar aparece com o valor anterior
+riscado. Um exemplo mostra o custo de um dia nas duas convenções.
 """
 
 from datetime import timedelta
@@ -24,10 +26,11 @@ from maud.modules.accounts.features.create_fee_schedule.handler import (
 )
 from maud.modules.accounts.models import FeeSchedule, PolicyAccount
 from maud.modules.accounts.queries import latest_fee
+from maud.modules.accounts.roles import account_payers, policy_linked_payers
 from maud.modules.accounts.screens import account_or_404, product_or_404
 from maud.modules.entities.api import reference_queryset
 from maud.modules.products.api import ProductView, policy_view
-from maud.modules.providers.api import provider_names
+from maud.modules.providers.api import insurer_provider_id, provider_names
 from maud.shared.clock import get_clock
 from maud.shared.errors import DomainError
 from maud.shared.formatting import day, money, number, parse_decimal, trimmed
@@ -47,6 +50,7 @@ FIELD_BY_CODE = {
     "fee_day_count_invalid": "day_count_basis",
     "fee_effective_date_not_after_previous": "effective_from",
     "fee_reason_required": "reason",
+    "fee_accrual_day_invalid": "accrual_day_of_month",
 }
 DECIMALS = ("minimum_amount", "fixed_amount", "variable_rate_pct")
 
@@ -62,6 +66,9 @@ class FeeForm(forms.Form):
     )
     calculation_base = forms.ChoiceField(choices=FeeSchedule.BASES, widget=select_input())
     accrual_frequency = forms.ChoiceField(choices=FeeSchedule.ACCRUALS)
+    accrual_day_of_month = forms.IntegerField(
+        required=False, min_value=1, max_value=31, widget=number_input()
+    )
     billing_frequency = forms.ChoiceField(choices=FeeSchedule.PERIODS, widget=select_input())
     prorate_partial_periods = forms.BooleanField(required=False)
     effective_from = date_field(required=True)
@@ -89,6 +96,7 @@ class FeeForm(forms.Form):
             accrual_frequency=data["accrual_frequency"],
             billing_frequency=data["billing_frequency"],
             prorate_partial_periods=data["prorate_partial_periods"],
+            accrual_day_of_month=data["accrual_day_of_month"],
         )
 
 
@@ -116,6 +124,7 @@ def initial_from(previous: FeeSchedule | None) -> dict[str, Any]:
         "accrual_frequency": previous.accrual_frequency,
         "billing_frequency": previous.billing_frequency,
         "prorate_partial_periods": previous.prorate_partial_periods,
+        "accrual_day_of_month": previous.accrual_day_of_month or "",
         "effective_from": max(today, previous.effective_from + timedelta(days=1)),
     }
 
@@ -140,27 +149,47 @@ def fee_page(
     policy = policy_view(product.policy_id)
     if policy is None:
         raise Http404
-    previous = (
-        latest_fee(account_id=account.id)
-        if account is not None
-        else latest_fee(policy_id=policy.id)
-    )
+    asked = request.GET.get("provider") or None
+    try:
+        asked_id = UUID(asked) if asked else None
+    except ValueError:
+        raise Http404 from None
     if account is not None:
         back = reverse("accounts_detail", args=[product.id, account.id])
-        payer = provider_names([account.custodian_id]).get(account.custodian_id, "")
-        owner_text = f"Custo do custodiante ({payer}) na conta {account.external_id}."
+        provider_id: UUID | None = asked_id or account.custodian_id
+        if provider_id not in account_payers(account):
+            raise Http404
+        payer = provider_names([provider_id]).get(provider_id, "") if provider_id else ""
+        owner_text = f"Custo de {payer} na conta {account.external_id}."
         currency = account.currency_id
     else:
         back = reverse("accounts_product", args=[product.id])
-        payer = (
-            reference_queryset("entity")
-            .filter(pk=policy.insurer_entity_id)
-            .values_list("display_name", flat=True)
-            .first()
-            or ""
-        )
-        owner_text = f"Custo da seguradora ({payer}) sobre a apólice {policy.policy_number}."
+        insurer = insurer_provider_id(policy.insurer_entity_id)
+        if asked_id is None or asked_id == insurer:
+            provider_id, asked_id = insurer, None
+            payer = (
+                reference_queryset("entity")
+                .filter(pk=policy.insurer_entity_id)
+                .values_list("display_name", flat=True)
+                .first()
+                or ""
+            )
+        elif asked_id in policy_linked_payers(policy.id):
+            provider_id = asked_id
+            payer = provider_names([asked_id]).get(asked_id, "")
+        else:
+            raise Http404
+        owner_text = f"Custo de {payer} sobre a apólice {policy.policy_number}."
         currency = policy.currency
+    previous = (
+        latest_fee(
+            policy_id=None if account else policy.id,
+            account_id=account.id if account else None,
+            provider_id=provider_id,
+        )
+        if provider_id
+        else None
+    )
     version = previous.version + 1 if previous else 1
     initial = initial_from(previous)
     form = FeeForm(request.POST if request.method == "POST" else None, initial=initial)
@@ -173,6 +202,7 @@ def fee_page(
                     terms=form.terms(),
                     policy_id=None if account else policy.id,
                     account_id=account.id if account else None,
+                    provider_id=asked_id,
                     reason=form.cleaned_data["reason"],
                 )
             )

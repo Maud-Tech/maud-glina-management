@@ -8,6 +8,7 @@ from typing import Any
 
 from maud.modules.accounts.features.list_account_history.handler import AccountHistoryEntry
 from maud.modules.accounts.models import AccountChange, FeeSchedule, PolicyAccount
+from maud.modules.providers.api import role_label
 from maud.shared.formatting import EMPTY, moment, money, number, trimmed
 
 STATUS = dict(PolicyAccount.Status.choices)
@@ -53,6 +54,8 @@ FIELD_LABELS = {
     "accrual_frequency": "provisão",
     "billing_frequency": "cobrança",
     "prorate_partial_periods": "proporcional",
+    "accrual_day_of_month": "dia da provisão",
+    "role": "papel",
 }
 VALUE_LABELS: dict[str, str] = {
     **STATUS,
@@ -94,10 +97,12 @@ def fee_details(fee: FeeSchedule | Any) -> str:
     if fee.variable_rate_pct is None:
         return f"cobrança {PERIODS.get(fee.billing_frequency, '').lower()}"
     convention = CONVENTIONS.get(fee.rate_convention, "").split(" (")[0].lower()
+    accrual = ACCRUALS.get(fee.accrual_frequency, "").lower()
+    if fee.accrual_day_of_month:
+        accrual = f"{accrual} (dia {fee.accrual_day_of_month})"
     return (
         f"{convention}, base {fee.day_count_basis}, sobre "
-        f"{BASES.get(fee.calculation_base, '').lower()}, provisão "
-        f"{ACCRUALS.get(fee.accrual_frequency, '').lower()}"
+        f"{BASES.get(fee.calculation_base, '').lower()}, provisão {accrual}"
     )
 
 
@@ -133,6 +138,8 @@ def history_value(field: str, value: Any, names: dict[str, str]) -> str:
         return PERIODS.get(text, text)
     if field == "accrual_frequency":
         return ACCRUALS.get(text, text)
+    if field == "role":
+        return role_label(text)
     if text in VALUE_LABELS:
         return VALUE_LABELS[text]
     if len(text) == 10 and text[4] == "-" and text[7] == "-":
@@ -148,6 +155,9 @@ def history_rows(entries: list[AccountHistoryEntry], names: dict[str, str]) -> l
         version = entry.changes.get("version", [None, None])[1]
         if entry.object_type == AccountChange.ObjectType.FEE_SCHEDULE and version:
             subject = f"Custo v{version}"
+        if entry.object_type == AccountChange.ObjectType.SERVICE_LINK:
+            provider = entry.changes.get("provider", [None, None])
+            subject = f"Prestador {names.get(str(provider[1] or provider[0]), '')}".strip()
         rows.append(
             {
                 "date": date_text,

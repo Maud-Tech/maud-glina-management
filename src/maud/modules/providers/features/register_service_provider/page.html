@@ -10,18 +10,18 @@
 <p class="lead">{% if archived %}Prestador arquivado: não muda e não aparece nas listas de escolha. {% endif %}{% if editing %}Tirar um papel não muda as contas e apólices que já usam este prestador.{% else %}A empresa vem do cadastro de pessoas jurídicas. Uma empresa, um prestador.{% endif %}</p>
 {% include "web/_form_errors.html" %}
 <div class="body"><div>
-  <section class="sec"><div><h2>Empresa</h2><p class="hint">Só pessoas jurídicas. Não muda depois de salvo.</p></div>
+  <section class="sec"><div><h2>Empresa</h2></div>
     <div class="grid">
       {% if editing %}<div class="f"><label for="provider-company">Empresa</label><input class="in" id="provider-company" value="{{ provider.name }}" disabled></div>
       {% else %}{% include "web/_field.html" with field=form.entity_id label="Empresa" required=True help="Não achou? Cadastre em Pessoas físicas e jurídicas." only %}{% endif %}
       {% include "web/_field.html" with field=form.swift_bic label="BIC/SWIFT" help="8 ou 11 caracteres. Usado na conciliação." only %}
     </div></section>
-  <section class="sec"><div><h2>Papéis</h2><p class="hint">Pelo menos um. Custodiante e corretora aparecem na conta; seguradora, na apólice.</p></div>
+  <section class="sec"><div><h2>Papéis</h2></div>
     {% include "web/_choices.html" with field=form.roles label="Papéis" required=True multiple=True disabled=archived only %}</section>
-  <section class="sec"><div><h2>Observações</h2><p class="hint">Contatos operacionais, horários de corte.</p></div>
+  <section class="sec"><div><h2>Observações</h2></div>
     <div class="grid">{% include "web/_field.html" with field=form.notes label="Observações" full=True only %}</div></section>
   {% if editing and not archived %}
-  <section class="sec"><div><h2>Motivo</h2><p class="hint">Opcional. Fica no histórico.</p></div>
+  <section class="sec"><div><h2>Motivo</h2></div>
     <div class="grid">{% include "web/_field.html" with field=form.reason label="Por que está alterando?" full=True only %}</div></section>
   {% endif %}
 </div>

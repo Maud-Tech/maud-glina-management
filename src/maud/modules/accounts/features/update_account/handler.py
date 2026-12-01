@@ -2,13 +2,13 @@
 
 Passo a passo:
     1. valida os dados da conta
-    2. trava a conta; encerrada não muda; custodiante e número só mudam no rascunho
+    2. trava a conta; encerrada não muda; custodiante, número e moeda só mudam no rascunho
     3. vigência dentro da apólice; prestadores com o papel certo; número único no custodiante
     4. grava só o que mudou, com a linha de histórico na mesma transação
 
 Status não muda aqui: é a change_account_status.
 Erros: 404 account_not_found
-       422 account_closed, account_identity_locked (+ os de open_account)
+       422 account_closed, account_identity_locked, account_currency_invalid (+ os de open_account)
        409 account_external_id_taken
 """
 
@@ -28,7 +28,7 @@ from maud.modules.accounts.domain.account import (
 )
 from maud.modules.accounts.history import account_snapshot, changed_fields, record_change
 from maud.modules.accounts.models import AccountChange, PolicyAccount
-from maud.modules.accounts.queries import get_account, get_policy
+from maud.modules.accounts.queries import check_currency, get_account, get_policy
 from maud.modules.accounts.responses import AccountResponse, account_response
 from maud.modules.accounts.roles import check_broker_provider, check_custodian_provider
 from maud.shared.errors import ConflictError
@@ -41,6 +41,7 @@ class UpdateAccountCommand:
     custodian_id: UUID
     terms: AccountTerms
     broker_id: UUID | None = None
+    currency: str | None = None
     reason: str = ""
 
 
@@ -52,12 +53,14 @@ def execute(command: UpdateAccountCommand) -> AccountResponse:
     with transaction.atomic():
         # 2. Trava; encerrada não muda; identidade só no rascunho
         account = get_account(command.account_id, for_update=True)
+        currency = check_currency(command.currency) if command.currency else account.currency_id
         status = AccountStatus(account.status)
         check_editable(status)
         check_identity_change(
             status,
             custodian_changed=command.custodian_id != account.custodian_id,
             external_changed=terms.external_id != account.external_id,
+            currency_changed=currency != account.currency_id,
         )
 
         # 3. Apólice, prestadores e número
@@ -88,6 +91,7 @@ def execute(command: UpdateAccountCommand) -> AccountResponse:
         before = account_snapshot(account)
         account.custodian_id = command.custodian_id
         account.broker_id = command.broker_id
+        account.currency_id = currency
         for name in (
             "account_type",
             "external_id",

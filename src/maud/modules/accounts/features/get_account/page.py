@@ -1,4 +1,4 @@
-"""Tela da conta: custo em vigor, versões, operação, conciliação e histórico.
+"""Tela da conta: prestadores e custos (com versões), operação, conciliação e histórico.
 
 Exige `accounts.view_policyaccount`. Os botões de status seguem a regra (só os permitidos a
 partir do status atual) e pedem confirmação; ativar sem custo em vigor explica o que falta.
@@ -33,10 +33,7 @@ from maud.modules.accounts.features.list_account_history.handler import (
 from maud.modules.accounts.features.list_account_history.handler import (
     execute as list_history,
 )
-from maud.modules.accounts.features.list_fee_schedules.handler import ListFeeSchedulesQuery
-from maud.modules.accounts.features.list_fee_schedules.handler import execute as list_fees
-from maud.modules.accounts.features.list_policy_accounts.page import version_rows
-from maud.modules.accounts.screens import account_or_404, product_or_404
+from maud.modules.accounts.screens import account_or_404, product_or_404, provider_section
 from maud.modules.products.api import POLICY_ACTIVE, policy_view
 from maud.modules.providers.api import provider_names, provider_view
 from maud.shared.formatting import day
@@ -124,7 +121,6 @@ def account_detail(request: HttpRequest, product_id: UUID, account_id: UUID) -> 
         "fee": fee,
         "fee_summary": fee_summary(fee) if fee else "",
         "fee_details": fee_details(fee) if fee else "",
-        "versions": version_rows(list_fees(ListFeeSchedulesQuery(account_id=account.id))),
         "validity_until": day(account.effective_until)
         if account.effective_until
         else "até a apólice acabar",
@@ -144,7 +140,6 @@ def account_detail(request: HttpRequest, product_id: UUID, account_id: UUID) -> 
         "history": history_rows(history, names),
         "actions": actions,
         "can_edit": can_change and status is not AccountStatus.CLOSED,
-        "can_fee": request.user.has_perm("accounts.add_feeschedule")
-        and status is not AccountStatus.CLOSED,
     }
+    context.update(provider_section(product, request, account=account))
     return render(request, TEMPLATE, context)

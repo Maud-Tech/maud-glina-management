@@ -48,6 +48,7 @@ class FeeScheduleResponse(Schema):
     accrual_frequency: str
     billing_frequency: str
     prorate_partial_periods: bool
+    accrual_day_of_month: int | None
     reason: str
     created_at: datetime
 
@@ -93,6 +94,7 @@ def fee_response(fee: FeeSchedule) -> FeeScheduleResponse:
         accrual_frequency=fee.accrual_frequency,
         billing_frequency=fee.billing_frequency,
         prorate_partial_periods=fee.prorate_partial_periods,
+        accrual_day_of_month=fee.accrual_day_of_month,
         reason=fee.reason,
         created_at=fee.created_at,
     )
@@ -110,4 +112,5 @@ def fee_terms(fee: FeeSchedule) -> FeeTerms:
         accrual_frequency=fee.accrual_frequency,
         billing_frequency=fee.billing_frequency,
         prorate_partial_periods=fee.prorate_partial_periods,
+        accrual_day_of_month=fee.accrual_day_of_month,
     )

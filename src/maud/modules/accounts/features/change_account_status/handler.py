@@ -51,7 +51,10 @@ def execute(command: ChangeAccountStatusCommand) -> AccountResponse:
             current,
             target,
             policy_active=policy.status == POLICY_ACTIVE,
-            has_custodian_fee=fee_in_force(today, account_id=account.id) is not None,
+            has_custodian_fee=fee_in_force(
+                today, account_id=account.id, provider_id=account.custodian_id
+            )
+            is not None,
         )
 
         # 3. Grava + histórico

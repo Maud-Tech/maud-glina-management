@@ -1,15 +1,15 @@
-# providers: prestadores (seguradoras, custodiantes, corretoras)
+# providers: prestadores (seguradoras, custodiantes, corretoras, gestoras, administradoras)
 
 Responsável por: os papéis que uma empresa exerce para a gestora (seguradora, custodiante,
-corretora), o BIC/SWIFT usado na conciliação e o histórico disso.
+corretora, gestora, administradora), o BIC/SWIFT usado na conciliação e o histórico disso.
 Não faz: o cadastro da empresa (`entities`), contas e custos (`accounts`), apólices (`products`).
 
 Depende de: `entities` (empresa, pela fachada `reference_queryset`). Usado por `products`
-(seguradora da apólice) e `accounts` (custodiante, corretora e custo da seguradora).
+(seguradora da apólice) e `accounts` (custodiante, corretora, vínculos e custos).
 
 ## Invariantes
 - Prestador é uma `Entity` jurídica (`entity_kind = COMPANY`); uma empresa, um prestador.
-- Pelo menos um papel: `INSURER`, `CUSTODIAN`, `BROKER`.
+- Pelo menos um papel: `INSURER`, `CUSTODIAN`, `BROKER`, `MANAGER`, `ADMINISTRATOR`.
 - BIC/SWIFT opcional, 8 ou 11 caracteres, em maiúsculas.
 - Nunca é apagado: é arquivado. Arquivado não muda nem é escolhido em conta nova.
 - Tirar um papel não mexe em conta ou apólice que já usa o prestador.
@@ -19,7 +19,10 @@ Depende de: `entities` (empresa, pela fachada `reference_queryset`). Usado por `
 - `provider_view(provider_id)`, `provider_names(ids)`: leitura para outros módulos.
 - `ensure_insurer_role(entity_id, actor_id)`: a seguradora da apólice entra (ou ganha o papel)
   no cadastro de prestadores; chamada pelo `products` ao cadastrar ou trocar a seguradora.
-- `INSURER`, `CUSTODIAN`, `BROKER`: os códigos dos papéis.
+- `provider_choices(role)`: opções (id, nome) dos ativos com o papel.
+- `insurer_provider_id(entity_id)`: o prestador da empresa, se já cadastrado.
+- `INSURER`, `CUSTODIAN`, `BROKER`, `MANAGER`, `ADMINISTRATOR`, `ROLES`: os códigos dos papéis;
+  `role_label(role)`: o nome do papel na tela.
 
 ## Slices
 - `register_service_provider`: cadastra a empresa com seus papéis.

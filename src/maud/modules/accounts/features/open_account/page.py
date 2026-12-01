@@ -17,6 +17,7 @@ from maud.modules.accounts.domain.account import AccountTerms
 from maud.modules.accounts.features.open_account.handler import OpenAccountCommand, execute
 from maud.modules.accounts.models import PolicyAccount
 from maud.modules.accounts.screens import product_head, product_or_404
+from maud.modules.entities.api import reference_queryset
 from maud.modules.products.api import PolicyView, policy_view
 from maud.modules.providers.api import BROKER, CUSTODIAN, provider_choices
 from maud.shared.clock import get_clock
@@ -44,6 +45,7 @@ FIELD_BY_CODE = {
     "provider_role_missing": "custodian_id",
     "provider_archived": "custodian_id",
     "provider_not_found": "custodian_id",
+    "account_currency_invalid": "currency",
 }
 
 
@@ -51,6 +53,7 @@ class AccountForm(forms.Form):
     account_type = forms.ChoiceField(choices=PolicyAccount.TYPES, widget=select_input())
     external_id = forms.CharField(max_length=100, widget=text_input(autocomplete="off"))
     custodian_id = forms.TypedChoiceField(coerce=UUID, widget=select_input())
+    currency = forms.ChoiceField(widget=select_input())
     executed_by = forms.ChoiceField(choices=PolicyAccount.EXECUTORS)
     broker_id = forms.TypedChoiceField(
         coerce=UUID, required=False, empty_value=None, widget=select_input()
@@ -77,6 +80,13 @@ class AccountForm(forms.Form):
                 options.append(keep[name])
         set_choices(self, "custodian_id", [("", "Escolha o custodiante"), *custodians])
         set_choices(self, "broker_id", [("", "Sem corretora"), *brokers])
+        currencies = [
+            (row["code"], f"{row['code']} · {row['name']}")
+            for row in reference_queryset("currency").filter(active=True).values("code", "name")
+        ]
+        if "currency" in keep and keep["currency"][0] not in dict(currencies):
+            currencies.append(keep["currency"])
+        set_choices(self, "currency", currencies)
 
     def terms(self) -> AccountTerms:
         data = self.cleaned_data
@@ -116,6 +126,7 @@ def account_new(request: HttpRequest, product_id: UUID) -> HttpResponse:
         "statement_frequency": "DAILY",
         "asset_identifier": "ISIN",
         "effective_from": max(policy.effective_from, get_clock().now().date()),
+        "currency": policy.currency,
     }
     form = AccountForm(request.POST if request.method == "POST" else None, initial=initial)
     if request.method == "POST" and form.is_valid():
@@ -126,6 +137,7 @@ def account_new(request: HttpRequest, product_id: UUID) -> HttpResponse:
                     policy_id=policy.id,
                     custodian_id=form.cleaned_data["custodian_id"],
                     broker_id=form.cleaned_data["broker_id"],
+                    currency=form.cleaned_data["currency"],
                     terms=form.terms(),
                 )
             )

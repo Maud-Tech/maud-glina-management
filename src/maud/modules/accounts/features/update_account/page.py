@@ -1,6 +1,6 @@
 """Tela de editar a conta. Exige `accounts.change_policyaccount`.
 
-Fora do rascunho, custodiante e número vêm travados (a slice recusa de novo se mudarem).
+Fora do rascunho, custodiante, número e moeda vêm travados (a slice recusa de novo se mudarem).
 Conta encerrada não muda.
 """
 
@@ -66,12 +66,15 @@ def account_edit(request: HttpRequest, product_id: UUID, account_id: UUID) -> Ht
     }
     initial["custodian_id"] = str(account.custodian_id)
     initial["broker_id"] = str(account.broker_id) if account.broker_id else ""
+    initial["currency"] = account.currency_id
+    keep["currency"] = (account.currency_id, account.currency_id)
     locked = account.status != "DRAFT"
     form = EditAccountForm(
         request.POST if request.method == "POST" else None, initial=initial, keep=keep
     )
     form.fields["custodian_id"].disabled = locked
     form.fields["external_id"].disabled = locked
+    form.fields["currency"].disabled = locked
     if request.method == "POST" and form.is_valid():
         try:
             execute(
@@ -80,6 +83,7 @@ def account_edit(request: HttpRequest, product_id: UUID, account_id: UUID) -> Ht
                     account_id=account.id,
                     custodian_id=form.cleaned_data["custodian_id"],
                     broker_id=form.cleaned_data["broker_id"],
+                    currency=form.cleaned_data["currency"],
                     terms=form.terms(),
                     reason=form.cleaned_data["reason"],
                 )

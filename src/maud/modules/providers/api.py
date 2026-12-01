@@ -22,6 +22,13 @@ from maud.shared.errors import DomainError
 INSURER = ProviderRole.INSURER.value
 CUSTODIAN = ProviderRole.CUSTODIAN.value
 BROKER = ProviderRole.BROKER.value
+MANAGER = ProviderRole.MANAGER.value
+ADMINISTRATOR = ProviderRole.ADMINISTRATOR.value
+ROLES = tuple(role.value for role in ProviderRole)
+
+
+def role_label(role: str) -> str:
+    return dict(ServiceProvider.Role.choices).get(role, role)
 
 
 @dataclass(frozen=True)
@@ -72,6 +79,11 @@ def provider_names(provider_ids: list[UUID]) -> dict[UUID, str]:
     )
     names = entity_names(list(providers.values()))
     return {provider_id: names.get(entity_id, "") for provider_id, entity_id in providers.items()}
+
+
+def insurer_provider_id(entity_id: UUID) -> UUID | None:
+    """O prestador da empresa, se ela já está no cadastro (ex.: a seguradora da apólice)."""
+    return ServiceProvider.objects.filter(entity_id=entity_id).values_list("id", flat=True).first()
 
 
 def ensure_insurer_role(entity_id: UUID, actor_id: int) -> UUID:

@@ -166,12 +166,17 @@ def check_editable(status: AccountStatus) -> None:
 
 
 def check_identity_change(
-    status: AccountStatus, *, custodian_changed: bool, external_changed: bool
+    status: AccountStatus,
+    *,
+    custodian_changed: bool,
+    external_changed: bool,
+    currency_changed: bool = False,
 ) -> None:
-    """Custodiante e número da conta só mudam no rascunho."""
-    if status is not AccountStatus.DRAFT and (custodian_changed or external_changed):
+    """Custodiante, número e moeda da conta só mudam no rascunho."""
+    changed = custodian_changed or external_changed or currency_changed
+    if status is not AccountStatus.DRAFT and changed:
         raise DomainError(
-            "Custodiante e número da conta só mudam enquanto a conta é rascunho.",
+            "Custodiante, número e moeda da conta só mudam enquanto a conta é rascunho.",
             code="account_identity_locked",
         )
 

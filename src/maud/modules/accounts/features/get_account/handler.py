@@ -1,4 +1,6 @@
-"""Ver uma conta com custodiante, corretora e o custo que vale hoje. Slice de CONSULTA (só lê).
+"""Ver uma conta com custodiante, corretora e o custo do custodiante que vale hoje.
+
+Slice de CONSULTA (só lê).
 
 Erros: 404 account_not_found
 """
@@ -36,7 +38,9 @@ def execute(query: GetAccountQuery) -> AccountDetail:
     names = provider_names(
         [account.custodian_id, *([account.broker_id] if account.broker_id else [])]
     )
-    fee = fee_in_force(get_clock().now().date(), account_id=account.id)
+    fee = fee_in_force(
+        get_clock().now().date(), account_id=account.id, provider_id=account.custodian_id
+    )
     return AccountDetail(
         account=account_response(account),
         custodian=names.get(account.custodian_id, ""),

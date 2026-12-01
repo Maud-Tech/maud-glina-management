@@ -37,12 +37,21 @@ def test_defaults_follow_what_was_agreed() -> None:
         ),
         ({"day_count_basis": 250}, "fee_day_count_invalid"),
         ({"rate_convention": "STEP"}, "fee_option_unknown"),
+        ({"accrual_frequency": "MONTHLY"}, "fee_accrual_day_invalid"),
+        ({"accrual_frequency": "MONTHLY", "accrual_day_of_month": 32}, "fee_accrual_day_invalid"),
     ],
 )
 def test_invalid_fee_terms_are_rejected(changes: dict[str, object], code: str) -> None:
     with pytest.raises(DomainError) as error:
         validate_fee_terms(replace(FEE, **changes))  # type: ignore[arg-type]
     assert error.value.code == code
+
+
+def test_monthly_accrual_keeps_the_day_and_daily_drops_it() -> None:
+    monthly = validate_fee_terms(replace(FEE, accrual_frequency="MONTHLY", accrual_day_of_month=31))
+    daily = validate_fee_terms(replace(FEE, accrual_day_of_month=10))
+
+    assert (monthly.accrual_day_of_month, daily.accrual_day_of_month) == (31, None)
 
 
 def test_fixed_only_fee_is_accepted() -> None:

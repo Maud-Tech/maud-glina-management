@@ -7,7 +7,7 @@ Tabela nunca muda depois de gravada: custo novo = versão nova, com início depo
 O cálculo da provisão é de outra entrega; aqui só a regra do cadastro.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from decimal import Decimal
 from enum import StrEnum
@@ -18,6 +18,7 @@ AMOUNT_PLACES = 2
 RATE_PLACES = 6
 MAX_RATE_PCT = Decimal("100")
 DAY_COUNT_BASES = (252, 360, 365)
+LAST_DAY = 31
 DEFAULT_DAY_COUNT = 252
 
 
@@ -55,6 +56,8 @@ class FeeTerms:
     accrual_frequency: str = AccrualFrequency.DAILY.value
     billing_frequency: str = Period.MONTHLY.value
     prorate_partial_periods: bool = True
+    # Provisão mensal: em que dia do mês (1 a 31; mês mais curto usa o último dia). Diária: vazio.
+    accrual_day_of_month: int | None = None
 
 
 def _places(value: Decimal) -> int | None:
@@ -105,7 +108,15 @@ def validate_fee_terms(terms: FeeTerms) -> FeeTerms:
             raise DomainError(
                 f"Opção desconhecida em {name}: {getattr(terms, name)}.", code="fee_option_unknown"
             )
-    return terms
+    if terms.accrual_frequency == AccrualFrequency.MONTHLY:
+        day = terms.accrual_day_of_month
+        if day is None or not 1 <= day <= LAST_DAY:
+            raise DomainError(
+                "Provisão mensal: diga o dia do mês (1 a 31; mês mais curto usa o último dia).",
+                code="fee_accrual_day_invalid",
+            )
+        return terms
+    return replace(terms, accrual_day_of_month=None)
 
 
 def check_effective_date(effective_from: date, previous_from: date | None) -> None:

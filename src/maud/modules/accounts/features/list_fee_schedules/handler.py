@@ -1,6 +1,7 @@
 """Versões da tabela de custo da apólice ou de uma conta. Slice de CONSULTA (só lê).
 
-Da mais nova para a mais antiga; `in_force` marca a que vale hoje.
+Com `provider_id`, só as daquele prestador. Da mais nova para a mais antiga; `in_force` marca
+a que vale hoje.
 """
 
 from dataclasses import dataclass
@@ -22,10 +23,15 @@ class FeeScheduleItem(Schema):
 class ListFeeSchedulesQuery:
     policy_id: UUID | None = None
     account_id: UUID | None = None
+    provider_id: UUID | None = None
 
 
 def execute(query: ListFeeSchedulesQuery) -> list[FeeScheduleItem]:
-    owner = {"policy_id": query.policy_id, "account_id": query.account_id}
+    owner = {
+        "policy_id": query.policy_id,
+        "account_id": query.account_id,
+        "provider_id": query.provider_id,
+    }
     current = fee_in_force(get_clock().now().date(), **owner)
     return [
         FeeScheduleItem(
