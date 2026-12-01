@@ -32,6 +32,17 @@
     total.value = index + 1;
   });
 
+  // Filtro que se aplica sozinho: select com data-autosubmit envia o formulário ao mudar.
+  // Campo vazio não vai para o link (fica "?currency=EUR", não "?currency=EUR&situation=").
+  document.addEventListener("change", function (event) {
+    const field = event.target.closest("[data-autosubmit]");
+    if (!field || !field.form) return;
+    for (const other of field.form.elements) {
+      if (other.name && other.value === "") other.disabled = true;
+    }
+    field.form.submit();
+  });
+
   // Confirmação: botão com data-dialog="id" abre o <dialog id="id">; data-dialog-close fecha.
   document.addEventListener("click", function (event) {
     const opener = event.target.closest("[data-dialog]");

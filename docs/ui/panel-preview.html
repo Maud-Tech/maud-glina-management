@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="light">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Painel operacional · proposta Glina</title>
+<link rel="stylesheet" href="../../src/maud/web/static/web/vendor/tabler-icons.min.css">
+<link rel="stylesheet" href="../../src/maud/web/static/web/app.css">
+<style>
+/* Somente protótipo: usa os componentes do app.css. O que for novo e aprovado vai para lá. */
+.prototype { padding: 10px 0 0; color: var(--faint); font-size: 11px; letter-spacing: .2em; text-transform: uppercase; }
+.panel-head { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+.panel-head .grow { flex: 1; }
+.base { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 99px; color: var(--muted); font-size: 14px; }
+
+/* Cartões do painel */
+.cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 24px; }
+.card { padding: 20px 22px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card header { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 14px; }
+.card header i { font-size: 18px; color: var(--brand); }
+.card header .grow { flex: 1; }
+.card header a { color: var(--muted); }
+.big { font: 500 40px/1 var(--title-font, Jost), sans-serif; letter-spacing: -.02em; }
+.big small { font: 400 15px var(--font-text, Inter), sans-serif; color: var(--muted); margin-left: 8px; letter-spacing: 0; }
+.card p { margin: 0; color: var(--muted); font-size: 14px; }
+
+/* Barra de risquinhos por status (contagem visual) */
+.ticks { display: flex; gap: 3px; height: 34px; align-items: stretch; }
+.ticks i { flex: 1; border-radius: 3px; background: var(--line-2); }
+.ticks i.on { background: var(--brand); }
+.ticks i.mid { background: color-mix(in srgb, var(--brand) 40%, transparent); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--muted); }
+.legend b { color: var(--text); font-weight: 600; margin-right: 4px; }
+.legend span::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 99px; margin-right: 6px; background: var(--line-2); }
+.legend .on::before { background: var(--brand); } .legend .mid::before { background: color-mix(in srgb, var(--brand) 40%, transparent); }
+
+/* Linha de dois painéis: retorno e financeiro */
+.duo { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 14px; margin-top: 14px; }
+.wait { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 99px; background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--text); font-size: 12.5px; }
+
+/* Gráfico vazio: barras hachuradas até haver fechamento */
+.chart { position: relative; display: grid; grid-template-columns: repeat(12, 1fr); gap: 8px; align-items: end; height: 150px; padding-top: 10px; border-bottom: 1px solid var(--line); }
+.chart i { border-radius: 6px 6px 0 0; background: repeating-linear-gradient(135deg, var(--line) 0 4px, transparent 4px 9px); border: 1px dashed var(--line-2); border-bottom: 0; }
+.chart .note { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: var(--muted); font-size: 14px; }
+.chart .note > div { background: var(--panel); padding: 10px 16px; border-radius: 12px; border: 1px solid var(--line); }
+.chart .note b { display: block; color: var(--text); font-weight: 600; font-size: 15px; margin-bottom: 4px; }
+.axis { display: flex; justify-content: space-between; color: var(--faint); font-size: 12.5px; margin-top: 6px; }
+.targets { list-style: none; margin: 4px 0 0; padding: 0; }
+.targets li { display: flex; gap: 12px; align-items: baseline; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14.5px; }
+.targets li span { color: var(--muted); } .targets li .grow { flex: 1; }
+
+/* Custo contratado: barra empilhada por papel do prestador */
+.stack { display: flex; height: 14px; border-radius: 99px; overflow: hidden; background: var(--line); }
+.stack i { display: block; }
+.stack .a { background: var(--brand); } .stack .b { background: color-mix(in srgb, var(--brand) 55%, transparent); } .stack .c { background: color-mix(in srgb, var(--brand) 25%, transparent); }
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.split > div { padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; }
+.split b { display: block; font: 500 24px var(--title-font, Jost), sans-serif; }
+.split span { color: var(--muted); font-size: 13.5px; }
+
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 99px; margin-right: 6px; vertical-align: middle; }
+.dot.ok { background: var(--ok); } .dot.no { background: var(--err); }
+.muted { color: var(--faint); }
+
+@media (max-width: 1100px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .duo { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) { .cards { grid-template-columns: minmax(0, 1fr); } .split { grid-template-columns: minmax(0, 1fr); } .chart { grid-template-columns: repeat(6, 1fr); } .chart i:nth-child(n+7) { display: none; } }
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="side">
+  <a class="wordmark" href="#"><span class="mark">GD</span><b>Gestão de apólices</b></a>
+  <details class="nav-group" open><summary class="kicker">Carteira<span class="nav-chevron"></span></summary><nav class="nav"><a class="on" aria-current="page" href="#">Painel</a></nav></details>
+  <details class="nav-group"><summary class="kicker">Produtos<span class="nav-chevron"></span></summary><nav class="nav"><a href="#">Cadastro de produtos</a></nav></details>
+  <details class="nav-group"><summary class="kicker">Pessoas e entidades<span class="nav-chevron"></span></summary><nav class="nav"><a href="#">Prestadores</a></nav></details>
+  <details class="nav-group"><summary class="kicker">Ativos<span class="nav-chevron"></span></summary><nav class="nav"><a href="#">Cadastro de ativos</a></nav></details>
+  <details class="nav-group"><summary class="kicker">Administração<span class="nav-chevron"></span></summary><nav class="nav"><a href="#">Personalização</a></nav></details>
+</aside>
+<main class="main">
+  <div class="top"><div class="crumb"><span>Painel</span></div><div class="grow"></div>
+    <button class="icon-btn" type="button" id="theme" aria-label="Trocar o tema"><i class="ti ti-contrast-2"></i></button>
+    <div class="who"><i class="av">VI</i>victor</div></div>
+  <div class="prototype">Proposta visual · números do banco local em 01/12 · retorno e financeiro sem dados ainda</div>
+
+  <div class="panel-head">
+    <div><h1>Bom dia, <mark>Victor.</mark></h1><p class="lead">Data-base 01/12/2026 · atualizado agora</p></div>
+    <div class="grow"></div>
+    <span class="base"><i class="ti ti-calendar"></i>Hoje</span>
+  </div>
+
+  <!-- 1. Quantidade -->
+  <div class="cards">
+    <section class="card">
+      <header><i class="ti ti-package"></i>Produtos ativos<span class="grow"></span><a href="#" aria-label="Abrir produtos"><i class="ti ti-arrow-up-right"></i></a></header>
+      <div class="big">2<small>de 3 cadastrados</small></div>
+      <div class="ticks" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="legend"><span class="on"><b>2</b>ativos</span><span class="mid"><b>0</b>inativos</span><span><b>1</b>expirado</span></div>
+    </section>
+    <section class="card">
+      <header><i class="ti ti-shield-check"></i>Apólices ativas<span class="grow"></span><a href="#" aria-label="Abrir apólices"><i class="ti ti-arrow-up-right"></i></a></header>
+      <div class="big">2<small>aceitando operações</small></div>
+      <p><span class="dot ok"></span>2 aceitam · <span class="dot no"></span>0 bloqueadas</p>
+      <p>Próximo vencimento: 26/11/2031</p>
+    </section>
+    <section class="card">
+      <header><i class="ti ti-building-bank"></i>Contas ativas<span class="grow"></span></header>
+      <div class="big">1<small>em 1 custodiante</small></div>
+      <p>0 em rascunho · 0 inativas</p>
+    </section>
+    <section class="card">
+      <header><i class="ti ti-alert-circle"></i>Pendências<span class="grow"></span><a href="#" aria-label="Ver pendências"><i class="ti ti-arrow-up-right"></i></a></header>
+      <div class="big">4<small>em 2 apólices</small></div>
+      <p>Mais comum: sem custo da seguradora (2)</p>
+    </section>
+  </div>
+
+  <!-- 2. Retorno e 3. Financeiro -->
+  <div class="duo">
+    <section class="card">
+      <header><i class="ti ti-chart-line"></i>Retorno das apólices<span class="grow"></span><span class="wait"><i class="ti ti-clock"></i>sem fechamento</span></header>
+      <div class="big">—<small>no mês · meta do regulamento ao lado</small></div>
+      <div class="chart" aria-hidden="true"><i style="height:35%"></i><i style="height:48%"></i><i style="height:42%"></i><i style="height:60%"></i><i style="height:55%"></i><i style="height:70%"></i><i style="height:64%"></i><i style="height:78%"></i><i style="height:72%"></i><i style="height:85%"></i><i style="height:80%"></i><i style="height:92%"></i>
+        <div class="note"><div><b>Aparece com o primeiro fechamento oficial</b>retorno = variação do patrimônio conferido da apólice</div></div></div>
+      <div class="axis"><span>dez/25</span><span>jun/26</span><span>nov/26</span></div>
+      <ul class="targets">
+        <li><b>GLINA-USD-01</b><span>Conservador</span><span class="grow"></span><span>meta SOFR + 2,00% a.a.</span><b class="muted">—</b></li>
+        <li><b>GLINA-USD-02</b><span>Moderado</span><span class="grow"></span><span>meta SOFR + 2,75% a.a.</span><b class="muted">—</b></li>
+      </ul>
+    </section>
+    <section class="card">
+      <header><i class="ti ti-coin"></i>Financeiro das apólices<span class="grow"></span><span class="wait"><i class="ti ti-clock"></i>patrimônio sem fechamento</span></header>
+      <div class="split">
+        <div><span>Patrimônio conferido</span><b class="muted">—</b><span>aguarda posição da custódia</span></div>
+        <div><span>Custo contratado</span><b>0,33% a.a.</b><span>AP-2026-001 · a AP-2026-002 ainda sem custo</span></div>
+      </div>
+      <p>De onde vem o custo (taxas em vigor)</p>
+      <div class="stack" aria-hidden="true"><i class="a" style="width:24%"></i><i class="b" style="width:76%"></i></div>
+      <div class="legend"><span class="on"><b>0,08%</b>custódia</span><span class="mid"><b>0,25%</b>gestora</span><span><b>—</b>seguradora</span></div>
+      <p>Mínimos contratados: USD 1.500,00 por mês</p>
+    </section>
+  </div>
+
+  <!-- Lista -->
+  <section class="sec">
+    <div><h2>Apólices</h2></div>
+    <div class="registration-table-wrap"><table class="registration-table">
+      <thead><tr><th scope="col">Apólice</th><th scope="col">Produto</th><th scope="col">Operações</th><th scope="col">Pendências</th><th scope="col">Custo a.a.</th><th scope="col">Patrimônio</th><th scope="col">Retorno no mês</th></tr></thead>
+      <tbody>
+        <tr><td>AP-2026-001<small>vigente até 26/11/2031</small></td><td>GLINA-USD-01<small>USD</small></td><td><span class="tag active">Aceita</span></td><td>1<small>sem custo da seguradora</small></td><td>0,33%</td><td class="muted">—</td><td class="muted">—</td></tr>
+        <tr><td>AP-2026-002<small>vigente até 26/11/2031</small></td><td>GLINA-USD-02<small>USD</small></td><td><span class="tag active">Aceita</span></td><td>3<small>contrato, custo, conta</small></td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+</main>
+</div>
+<script>
+document.getElementById("theme").addEventListener("click", () => {
+  const root = document.documentElement;
+  root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+});
+</script>
+</body>
+</html>

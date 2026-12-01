@@ -7,9 +7,11 @@ Mudar uma assinatura deste arquivo é mudança de contrato entre frentes: combin
 
 from dataclasses import dataclass
 from datetime import date, datetime
+from decimal import Decimal
 from uuid import UUID
 
 from django.core.exceptions import ValidationError
+from django.db.models import Count
 
 from maud.modules.products.domain.policy import PolicyStatus
 from maud.modules.products.features.list_products.handler import ListProductsQuery
@@ -104,6 +106,8 @@ class PolicyOverview:
     product_name: str
     product_status: str
     mandate_version: int | None
+    target_return_benchmark: str | None
+    target_return_spread_pct: Decimal | None
     accepts_operations: bool
     operation_blockers: tuple[str, ...]
     has_policy_contract: bool
@@ -147,6 +151,8 @@ def policy_overviews(
             product_name=item.name,
             product_status=item.status,
             mandate_version=item.mandate_version,
+            target_return_benchmark=item.target_return_benchmark,
+            target_return_spread_pct=item.target_return_spread_pct,
             accepts_operations=item.accepts_operations,
             operation_blockers=tuple(item.operation_blockers),
             has_policy_contract=item.policy_id in with_contract,
@@ -161,3 +167,15 @@ def policy_overviews(
         and item.updated_at is not None
     ]
     return sorted(overviews, key=lambda overview: overview.policy_number)
+
+
+def product_status_counts() -> dict[str, int]:
+    """Quantos produtos há em cada status (status sem produto fica de fora)."""
+    return dict(
+        Product.objects.values("status").annotate(total=Count("id")).values_list("status", "total")
+    )
+
+
+def product_status_labels() -> dict[str, str]:
+    """Nome de cada status do produto na tela, na ordem do ciclo de vida."""
+    return dict(Product.Status.choices)

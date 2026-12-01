@@ -10,6 +10,7 @@ que produto, apólice ou regulamento mudaram (para quem guarda uma cópia saber 
 
 from dataclasses import dataclass
 from datetime import date, datetime
+from decimal import Decimal
 from uuid import UUID
 
 from django.db.models import Q
@@ -33,6 +34,8 @@ class ProductListItem(Schema):
     mandate_version: int | None
     mandate_effective_from: date | None = None
     risk_level: int | None
+    target_return_benchmark: str | None = None
+    target_return_spread_pct: Decimal | None = None
     policy_id: UUID | None = None
     policy_number: str | None = None
     policy_status: str | None = None
@@ -122,6 +125,8 @@ def execute(query: ListProductsQuery) -> list[ProductListItem]:
                 mandate_version=mandate.version if mandate else None,
                 mandate_effective_from=mandate.effective_from if mandate else None,
                 risk_level=mandate.risk_level if mandate else None,
+                target_return_benchmark=mandate.target_return_benchmark if mandate else None,
+                target_return_spread_pct=mandate.target_return_spread_pct if mandate else None,
                 policy_id=policy.id if policy else None,
                 policy_number=policy.policy_number if policy else None,
                 policy_status=policy.status if policy else None,

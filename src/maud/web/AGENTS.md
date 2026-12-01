@@ -6,7 +6,18 @@ Não tem model nem regra de negócio. Lê dos módulos só pelo `api.py` deles.
 ## Conteúdo
 - `templates/web/base.html`: layout de toda tela (menu, barra de cima, avisos). Tela de slice faz `{% extends "web/base.html" %}` e preenche `title`, `crumb` e `content`.
 - `templates/web/_sidebar.html`, `_wordmark.html`: menu e marca da gestora.
-- `templates/web/login.html`, `dashboard.html`: entrar e painel.
+- `templates/web/login.html`, `dashboard.html`: entrar e painel operacional (protótipo
+  `docs/ui/panel-preview.html`). Sem produto ou sem `view_product`: primeiros passos.
+- `panel.py`: transforma `accounts.api.operations_panel()` em tela (só apresentação). Tabela com
+  as 5 mais urgentes (nome do produto e a apólice, 1 para 1); o botão "Ver as N com pendência"
+  abre uma janela (`<dialog>`) que carrega `painel/apolices/` (`dashboard_policies`, pedaço
+  `_panel_policies.html`) pelo htmx: só apólices com pendência, busca, páginas de 20, mesmos
+  filtros do painel e atalho para a tela de produtos.
+- `demo_returns.py`: rentabilidade de EXEMPLO, só com `PANEL_DEMO_RETURNS` (liga apenas com
+  DEBUG). Marcada "dados de exemplo" na tela; nada chega à API nem aos módulos. Sai quando
+  existir fechamento.
+  Filtros do painel pela URL (`currency`, `situation`, `insurer`, `custodian`), aplicados ao
+  mudar o campo (`data-autosubmit` no `app.js`).
 - `templates/web/_field.html`, `_choices.html`, `_form_errors.html`: campo com rótulo, ajuda, erro e
   valor anterior; escolha em pílulas (rádio ou caixas); erros do formulário. Use com `include ... only`.
 - `navigation.py`: o menu. Tela nova entra aqui, no grupo certo, com a permissão de quem pode abrir.
@@ -20,6 +31,8 @@ Não tem model nem regra de negócio. Lê dos módulos só pelo `api.py` deles.
 - Tela grava só pelo handler da slice, nunca direto no model.
 - Tema (`dark`/`light`) é escolha de cada pessoa, num cookie; valor desconhecido vira `dark`.
 - Toda tela exige login, menos entrar e as imagens da gestora.
+- `app.css` e `app.js` vão com `?v=` (data de modificação): o navegador não usa cópia velha.
+- Conteúdo com no máximo 1200px, centralizado em telas grandes.
 - Menu só mostra o que a pessoa pode abrir.
 
 ## Onde mora a tela de uma slice

@@ -3,12 +3,14 @@
 Só leitura (ADR 0008). Quem registra operação confere `accepts_operations` antes; o valor é do
 dia `as_of` e muda sozinho com o tempo (fim da vigência), então a cópia de quem lê tem de ser
 relida todo dia, além de quando `updated_at` mudar.
+A lista é paginada: `limit` (padrão 100, máximo 500) e `offset`; volta `{"items", "count"}`.
 """
 
 from datetime import datetime
 from uuid import UUID
 
 from django.http import HttpRequest
+from ninja.pagination import LimitOffsetPagination, paginate
 
 from maud.modules.products.features.list_products.handler import (
     ListProductsQuery,
@@ -20,6 +22,7 @@ from maud.shared.errors import NotFoundError
 
 
 @router.get("", response=list[ProductListItem], summary="Listar produtos")
+@paginate(LimitOffsetPagination)
 def get_products(
     request: HttpRequest,
     search: str | None = None,

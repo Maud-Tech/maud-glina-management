@@ -85,8 +85,8 @@ def test_list_filters_by_acceptance_and_change_time(
     before = timezone.now()  # updated_at é gravado pelo banco (auto_now), não pelo relógio fixo
     create_product(CreateProductCommand(actor_id=actor.id, code="NOVO-01", name="Novo"))
 
-    accepting = client.get(URL, {"accepts_operations": "true"}, headers=KEY).json()
-    changed = client.get(URL, {"updated_since": before.isoformat()}, headers=KEY).json()
+    accepting = client.get(URL, {"accepts_operations": "true"}, headers=KEY).json()["items"]
+    changed = client.get(URL, {"updated_since": before.isoformat()}, headers=KEY).json()["items"]
 
     assert [row["code"] for row in accepting] == ["GLINA-USD-01"]
     assert [row["code"] for row in changed] == ["NOVO-01"]
@@ -96,3 +96,13 @@ def test_unknown_product_is_404(client: Client, active: ProductResponse) -> None
     response = client.get(f"{URL}/{uuid4()}", headers=KEY)
 
     assert (response.status_code, response.json()["code"]) == (404, "product_not_found")
+
+
+def test_list_is_paginated(client: Client, actor: Any, active: ProductResponse, usd: Any) -> None:
+    create_product(CreateProductCommand(actor_id=actor.id, code="NOVO-01", name="Novo"))
+
+    first = client.get(URL, {"limit": 1}, headers=KEY).json()
+    second = client.get(URL, {"limit": 1, "offset": 1}, headers=KEY).json()
+
+    assert first["count"] == 2
+    assert [row["code"] for row in first["items"] + second["items"]] == ["GLINA-USD-01", "NOVO-01"]

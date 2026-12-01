@@ -324,8 +324,11 @@ h1 { font-size: 40px; margin: 28px 0 8px; }
 .nav a:hover, .nav a.on { opacity: 1; }
 .nav-group > summary { padding: 12px 0 6px; }
 
-/* Largura: o conteúdo não estica além de 1200 */
+/* Largura: o conteúdo não estica além de 1200 e fica no centro em telas grandes.
+   Centraliza pelo recuo do .main (cresce na tela larga), não pela margem de cada bloco:
+   blocos com margem própria (abas, cartões) não desfazem o centro. */
 .main > * { max-width: 1200px; }
+@media (min-width: 1201px) { .main { padding-inline: max(56px, calc((100% - 1200px) / 2)); } }
 
 /* Abas sublinhadas, sem número; etapas (.steps) continuam em pílulas numeradas */
 .tabs:not(.steps) { gap: 4px; margin: 22px 0 0; border-bottom: 1px solid var(--line); }
@@ -395,3 +398,156 @@ h1 { font-size: 40px; margin: 28px 0 8px; }
   .providers > li { grid-template-columns: minmax(0, 1fr); }
   .providers .do { justify-content: flex-start; }
   }
+
+/* Painel operacional (web/dashboard.html). Pouco texto: o número e o gráfico falam.
+   Barras largas com o número dentro quando cabe; legenda nunca corta (quebra linha). */
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; }
+.panel-head h1 { margin: 0; }
+.panel-asof { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border: 1px solid var(--line); border-radius: 99px; color: var(--muted); font-size: 14px; }
+.panel-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-top: 22px; }
+.panel-filters label { display: flex; flex-direction: column; gap: 6px; flex: 1 1 180px; max-width: 240px; color: var(--muted); font-size: 13.5px; }
+.panel-filters .in { height: 40px; font-size: 14.5px; }
+.panel-clear { display: inline-flex; align-items: center; gap: 6px; height: 40px; }
+
+/* As linhas de dentro dos cartões (topo, número, barra, legenda) são as mesmas nos quatro (subgrid) */
+.panel-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: auto; column-gap: 14px; row-gap: 0; margin-top: 20px; }
+.panel-duo { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 14px; margin-top: 14px; }
+.panel-card { display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 20px 22px; border: 1px solid var(--line); border-radius: 18px; background: var(--panel); }
+.panel-card.warn { border-color: color-mix(in srgb, var(--warn) 45%, var(--line)); }
+.panel-card header { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 14.5px; }
+.panel-icon { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 10px; background: color-mix(in srgb, var(--brand) 14%, transparent); color: var(--brand); font-size: 17px; }
+.panel-go { margin-left: auto; display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 99px; color: var(--muted); }
+.panel-go:hover { color: var(--text); border-color: var(--line-2); }
+.panel-chip { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 99px; background: var(--line); color: var(--text); font-size: 12.5px; white-space: nowrap; }
+.panel-chip.warn { background: color-mix(in srgb, var(--warn) 18%, transparent); }
+.panel-big { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; font: 500 38px/1 var(--font-title); letter-spacing: -.02em; color: var(--text); font-variant-numeric: tabular-nums; }
+.panel-big small { font: 400 15px var(--font-text); letter-spacing: 0; color: var(--muted); }
+.muted { color: var(--faint); }
+.panel-foot { display: flex; flex-direction: column; gap: 10px; margin-top: auto; }
+.panel-line { margin: 0; color: var(--muted); font-size: 14px; }
+
+/* Cartão de número: as mesmas cinco linhas em todos (topo, número, folga, barra, legenda),
+   então título, número, barra e legenda ficam na mesma altura nos quatro cartões */
+.panel-card.panel-stat { display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: 14px; }
+.pc-head { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--muted); font-size: 14.5px; }
+.pc-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pc-value { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.pc-value b { font: 500 38px/1 var(--font-title); letter-spacing: -.02em; color: var(--text); font-variant-numeric: tabular-nums; }
+.pc-value span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 15px; }
+.panel-card.panel-stat .pc-bar { height: 14px; align-self: end; }
+.panel-card.panel-stat .pc-legend { align-content: flex-start; }
+.panel-chart-title { margin: 4px 0 -4px; color: var(--text); font-size: 14px; font-weight: 600; }
+.panel-chart-title span { margin-left: 6px; color: var(--muted); font-weight: 400; }
+
+/* Barra com número dentro (segmentos, medidor, composição) */
+.panel-bar { display: flex; gap: 2px; height: 24px; }
+.panel-bar.thin { height: 10px; flex: 1; }
+.panel-bar i { display: flex; align-items: center; justify-content: center; min-width: 6px; border-radius: 6px; font: 600 12.5px var(--font-text); font-style: normal; color: #fff; overflow: hidden; white-space: nowrap; }
+.panel-bar .on, .panel-legend .on::before, .panel-bar .a, .panel-legend .a::before { background: var(--brand); color: var(--on-brand, #fff); }
+.panel-bar .mid, .panel-legend .mid::before, .panel-bar .b, .panel-legend .b::before { background: color-mix(in srgb, var(--brand) 55%, var(--panel)); color: var(--text); }
+.panel-bar .c, .panel-legend .c::before { background: color-mix(in srgb, var(--brand) 30%, var(--panel)); color: var(--text); }
+.panel-bar .soft, .panel-legend .soft::before { background: color-mix(in srgb, var(--warn) 60%, var(--panel)); color: var(--text); }
+.panel-bar .off, .panel-legend .off::before, .panel-bar .e, .panel-legend .e::before { background: var(--line-2); color: var(--text); }
+.panel-bar .d, .panel-legend .d::before { background: color-mix(in srgb, var(--warn) 45%, var(--panel)); color: var(--text); }
+.panel-bar .ok, .panel-legend .ok::before { background: var(--ok); color: #fff; }
+.panel-bar .w1, .panel-legend .w1::before { background: var(--warn); }
+.panel-bar .w2, .panel-legend .w2::before { background: color-mix(in srgb, var(--warn) 65%, var(--panel)); }
+.panel-bar .w3, .panel-legend .w3::before { background: color-mix(in srgb, var(--warn) 40%, var(--panel)); }
+.panel-bar .w4, .panel-legend .w4::before { background: color-mix(in srgb, var(--warn) 22%, var(--panel)); }
+.panel-legend .rest::before { background: none; border: 1px solid var(--line-2); }
+.panel-bar .err, .panel-legend .err::before { background: var(--err); color: #fff; }
+.panel-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--muted); font-size: 13.5px; }
+.panel-legend span { display: inline-flex; align-items: center; white-space: nowrap; }
+.panel-legend span::before { content: ""; width: 8px; height: 8px; margin-right: 6px; border-radius: 99px; background: var(--line-2); }
+.panel-legend b { margin-left: 4px; color: var(--text); font-weight: 600; }
+.panel-legend .note::before { display: none; }
+.panel-legend .target::before { width: 14px; height: 0; border-radius: 0; border-top: 2px dashed var(--text); background: none; opacity: .7; }
+.panel-legend.big { font-size: 14px; }
+
+/* Ranking (pendências por tipo) */
+.panel-rank { list-style: none; display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; }
+.panel-rank li { display: grid; grid-template-columns: minmax(0, 10em) minmax(0, 1fr) 2.6em; align-items: center; gap: 10px; color: var(--muted); font-size: 13.5px; }
+.panel-rank li span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.panel-rank .track { height: 10px; border-radius: 6px; background: var(--line); overflow: hidden; }
+.panel-rank .track i { display: block; height: 100%; border-radius: 6px; background: var(--warn); }
+.panel-rank b { text-align: right; color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+.panel-ok { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--muted); font-size: 14px; } .panel-ok i { color: var(--ok); font-size: 18px; }
+
+/* Rentabilidade: linha da carteira contra a meta tracejada; dica por mês ao passar o mouse */
+.panel-delta { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 10px; border-radius: 99px; background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--text); font: 600 13px var(--font-text); letter-spacing: 0; }
+.panel-delta.down { background: color-mix(in srgb, var(--err) 16%, transparent); }
+.panel-delta.flat { background: var(--line); }
+.panel-delta { white-space: nowrap; }
+.panel-line { position: relative; }
+figure.panel-line { margin: 0; height: 170px; padding-left: 44px; }
+figure.panel-line svg { display: block; width: 100%; height: 100%; overflow: visible; }
+figure.panel-line .grid { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+figure.panel-line .target { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 6 5; vector-effect: non-scaling-stroke; }
+figure.panel-line .area { fill: color-mix(in srgb, var(--brand) 12%, transparent); stroke: none; }
+figure.panel-line .series { fill: none; stroke: var(--brand); stroke-width: 2.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+figure.panel-line .hit rect { fill: transparent; }
+figure.panel-line .hit circle { fill: var(--brand); stroke: var(--panel); stroke-width: 2; opacity: 0; vector-effect: non-scaling-stroke; }
+figure.panel-line .hit:hover circle { opacity: 1; }
+figure.panel-line .hit:hover rect { fill: color-mix(in srgb, var(--brand) 7%, transparent); }
+figure.panel-line .tick { position: absolute; left: 0; transform: translateY(-50%); color: var(--faint); font-size: 12px; font-variant-numeric: tabular-nums; }
+.panel-axis { display: flex; justify-content: space-between; margin: -6px 0 0 44px; color: var(--faint); font-size: 12.5px; }
+.panel-split-bar { display: flex; align-items: center; gap: 12px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+.panel-split-bar b { color: var(--text); font-weight: 600; white-space: nowrap; }
+.panel-split-bar .panel-bar { background: var(--line); border-radius: 6px; }
+.panel-empty { display: grid; place-items: center; gap: 6px; min-height: 220px; text-align: center; color: var(--muted); font-size: 14px; border: 1px dashed var(--line-2); border-radius: 14px; }
+.panel-empty i { font-size: 28px; color: var(--faint); }
+.panel-empty b { color: var(--text); font-size: 15px; font-weight: 600; }
+
+/* Rentabilidade em barras: uma por mês (vermelha se negativa) e a meta do mês tracejada */
+figure.panel-bars { position: relative; margin: 0; height: 170px; padding-left: 48px; }
+figure.panel-bars svg { display: block; width: 100%; height: 100%; overflow: visible; }
+figure.panel-bars .grid { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+figure.panel-bars .zero { stroke: var(--line-2); stroke-width: 1; vector-effect: non-scaling-stroke; }
+figure.panel-bars .bar { fill: var(--brand); }
+figure.panel-bars .bar.down { fill: var(--err); }
+figure.panel-bars .slot { fill: transparent; }
+figure.panel-bars .hit:hover .slot { fill: color-mix(in srgb, var(--brand) 8%, transparent); }
+figure.panel-bars .target { fill: none; stroke: var(--text); stroke-width: 1.5; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; opacity: .7; }
+figure.panel-bars .tick { position: absolute; left: 0; transform: translateY(-50%); color: var(--faint); font-size: 12px; font-variant-numeric: tabular-nums; }
+.panel-months { display: grid; grid-template-columns: repeat(12, 1fr); margin: -6px 0 0 48px; color: var(--faint); font-size: 12px; text-align: center; }
+.panel-legend .a::before { border-radius: 2px; }
+
+/* Financeiro */
+.panel-split { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.panel-split > div { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; }
+.panel-split span, .panel-split small { color: var(--muted); font-size: 13.5px; }
+.panel-split b { font: 500 26px var(--font-title); font-variant-numeric: tabular-nums; } .panel-split b small { font: 400 14px var(--font-text); }
+.panel-mini { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.panel-mini th, .panel-mini td { padding: 8px 0; border-top: 1px solid var(--line); text-align: right; font-weight: 400; }
+.panel-mini th:first-child { text-align: left; }
+.panel-mini thead th { border-top: 0; color: var(--muted); font-size: 13px; }
+.panel-mini tbody th { font-weight: 600; }
+
+/* Tabela de apólices e janela "Ver todas" */
+#atencao { scroll-margin-top: 24px; }
+#atencao > div:first-child { justify-content: space-between; align-items: center; }
+.panel-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.panel-table td.down { color: var(--err); }
+.panel-count { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 8px; border-radius: 99px; background: color-mix(in srgb, var(--warn) 22%, transparent); font-weight: 600; font-size: 13.5px; cursor: help; }
+dialog.panel-dialog { width: min(1040px, calc(100% - 32px)); max-height: min(86vh, 900px); padding: 0; border: 1px solid var(--line-2); border-radius: 20px; background: var(--bg); color: var(--text); box-shadow: 0 30px 80px rgba(0, 0, 0, .35); }
+dialog.panel-dialog::backdrop { background: rgba(0, 0, 0, .5); backdrop-filter: blur(2px); }
+dialog.panel-dialog > header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; padding: 18px 24px; border-bottom: 1px solid var(--line); background: var(--bg); }
+dialog.panel-dialog h2 { margin: 0; font-size: 20px; font-weight: 600; }
+.panel-dialog-actions { display: flex; align-items: center; gap: 10px; }
+.panel-dialog-actions .btn { display: inline-flex; align-items: center; gap: 6px; }
+.panel-dialog-body { padding: 16px 24px 22px; }
+.panel-dialog-tools { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.panel-search { position: relative; flex: 1 1 280px; max-width: 420px; }
+.panel-search i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--faint); }
+.panel-search .in { height: 42px; padding-left: 40px; }
+.panel-pages { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 14px; color: var(--muted); font-size: 14px; }
+
+@media (max-width: 1100px) { .panel-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 14px; } .panel-duo { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) {
+  .panel-cards, .panel-split { grid-template-columns: minmax(0, 1fr); }
+  .panel-big { font-size: 32px; }
+  .panel-filters label { max-width: none; }
+  .panel-chip { margin-left: 0; }
+  .panel-card header { flex-wrap: wrap; }
+  dialog.panel-dialog > header, .panel-dialog-body { padding-inline: 16px; }
+}

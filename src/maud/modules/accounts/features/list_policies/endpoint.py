@@ -2,11 +2,13 @@
 
 Só leitura (ADR 0008): nenhuma rota daqui altera apólice ou produto. Algumas podem ser repassadas
 para fora pela API externa: por isso só saem códigos estáveis e nada de custo (valores, taxas).
+A lista é paginada: `limit` (padrão 100, máximo 500) e `offset`; volta `{"items", "count"}`.
 """
 
 from uuid import UUID
 
 from django.http import HttpRequest
+from ninja.pagination import LimitOffsetPagination, paginate
 
 from maud.modules.accounts.features.list_policies.handler import (
     ListPoliciesQuery,
@@ -19,6 +21,7 @@ from maud.shared.errors import NotFoundError
 
 
 @router.get("/policies", response=list[PolicyItem], summary="Listar apólices")
+@paginate(LimitOffsetPagination)
 def get_policies(request: HttpRequest, status: str = POLICY_ACTIVE) -> list[PolicyItem]:
     """Por padrão, só as ativas. `status=EXPIRED` lista as expiradas."""
     return execute(ListPoliciesQuery(status=status))

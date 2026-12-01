@@ -86,6 +86,13 @@ def insurer_provider_id(entity_id: UUID) -> UUID | None:
     return ServiceProvider.objects.filter(entity_id=entity_id).values_list("id", flat=True).first()
 
 
+def provider_ids_by_entity(entity_ids: list[UUID]) -> dict[UUID, UUID]:
+    """O prestador de cada empresa já cadastrada, numa consulta só: {empresa: prestador}."""
+    return dict(
+        ServiceProvider.objects.filter(entity_id__in=entity_ids).values_list("entity_id", "id")
+    )
+
+
 def ensure_insurer_role(entity_id: UUID, actor_id: int) -> UUID:
     """A empresa vira prestador com o papel de seguradora (cria ou acrescenta o papel).
 

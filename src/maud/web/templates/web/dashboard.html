@@ -2,8 +2,87 @@
 {% block title %}Painel{% endblock %}
 {% block crumb %}<span>Painel</span>{% endblock %}
 {% block content %}
+{% if panel %}
+<div class="panel-head">
+  <h1>Olá, <mark>{{ user.first_name|default:user.get_username }}.</mark></h1>
+  <span class="panel-asof"><i class="ti ti-calendar" aria-hidden="true"></i>Data-base {{ as_of }}</span>
+</div>
+
+<form method="get" class="panel-filters" aria-label="Filtrar o painel">
+  <label for="filter-currency"><span>Moeda</span><select class="in" id="filter-currency" name="currency" data-autosubmit><option value="">Todas</option>{% for option in filter.currencies %}<option value="{{ option.value }}"{% if filter.currency == option.value %} selected{% endif %}>{{ option.label }}</option>{% endfor %}</select></label>
+  <label for="filter-situation"><span>Situação</span><select class="in" id="filter-situation" name="situation" data-autosubmit><option value="">Todas</option>{% for value, label in filter.situations %}<option value="{{ value }}"{% if filter.situation == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+  <label for="filter-insurer"><span>Seguradora</span><select class="in" id="filter-insurer" name="insurer" data-autosubmit><option value="">Todas</option>{% for option in filter.insurers %}<option value="{{ option.value }}"{% if filter.insurer == option.value %} selected{% endif %}>{{ option.label }}</option>{% endfor %}</select></label>
+  <label for="filter-custodian"><span>Custodiante</span><select class="in" id="filter-custodian" name="custodian" data-autosubmit><option value="">Todos</option>{% for option in filter.custodians %}<option value="{{ option.value }}"{% if filter.custodian == option.value %} selected{% endif %}>{{ option.label }}</option>{% endfor %}</select></label>
+  <noscript><button class="btn" type="submit">Aplicar</button></noscript>
+  {% if filter.active %}<a class="link panel-clear" href="{% url 'dashboard' %}"><i class="ti ti-x" aria-hidden="true"></i>Limpar</a>{% endif %}
+</form>
+
+<div class="panel-cards">
+  {% for card in cards %}<section class="panel-card panel-stat{% if card.warn %} warn{% endif %}">
+    <div class="pc-head"><span class="panel-icon"><i class="ti ti-{{ card.icon }}" aria-hidden="true"></i></span><span class="pc-title">{{ card.title }}</span><a class="panel-go" href="{{ card.url }}" aria-label="{{ card.url_label }}"><i class="ti ti-arrow-{% if card.url|first == "#" %}down{% else %}up-right{% endif %}" aria-hidden="true"></i></a></div>
+    <div class="pc-value"><b>{{ card.value }}</b><span>{{ card.caption }}</span></div>
+    <div class="pc-bar panel-bar" role="img" aria-label="{% for part in card.bar %}{{ part.count }} {{ part.label }}{% if not forloop.last %}, {% endif %}{% empty %}nada{% endfor %}">{% for part in card.bar %}<i class="{{ part.style }}" style="width: {{ part.width }}%" title="{{ part.count }} {{ part.label }}"></i>{% empty %}<i class="off" style="width: 100%"></i>{% endfor %}</div>
+    <div class="pc-legend panel-legend">{% for part in card.legend %}<span class="{{ part.style }}">{{ part.label }} <b>{{ part.count }}</b></span>{% empty %}<span class="note">nada para mostrar</span>{% endfor %}</div>
+  </section>{% endfor %}
+</div>
+
+<div class="panel-duo">
+  <section class="panel-card">
+    <header><span class="panel-icon"><i class="ti ti-chart-line" aria-hidden="true"></i></span>Rentabilidade
+      {% if returns.example %}<span class="panel-chip warn" title="Ainda não há fechamento. Números inventados só para ver o desenho; não aparecem em produção."><i class="ti ti-flask" aria-hidden="true"></i>dados de exemplo</span>{% elif not returns.available %}<span class="panel-chip"><i class="ti ti-clock" aria-hidden="true"></i>sem fechamento</span>{% endif %}</header>
+    {% if returns.available %}
+    <div class="pc-value"><b>{{ returns.last }}</b><span>em {{ returns.month }}</span><span class="panel-delta {{ returns.delta_style }}">{{ returns.delta }} vs meta</span></div>
+    {% with c=returns.chart %}
+    <p class="panel-chart-title">Retorno de cada mês <span>mediana das apólices · últimos 12 meses</span></p>
+    <figure class="panel-bars" aria-label="Retorno de cada mês nos últimos 12 meses, com a meta do mês">
+      <svg viewBox="0 0 {{ c.w }} {{ c.h }}" preserveAspectRatio="none">
+        {% for t in c.ticks %}<line class="grid" x1="0" y1="{{ t.y }}" x2="{{ c.w }}" y2="{{ t.y }}"/>{% endfor %}
+        <line class="zero" x1="0" y1="{{ c.zero }}" x2="{{ c.w }}" y2="{{ c.zero }}"/>
+        {% for b in c.bars %}<g class="hit"><rect class="slot" x="{{ b.slot_x }}" y="0" width="{{ b.slot_w }}" height="{{ c.h }}"/><rect class="bar{% if b.down %} down{% endif %}" x="{{ b.x }}" y="{{ b.y }}" width="{{ b.w }}" height="{{ b.h }}" rx="3"/><title>{{ b.tip }}</title></g>{% endfor %}
+        <polyline class="target" points="{{ c.target }}"/>
+      </svg>
+      {% for t in c.ticks %}<span class="tick" style="top: calc({{ t.y }} / {{ c.h }} * 100%)">{{ t.label }}</span>{% endfor %}
+    </figure>
+    <div class="panel-months">{% for label in c.labels %}<span>{{ label }}</span>{% endfor %}</div>
+    <div class="panel-legend"><span class="a">retorno do mês</span><span class="target">meta do mês</span><span class="note">12 meses: <b>{{ returns.year }}</b> · meta <b>{{ returns.year_target }}</b></span></div>
+    {% endwith %}
+    <div class="panel-split-bar">
+      <span>Apólices acima da meta em 12 meses</span>
+      <div class="panel-bar thin" role="img" aria-label="{{ returns.above }} de {{ returns.policies }} apólices acima da meta"><i class="ok" style="width: {{ returns.above_width }}%"></i></div>
+      <b>{{ returns.above }} de {{ returns.policies }}</b>
+    </div>
+    {% else %}
+    <div class="panel-empty"><i class="ti ti-chart-line" aria-hidden="true"></i><b>Aparece com o primeiro fechamento</b><span>{% if targets %}meta {{ targets }}{% else %}nenhuma apólice ativa{% endif %}</span></div>
+    {% endif %}
+  </section>
+
+  <section class="panel-card">
+    <header><span class="panel-icon"><i class="ti ti-coin" aria-hidden="true"></i></span>Financeiro</header>
+    <div class="panel-split">
+      <div><span>Patrimônio</span><b class="muted">—</b><small>sem fechamento</small></div>
+      <div><span>Custo mediano</span><b>{{ median_cost }}{% if panel.median_cost_pct is not None %}<small> a.a.</small>{% endif %}</b><small>{% if cost_range %}de {{ cost_range }}{% else %}{{ panel.policies_with_cost }} de {{ panel.active_policies }} com custo{% endif %}</small></div>
+    </div>
+    {% if shares %}
+    <p class="panel-chart-title">Custo por prestador <span>% a.a., média das apólices com custo</span></p>
+    <div class="panel-bar" role="img" aria-label="{% for share in shares %}{{ share.label }} {{ share.rate }}{% if not forloop.last %}, {% endif %}{% endfor %}">{% for share in shares %}<i class="{{ share.style }}" style="width: {{ share.width }}%" title="{{ share.label }} {{ share.rate }}"></i>{% endfor %}</div>
+    <div class="panel-legend">{% for share in shares %}<span class="{{ share.style }}">{{ share.label }} <b>{{ share.rate }}</b></span>{% endfor %}</div>
+    {% endif %}
+    {% if monthly_costs %}<p class="panel-chart-title">Valores contratados por mês <span>somados por moeda</span></p><table class="panel-mini"><thead><tr><th scope="col">Moeda</th><th scope="col">Mínimos</th><th scope="col">Fixos</th></tr></thead><tbody>{% for line in monthly_costs %}<tr><th scope="row">{{ line.currency }}</th><td>{{ line.minimums }}</td><td>{{ line.fixed|default:"—" }}</td></tr>{% endfor %}</tbody></table>{% endif %}
+  </section>
+</div>
+
+<section class="sec" id="atencao">
+  <div><h2>Precisam de atenção</h2>{% if panel.policies_with_pendencies %}<button type="button" class="btn small" data-dialog="all-policies" hx-get="{% url 'dashboard_policies' %}?{{ request.GET.urlencode }}" hx-target="#all-policies-body">Ver as {{ panel.policies_with_pendencies }} com pendência</button>{% endif %}</div>
+  {% include "web/_panel_table.html" with rows=rows has_returns=returns.available only %}
+</section>
+
+<dialog class="panel-dialog" id="all-policies" aria-labelledby="all-policies-title">
+  <header><h2 id="all-policies-title">Apólices com pendência</h2><div class="panel-dialog-actions"><a class="btn small" href="{% url 'products_list' %}?status=ACTIVE"><i class="ti ti-package" aria-hidden="true"></i>Abrir produtos</a><button type="button" class="icon-btn" data-dialog-close aria-label="Fechar"><i class="ti ti-x" aria-hidden="true"></i></button></div></header>
+  <div id="all-policies-body" class="panel-dialog-body"><p class="panel-line">Carregando…</p></div>
+</dialog>
+{% else %}
 <h1>Olá, <mark>{{ user.first_name|default:user.get_username }}</mark>.</h1>
-<p class="lead">Este é o painel{% if shell.branding.name %} da {{ shell.branding.name }}{% endif %}. Os números aparecem aqui quando houver apólices cadastradas.</p>
+<p class="lead">Este é o painel{% if shell.branding.name %} da {{ shell.branding.name }}{% endif %}. Os números aparecem aqui quando houver produtos cadastrados.</p>
 
 <div class="steps-list">
   <div class="kicker" style="margin-bottom:10px">Primeiros passos</div>
@@ -12,4 +91,5 @@
   <div class="it"><small>02</small><div><b>Cadastrar entidades</b><span>Emissores, gestores e custodiantes.</span></div><span class="soon">Em breve</span></div>
   <div class="it"><small>03</small><div><b>Cadastrar ativos</b><span>Caixa, renda variável, dívida, fundos.</span></div><span class="soon">Em breve</span></div>
 </div>
+{% endif %}
 {% endblock %}

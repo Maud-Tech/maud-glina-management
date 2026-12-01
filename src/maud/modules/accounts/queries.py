@@ -4,7 +4,7 @@ from datetime import date
 from uuid import UUID
 
 from django.core.exceptions import ValidationError
-from django.db.models import QuerySet
+from django.db.models import Q, QuerySet
 
 from maud.modules.accounts.models import FeeSchedule, PolicyAccount, ServiceLink
 from maud.modules.entities.api import reference_queryset
@@ -91,3 +91,25 @@ def open_links(
         return links.filter(account_id=account_id)
     assert policy_id is not None
     return links.filter(policy_id=policy_id, account__isnull=True)
+
+
+def fees_in_force_bulk(
+    on: date, *, policy_ids: list[UUID], account_ids: list[UUID]
+) -> list[FeeSchedule]:
+    """A versão em vigor no dia de cada (dona, prestador), para muitas donas numa consulta só.
+
+    Donas: as apólices (`policy_ids`, custo da própria apólice) e as contas (`account_ids`).
+    Usa DISTINCT ON do Postgres: a versão mais recente até `on` de cada par.
+    """
+    owners = Q(policy_id__in=policy_ids, account__isnull=True) | Q(account_id__in=account_ids)
+    return list(
+        FeeSchedule.objects.filter(owners, effective_from__lte=on)
+        .order_by("policy_id", "account_id", "provider_id", "-effective_from")
+        .distinct("policy_id", "account_id", "provider_id")
+    )
+
+
+def open_links_bulk(*, policy_ids: list[UUID], account_ids: list[UUID]) -> list[ServiceLink]:
+    """Vínculos em aberto de muitas apólices (só da apólice) e contas, numa consulta só."""
+    owners = Q(policy_id__in=policy_ids, account__isnull=True) | Q(account_id__in=account_ids)
+    return list(ServiceLink.objects.filter(owners, ended_at__isnull=True))

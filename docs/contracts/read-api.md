@@ -7,6 +7,9 @@ Forma exata dos payloads: `openapi.json` (operações `products_get_products`,
 `products_get_product`, `accounts_get_policies` e `accounts_get_policy`). Regras gerais (chave,
 erros, datas): `README.md`. **Nenhuma rota altera nada**: só `GET` (outro método volta 405).
 
+**Listas paginadas:** `limit` (padrão 100, máximo 500) e `offset`. A resposta é
+`{"items": [...], "count": <total>}`; leia até `offset >= count`.
+
 ## Rotas
 
 | Rota | O que devolve |

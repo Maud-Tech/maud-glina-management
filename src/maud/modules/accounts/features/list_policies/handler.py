@@ -19,9 +19,9 @@ from maud.modules.accounts.domain.pendencies import (
     registration_pendencies,
 )
 from maud.modules.accounts.models import AccountChange, PolicyAccount
-from maud.modules.accounts.queries import fee_in_force
+from maud.modules.accounts.queries import fees_in_force_bulk
 from maud.modules.products.api import POLICY_EXPIRED, PolicyOverview, policy_overviews
-from maud.modules.providers.api import insurer_provider_id
+from maud.modules.providers.api import provider_ids_by_entity
 
 
 class InsurerItem(Schema):
@@ -66,7 +66,14 @@ class ListPoliciesQuery:
 
 
 def execute(query: ListPoliciesQuery) -> list[PolicyItem]:
-    overviews = policy_overviews(policy_id=query.policy_id, status=query.status)
+    return items_for(policy_overviews(policy_id=query.policy_id, status=query.status))
+
+
+def items_for(overviews: list[PolicyOverview]) -> list[PolicyItem]:
+    """Monta as apólices com um número fixo de consultas, seja 1 ou 10 mil (também usado pelo
+    painel, que já tem as apólices na mão)."""
+    if not overviews:
+        return []
     ids = [overview.id for overview in overviews]
     accounts: dict[UUID, dict[str, int]] = {
         row["policy_id"]: {"active": row["active"], "draft": row["draft"]}
@@ -83,21 +90,29 @@ def execute(query: ListPoliciesQuery) -> list[PolicyItem]:
         .annotate(last=Max("changed_at"))
         .values_list("policy_id", "last")
     )
+    insurers = provider_ids_by_entity(list({o.insurer_entity_id for o in overviews}))
+    charged = {
+        (fee.policy_id, fee.provider_id)
+        for fee in fees_in_force_bulk(overviews[0].as_of, policy_ids=ids, account_ids=[])
+    }
     return [
-        item(overview, accounts.get(overview.id, {}), last_change.get(overview.id))
+        item(
+            overview,
+            accounts.get(overview.id, {}),
+            last_change.get(overview.id),
+            has_insurer_fee=(overview.id, insurers.get(overview.insurer_entity_id)) in charged,
+        )
         for overview in overviews
     ]
 
 
 def item(
-    overview: PolicyOverview, accounts: dict[str, int], last_change: datetime | None
+    overview: PolicyOverview,
+    accounts: dict[str, int],
+    last_change: datetime | None,
+    *,
+    has_insurer_fee: bool,
 ) -> PolicyItem:
-    insurer = insurer_provider_id(overview.insurer_entity_id)
-    insurer_fee = (
-        fee_in_force(overview.as_of, policy_id=overview.id, provider_id=insurer)
-        if insurer
-        else None
-    )
     active = accounts.get("active", 0)
     pendencies = registration_pendencies(
         PolicyRegistration(
@@ -105,7 +120,7 @@ def item(
             effective_until=overview.effective_until,
             has_policy_contract=overview.has_policy_contract,
             has_mandate_in_force=overview.mandate_version is not None,
-            has_insurer_fee=insurer_fee is not None,
+            has_insurer_fee=has_insurer_fee,
             active_accounts=active,
             draft_accounts=accounts.get("draft", 0),
         ),

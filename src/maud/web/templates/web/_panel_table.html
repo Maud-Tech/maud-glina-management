@@ -1,0 +1,12 @@
+{% comment %}Tabela de apólices do painel: as mais urgentes primeiro. Usada no painel e na janela.{% endcomment %}
+<div class="registration-table-wrap"><table class="registration-table panel-table">
+  <thead><tr><th scope="col">Produto e apólice</th><th scope="col">Situação</th><th scope="col">Pendências</th><th scope="col">Vence</th><th scope="col" class="num">Retorno no mês</th><th scope="col" class="num">Custo a.a.</th></tr></thead>
+  <tbody>{% for row in rows %}<tr>
+    <td><a class="link" href="{{ row.url }}">{{ row.policy.product_name }}</a><small>{{ row.policy.policy_number }} · {{ row.policy.product_code }} · {{ row.policy.currency }}</small></td>
+    <td>{% if row.policy.accepts_operations %}<span class="tag active">Aceita</span>{% else %}<span class="tag closed">Bloqueada</span>{% endif %}</td>
+    <td>{% if row.pendencies %}<span class="panel-count" title="{{ row.pendency_text }}">{{ row.pendencies }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+    <td>{{ row.until }}</td>
+    <td class="num{% if row.return_down %} down{% endif %}">{{ row.return }}</td>
+    <td class="num">{{ row.cost }}</td>
+  </tr>{% empty %}<tr><td colspan="6">Nenhuma apólice ativa neste recorte.</td></tr>{% endfor %}</tbody>
+</table></div>

@@ -94,14 +94,14 @@ def test_pendencies_go_away_as_the_registration_is_completed(
 
 
 def test_list_brings_only_active_policies_by_default(client: Client, policy: Any) -> None:
-    active = client.get(URL, headers=KEY).json()
+    active = client.get(URL, headers=KEY).json()["items"]
     policy.status = "EXPIRED"
     policy.save(update_fields=["status"])
     after = client.get(URL, headers=KEY).json()
-    expired = client.get(URL, {"status": "EXPIRED"}, headers=KEY).json()
+    expired = client.get(URL, {"status": "EXPIRED"}, headers=KEY).json()["items"]
 
     assert [row["policy_number"] for row in active] == ["AP-0001"]
-    assert after == []
+    assert after == {"items": [], "count": 0}
     assert [(row["policy_number"], row["pendencies"]) for row in expired] == [("AP-0001", [])]
 
 

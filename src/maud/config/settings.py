@@ -48,6 +48,12 @@ CSRF_TRUSTED_ORIGINS = [
 
 # Chaves de API aceitas no header X-Api-Key (ver maud.shared.http).
 MAUD_API_KEYS = [k.strip() for k in _env("MAUD_API_KEYS").split(",") if k.strip()]
+# API: listas paginadas por limit/offset (padrão 100 por página, no máximo 500)
+NINJA_PAGINATION_PER_PAGE = 100
+NINJA_PAGINATION_MAX_LIMIT = 500
+# Painel: rentabilidade com DADOS DE EXEMPLO (só para ver o desenho enquanto não há fechamento).
+# Liga só em desenvolvimento; em produção o painel mostra "sem fechamento" (ADR 0008).
+PANEL_DEMO_RETURNS = DEBUG and _env_bool("PANEL_DEMO_RETURNS", default=True)
 if DEBUG and not MAUD_API_KEYS:
     MAUD_API_KEYS = ["dev-key"]
 

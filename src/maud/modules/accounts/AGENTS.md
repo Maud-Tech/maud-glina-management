@@ -44,7 +44,9 @@ Depende de: `products` (apólice, pela fachada `policy_view`/`expired_policy_ids
   Contrato: `docs/contracts/read-api.md`.
 
 ## Fachada (api.py)
-_(vazia até outro módulo precisar de contas: posições, extratos, conciliação)_
+- `operations_panel()`: números do painel operacional (usado pela casca `web`): produtos por
+  status, apólices, contas, pendências, metas de retorno e custo contratado. Retorno e patrimônio
+  ficam vazios (`has_closing` falso) até existir fechamento.
 
 ## Slices
 - `open_account`: abre a conta em rascunho.
@@ -59,6 +61,10 @@ _(vazia até outro módulo precisar de contas: posições, extratos, conciliaç�
   vale hoje.
 - `list_account_history`: linha do tempo das contas e custos da apólice.
 - `list_policies`: apólices com produto, situação e pendências cadastrais (API de leitura).
+- `get_operations_panel`: números do painel, com filtros (moeda, situação, seguradora,
+  custodiante). Custo = soma das taxas em vigor dos prestadores atuais da apólice e das contas
+  ativas, mostrado em mediana e faixa; mínimos e fixos por mês, por moeda. As 10 apólices que
+  mais precisam de atenção. **Número fixo de consultas** (leituras em lote; o teste trava).
 - `close_accounts_of_expired_policies`: job que encerra contas de apólice expirada.
 
 ## Telas

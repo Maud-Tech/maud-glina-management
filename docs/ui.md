@@ -58,7 +58,7 @@ A gestora escolhe **uma cor** (`--brand`). Tudo o mais é fixo ou derivado dela 
 - **Título da tela:** 40px (30px no celular), peso 700, com a palavra-chave em `<mark>`. O bloco do destaque tem a altura das letras e não invade a linha de cima quando o título quebra.
 - **Logotipo da gestora:** 56px de altura, até 180px de largura, na proporção da imagem (sem o quadrado da cor). Sem logotipo, as iniciais no quadrado da cor.
 - **Título de seção:** 18px, peso 600, na linha de cima do painel, sozinho: sem texto de dica ao lado (pedido do Victor em 01/12: sujava a tela). Regra que precisa ser dita vai na mensagem do campo ou na tela de confirmação.
-- **Texto:** 16px, peso 400. Rótulo de campo 14px na cor do texto; nada abaixo de 13px. Largura máxima do conteúdo: 1200px.
+- **Texto:** 16px, peso 400. Rótulo de campo 14px na cor do texto; nada abaixo de 13px. Largura máxima do conteúdo: 1200px, centralizado em telas maiores.
 - **Rótulo de grupo:** 12,5px, peso 600, em frase normal (sem caixa alta).
 
 ## 5. Componentes
@@ -75,6 +75,7 @@ A gestora escolhe **uma cor** (`--brand`). Tudo o mais é fixo ou derivado dela 
 | Escolha única pequena | Pílulas com ícone (ex.: família do ativo) |
 | Liga e desliga | Chave; ligada na cor da gestora |
 | Número grande | `.stats`: cartões lado a lado (empilham no celular), rótulo em frase, número em Jost 26px peso 500, explicação embaixo |
+| Painel | Pouco texto: o número e o gráfico falam. Cartões de número com as mesmas quatro áreas (`.pc-head`, `.pc-value`, `.pc-bar`, `.pc-legend`), alinhadas entre os cartões por `subgrid`: título, número, barra e legenda na mesma altura. Barra = o todo dividido nas partes; legenda sempre "● nome número", no máximo 3 nomes (os 2 maiores e "outros"), quebra linha em vez de cortar. Todo gráfico tem título curto dizendo o que é (`.panel-chart-title`). Rentabilidade: uma barra por mês (vermelha se negativa) contra a meta do mês tracejada, dica por mês. Lista grande → 5 linhas e a lista do que pede ação (apólices com pendência) numa janela (`dialog.panel-dialog`) com busca, páginas e atalho para a tela completa. Dado inventado só com etiqueta "dados de exemplo". |
 | Lista numerada | Itens com número pequeno (01, 02), nome, explicação e o valor à direita, separados por filete |
 | Tabela | `.registration-table`: cabeçalho 13px semibold; palavra não quebra no meio; no celular cada linha vira um bloco |
 | Pendência | Filete vertical na cor do tipo, rótulo em caixa alta, o que falta e o que segura |
