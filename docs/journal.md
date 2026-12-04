@@ -15,6 +15,12 @@ Modelo:
 
 ---
 
+## 2026-12-04 · products · preço versionado da apólice
+- **O que mudou:** `PolicyPrice` guarda versões provisórias ou definitivas e a API interna consulta a última versão até uma data. Sem preço, responde `10` provisório e explicitamente padrão.
+- **Por quê:** substituir o mock do Shareholder por um contrato real antes de implementar o cálculo complexo do preço.
+- **Pendente / atenção:** o fallback `10` é temporário; desligar `ENABLE_DEFAULT_POLICY_PRICE` quando o cálculo entrar. O humano deve gerar/aplicar a migration de `products`. Model, API, acceptance, contrato e instruções mudaram: avisar o time.
+- **Autor:** Felipe (+ IA)
+
 ## 2026-12-01 · products, accounts, web · regras confirmadas pelo responsável do negócio
 - **O que mudou:** a apólice só aceita operações com pelo menos uma conta ativa e com custo da seguradora cadastrado (zero vale); os dois viraram bloqueios (`active_account_missing`, `insurer_fee_missing`). Vigência vencida continua bloqueando e o motivo pede para estender a vigência (expirar segue manual). Desvincular prestador pede a data de saída, que fica no histórico. O painel abre para todo usuário logado. [ADR 0012](adr/0012-products-reads-account-readiness.md): o `products` pergunta ao `accounts` (leitor registrado) se a apólice tem conta ativa e custo da seguradora.
 - **Por quê:** respostas do responsável pela regra de negócio em 01/12 ao `duvidas-regra-de-negocio.md`. Mantidos como estavam: provisão no último dia do mês curto, ativar conta só com custo do custodiante, lista de pendências, campos que vão para fora, financeiro. Rentabilidade fica para um módulo futuro.

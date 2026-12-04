@@ -57,6 +57,11 @@ PANEL_DEMO_RETURNS = DEBUG and _env_bool("PANEL_DEMO_RETURNS", default=True)
 if DEBUG and not MAUD_API_KEYS:
     MAUD_API_KEYS = ["dev-key"]
 
+# Fallback temporário até o cálculo de preço da apólice entrar em produção. A resposta da API
+# o marca como PRELIMINARY e is_default=true; desligar remove o fallback sem apagar histórico.
+ENABLE_DEFAULT_POLICY_PRICE = _env_bool("ENABLE_DEFAULT_POLICY_PRICE", default=True)
+DEFAULT_POLICY_PRICE = _env("DEFAULT_POLICY_PRICE", "10")
+
 # Webhook de saída (avisos do outbox). Sem URL, os avisos ficam na fila até configurar.
 WEBHOOK_URL = _env("WEBHOOK_URL")
 WEBHOOK_SECRET = _env("WEBHOOK_SECRET")

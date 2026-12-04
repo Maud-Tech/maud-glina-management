@@ -6,6 +6,7 @@ from maud.modules.products.models import (
     Mandate,
     MandateChange,
     Policy,
+    PolicyPrice,
     Product,
     ProductChange,
     ProductDocument,
@@ -47,6 +48,12 @@ class ExposureLimitAdmin(ReadOnlyAdmin):
 class PolicyAdmin(ReadOnlyAdmin):
     list_display = ("policy_number", "product", "insurer_entity", "status", "effective_from")
     list_filter = ("status",)
+
+
+@admin.register(PolicyPrice)
+class PolicyPriceAdmin(ReadOnlyAdmin):
+    list_display = ("policy", "reference_date", "version", "unit_price", "status")
+    list_filter = ("status", "reference_date")
 
 
 @admin.register(ProductDocument)

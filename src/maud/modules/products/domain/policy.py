@@ -14,6 +14,11 @@ class PolicyStatus(StrEnum):
     EXPIRED = "EXPIRED"
 
 
+class PolicyPriceStatus(StrEnum):
+    PRELIMINARY = "PRELIMINARY"
+    FINAL = "FINAL"
+
+
 @dataclass(frozen=True)
 class PolicyData:
     """Dados da apólice já validados e normalizados, prontos para gravar."""

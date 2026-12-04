@@ -49,6 +49,8 @@ Depende de: `entities` (moeda, país, seguradora e emissor, pela fachada `refere
 ## API de leitura (só leitura, com `X-Api-Key`)
 - `GET /api/v1/products` e `GET /api/v1/products/{id}` (`list_products/endpoint.py`): produto,
   apólice, regulamento vigente, `accepts_operations` com os bloqueios, `as_of` e `updated_at`.
+- `GET /api/v1/policies/{product_code}/price` (`get_policy_price/endpoint.py`): última versão
+  de preço até a data pedida; fallback `10` é temporário, provisório e explicitamente marcado.
   Contrato: `docs/contracts/read-api.md`.
 
 ## Prestadores
@@ -73,6 +75,7 @@ com o papel de seguradora (`providers.api.ensure_insurer_role`).
 - `get_product`: produto com apólice, regulamento vigente, próximo, rascunho, versões e documentos.
 - `list_product_history`: linha do tempo dos dois históricos, do mais novo ao mais antigo.
 - `open_product_document`: entrega o PDF de um documento do produto (só com login).
+- `get_policy_price`: consulta o preço versionado da apólice ou o fallback temporário explícito.
 
 ## Telas
 Protótipo aprovado: `docs/ui/products-preview.html` (cenários em `docs/ui/products-scenarios.md`).

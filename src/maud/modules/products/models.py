@@ -14,7 +14,7 @@ from django.db import models
 from django.db.models import F, Q
 
 from maud.modules.products.domain.mandate import LimitDimension, MandateState, ReturnBenchmark
-from maud.modules.products.domain.policy import PolicyStatus
+from maud.modules.products.domain.policy import PolicyPriceStatus, PolicyStatus
 from maud.modules.products.domain.product import ProductStatus
 from maud.shared.db import append_only
 
@@ -209,6 +209,45 @@ class Policy(models.Model):
 
     def __str__(self) -> str:
         return self.policy_number
+
+
+@append_only
+class PolicyPrice(models.Model):
+    """Versão imutável do preço de uma apólice em uma data-base."""
+
+    class Status(models.TextChoices):
+        PRELIMINARY = PolicyPriceStatus.PRELIMINARY.value, "Provisório"
+        FINAL = PolicyPriceStatus.FINAL.value, "Definitivo"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    policy = models.ForeignKey(Policy, on_delete=models.PROTECT, related_name="prices")
+    reference_date = models.DateField()
+    version = models.PositiveIntegerField()
+    unit_price = models.DecimalField(max_digits=30, decimal_places=12)
+    status = models.CharField(max_length=20, choices=Status.choices)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["policy", "reference_date", "version"],
+                name="uq_policy_price_date_version",
+            ),
+            models.CheckConstraint(
+                condition=Q(version__gt=0), name="ck_policy_price_version_positive"
+            ),
+            models.CheckConstraint(
+                condition=Q(unit_price__gt=0), name="ck_policy_price_value_positive"
+            ),
+            models.CheckConstraint(
+                condition=Q(status__in=[item.value for item in PolicyPriceStatus]),
+                name="ck_policy_price_status_valid",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.policy} · {self.reference_date} · v{self.version}"
 
 
 class ProductDocument(models.Model):

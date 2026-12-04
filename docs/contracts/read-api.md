@@ -85,3 +85,25 @@ códigos estáveis e nenhum valor de custo (mínimo, taxa, fixo). Quem repassa e
 
 - ⚠️ Chave de acesso: definir a chave de quem lê em `MAUD_API_KEYS` em cada ambiente.
 - ⚠️ Quais campos de apólice podem sair pela API externa.
+## Preço da apólice
+
+`GET /api/v1/policies/{product_code}/price?on=2026-12-04&currency=USD`
+
+Devolve a maior versão do dia mais recente que não ultrapassa `on`:
+
+```json
+{
+  "product_code": "202612000001",
+  "unit_price": "10.483920000000",
+  "currency": "USD",
+  "reference_date": "2026-12-04",
+  "version": 2,
+  "status": "FINAL",
+  "is_default": false
+}
+```
+
+`status` é `PRELIMINARY` ou `FINAL`. Enquanto o cálculo real não estiver disponível, uma apólice
+sem preço devolve `DEFAULT_POLICY_PRICE` (hoje `10`) com `version: null`, `PRELIMINARY` e
+`is_default: true`. Esse fallback é temporário e deve ser removido desligando
+`ENABLE_DEFAULT_POLICY_PRICE`; depois disso, ausência de preço responde `404 price_not_available`.

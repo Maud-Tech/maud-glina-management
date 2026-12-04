@@ -263,6 +263,62 @@
         ]
       }
     },
+    "/api/v1/policies/{product_code}/price": {
+      "get": {
+        "operationId": "products_get_policy_price",
+        "summary": "Ver preço",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_code",
+            "schema": {
+              "title": "Product Code",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "on",
+            "schema": {
+              "format": "date",
+              "title": "On",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "currency",
+            "schema": {
+              "title": "Currency",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyPriceResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "policies"
+        ],
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
     "/api/v1/policies": {
       "get": {
         "operationId": "accounts_get_policies",
@@ -675,6 +731,64 @@
         ],
         "title": "ProductListItem",
         "type": "object"
+      },
+      "PolicyPriceResponse": {
+        "properties": {
+          "product_code": {
+            "title": "Product Code",
+            "type": "string"
+          },
+          "unit_price": {
+            "title": "Unit Price",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "reference_date": {
+            "format": "date",
+            "title": "Reference Date",
+            "type": "string"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PolicyPriceStatus"
+          },
+          "is_default": {
+            "title": "Is Default",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "product_code",
+          "unit_price",
+          "currency",
+          "reference_date",
+          "version",
+          "status",
+          "is_default"
+        ],
+        "title": "PolicyPriceResponse",
+        "type": "object"
+      },
+      "PolicyPriceStatus": {
+        "enum": [
+          "PRELIMINARY",
+          "FINAL"
+        ],
+        "title": "PolicyPriceStatus",
+        "type": "string"
       },
       "InsurerItem": {
         "properties": {
