@@ -82,6 +82,7 @@ INSTALLED_APPS = [
     "maud.modules.providers",
     "maud.modules.products",
     "maud.modules.accounts",
+    "maud.modules.positions",
     "maud.modules.example",
     "maud.web",  # telas (ADR 0010): casca, login, painel
     "maud.jobs",

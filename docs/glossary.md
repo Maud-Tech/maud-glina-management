@@ -48,7 +48,7 @@ Os termos já implementados têm nome em inglês definido. Os demais permanecem 
 | Conta corrente | _a definir_ | _a definir com o time_ |
 | Ativo | `Asset` | Identidade central de qualquer ativo offshore. |
 | Movimento | _a definir_ | _a definir com o time_ |
-| Posição | _a definir_ | Conferida com a custódia. |
+| Posição fechada | `ClosedPosition` | Estoque diário de um lote de ativo ou caixa numa `PolicyAccount`; a apólice e o custodiante são obtidos pela conta. |
 | Preço | _a definir_ | Ingerido pelo Worker. |
 | PL | _a definir_ | Calculado por data. |
 | Custódia | _a definir_ | De onde vêm extratos, posições e preços, e contra quem a posição é conferida. |

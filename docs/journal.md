@@ -15,6 +15,12 @@ Modelo:
 
 ---
 
+## 2026-12-07 · positions · posição diária individualizada por conta
+- **O que mudou:** o novo módulo `positions` introduziu `ClosedPosition`, com ativo, quantidade, preços, imposto e fator por data e conta da apólice.
+- **Por quê:** reproduzir o perímetro patrimonial do MCore, preservando estoques separados entre contas e custodiantes antes da consolidação da apólice.
+- **Pendente / atenção:** ainda não há processamento, rota nem versionamento. O responsável pelo ambiente precisa gerar e aplicar a migration; nenhum arquivo de migration será versionado. Models, settings, arquitetura e instruções mudaram: avisar o time.
+- **Autor:** Felipe (+ IA)
+
 ## 2026-12-07 · assets · hierarquia de preços por ativo
 - **O que mudou:** sem tipo explícito, a consulta escolhe um único preço por ativo na ordem MKT, MD e CURVE; com tipo, a busca é estrita. Ativo sem preço na data exata é omitido.
 - **Por quê:** entregar ao processamento um preço efetivo por ativo sem exigir que o consumidor reproduza a hierarquia.
