@@ -97,6 +97,7 @@ class PolicyOverview:
     id: UUID
     policy_number: str
     status: str
+    issue_date: date | None
     effective_from: date
     effective_until: date | None
     currency: str
@@ -126,6 +127,7 @@ def policy_overviews(
     if status is not None:
         policies = policies.filter(status=status)
     currencies = dict(policies.values_list("id", "currency_id"))
+    issue_dates = dict(policies.values_list("id", "issue_date"))
     product_ids = tuple(policies.values_list("product_id", flat=True))
     if not product_ids:
         return []
@@ -142,6 +144,7 @@ def policy_overviews(
             id=item.policy_id,
             policy_number=item.policy_number or "",
             status=item.policy_status or "",
+            issue_date=issue_dates.get(item.policy_id),
             effective_from=item.policy_effective_from,
             effective_until=item.policy_effective_until,
             currency=currencies.get(item.policy_id, item.base_currency),

@@ -15,6 +15,12 @@ Modelo:
 
 ---
 
+## 2026-12-07 · products · histórico efetivo de preços da apólice
+- **O que mudou:** a API interna passou a listar, por período, a maior versão persistida do preço de cada data, omitindo dias sem preço.
+- **Por quê:** permitir que o Gateway entregue à Glina a série histórica madura sem fabricar lacunas com o fallback temporário.
+- **Pendente / atenção:** contratos, OpenAPI, acceptance, `config/` e instruções mudaram; avisar o time. A carteira com ativos continua fora desta entrega.
+- **Autor:** Felipe (+ IA)
+
 ## 2026-12-07 · positions · posição diária individualizada por conta
 - **O que mudou:** o novo módulo `positions` introduziu `ClosedPosition`, com ativo, quantidade, preços, imposto e fator por data e conta da apólice.
 - **Por quê:** reproduzir o perímetro patrimonial do MCore, preservando estoques separados entre contas e custodiantes antes da consolidação da apólice.

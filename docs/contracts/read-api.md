@@ -103,10 +103,36 @@ Devolve a maior versão do dia mais recente que não ultrapassa `on`:
 }
 ```
 
-`status` é `PRELIMINARY` ou `FINAL`. Enquanto o cálculo real não estiver disponível, uma apólice
-sem preço devolve `DEFAULT_POLICY_PRICE` (hoje `10`) com `version: null`, `PRELIMINARY` e
+`unit_price` é sempre texto JSON com exatamente 12 casas decimais. `status` é `PRELIMINARY` ou
+`FINAL`. Enquanto o cálculo real não estiver disponível, uma apólice sem preço devolve
+`DEFAULT_POLICY_PRICE` (hoje `10.000000000000`) com `version: null`, `PRELIMINARY` e
 `is_default: true`. Esse fallback é temporário e deve ser removido desligando
 `ENABLE_DEFAULT_POLICY_PRICE`; depois disso, ausência de preço responde `404 price_not_available`.
+
+## Histórico de preços da apólice
+
+`GET /api/v1/policies/{product_code}/prices?start_date=2026-12-01&end_date=2026-12-31`
+
+O período é obrigatório, inclusivo e limitado a 366 dias. A resposta traz, em ordem cronológica,
+somente a maior versão persistida de cada data. Dias sem preço são omitidos; o fallback temporário
+`10` da consulta pontual não é usado para criar uma série histórica artificial.
+
+```json
+{
+  "product_code": "202612000001",
+  "currency": "USD",
+  "start_date": "2026-12-01",
+  "end_date": "2026-12-31",
+  "prices": [
+    {
+      "reference_date": "2026-12-04",
+      "unit_price": "10.483920000000",
+      "version": 2,
+      "status": "FINAL"
+    }
+  ]
+}
+```
 
 ## Preços de ativos
 

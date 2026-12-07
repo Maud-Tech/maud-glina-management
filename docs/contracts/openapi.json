@@ -109,6 +109,100 @@
         ]
       }
     },
+    "/api/v1/assets/prices": {
+      "get": {
+        "operationId": "assets_get_asset_prices",
+        "summary": "Listar preços de ativos",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "at_date",
+            "schema": {
+              "format": "date",
+              "title": "At Date",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "asset_ids[]",
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Asset Ids[]"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "isins[]",
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Isins[]"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "price_type",
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^(MKT|MD|CURVE)$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Price Type"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetPricesResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "assets"
+        ],
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
     "/api/v1/products": {
       "get": {
         "operationId": "products_get_products",
@@ -319,6 +413,83 @@
         ]
       }
     },
+    "/api/v1/policies/{product_code}/prices": {
+      "get": {
+        "operationId": "products_get_policy_prices",
+        "summary": "Listar preços da apólice por período",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_code",
+            "schema": {
+              "title": "Product Code",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "start_date",
+            "schema": {
+              "format": "date",
+              "title": "Start Date",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "end_date",
+            "schema": {
+              "format": "date",
+              "title": "End Date",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyPricesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyPriceRangeErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyPriceRangeErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "policies"
+        ],
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
     "/api/v1/policies": {
       "get": {
         "operationId": "accounts_get_policies",
@@ -481,6 +652,80 @@
           "is_active"
         ],
         "title": "ItemListItem",
+        "type": "object"
+      },
+      "AssetPriceItem": {
+        "properties": {
+          "asset_id": {
+            "format": "uuid",
+            "title": "Asset Id",
+            "type": "string"
+          },
+          "isin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Isin"
+          },
+          "asset_name": {
+            "title": "Asset Name",
+            "type": "string"
+          },
+          "unit_price": {
+            "title": "Unit Price",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "price_date": {
+            "format": "date",
+            "title": "Price Date",
+            "type": "string"
+          },
+          "price_type": {
+            "title": "Price Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "asset_id",
+          "isin",
+          "asset_name",
+          "unit_price",
+          "currency",
+          "price_date",
+          "price_type"
+        ],
+        "title": "AssetPriceItem",
+        "type": "object"
+      },
+      "AssetPricesResponse": {
+        "properties": {
+          "at_date": {
+            "format": "date",
+            "title": "At Date",
+            "type": "string"
+          },
+          "prices": {
+            "items": {
+              "$ref": "#/components/schemas/AssetPriceItem"
+            },
+            "title": "Prices",
+            "type": "array"
+          }
+        },
+        "required": [
+          "at_date",
+          "prices"
+        ],
+        "title": "AssetPricesResponse",
         "type": "object"
       },
       "Input": {
@@ -790,6 +1035,90 @@
         "title": "PolicyPriceStatus",
         "type": "string"
       },
+      "PolicyPriceItem": {
+        "properties": {
+          "reference_date": {
+            "format": "date",
+            "title": "Reference Date",
+            "type": "string"
+          },
+          "unit_price": {
+            "title": "Unit Price",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PolicyPriceStatus"
+          }
+        },
+        "required": [
+          "reference_date",
+          "unit_price",
+          "version",
+          "status"
+        ],
+        "title": "PolicyPriceItem",
+        "type": "object"
+      },
+      "PolicyPricesResponse": {
+        "properties": {
+          "product_code": {
+            "title": "Product Code",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "start_date": {
+            "format": "date",
+            "title": "Start Date",
+            "type": "string"
+          },
+          "end_date": {
+            "format": "date",
+            "title": "End Date",
+            "type": "string"
+          },
+          "prices": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyPriceItem"
+            },
+            "title": "Prices",
+            "type": "array"
+          }
+        },
+        "required": [
+          "product_code",
+          "currency",
+          "start_date",
+          "end_date",
+          "prices"
+        ],
+        "title": "PolicyPricesResponse",
+        "type": "object"
+      },
+      "PolicyPriceRangeErrorResponse": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "PolicyPriceRangeErrorResponse",
+        "type": "object"
+      },
       "InsurerItem": {
         "properties": {
           "entity_id": {
@@ -862,6 +1191,18 @@
           "status": {
             "title": "Status",
             "type": "string"
+          },
+          "issue_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issue Date"
           },
           "effective_from": {
             "format": "date",
@@ -938,6 +1279,7 @@
           "id",
           "policy_number",
           "status",
+          "issue_date",
           "effective_from",
           "effective_until",
           "currency",

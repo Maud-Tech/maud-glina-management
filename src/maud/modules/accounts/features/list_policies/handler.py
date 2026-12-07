@@ -45,6 +45,7 @@ class PolicyItem(Schema):
     id: UUID
     policy_number: str
     status: str
+    issue_date: date | None
     effective_from: date
     effective_until: date | None
     currency: str
@@ -130,6 +131,7 @@ def item(
         id=overview.id,
         policy_number=overview.policy_number,
         status=overview.status,
+        issue_date=overview.issue_date,
         effective_from=overview.effective_from,
         effective_until=overview.effective_until,
         currency=overview.currency,
