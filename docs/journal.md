@@ -15,6 +15,18 @@ Modelo:
 
 ---
 
+## 2026-12-07 · assets · hierarquia de preços por ativo
+- **O que mudou:** sem tipo explícito, a consulta escolhe um único preço por ativo na ordem MKT, MD e CURVE; com tipo, a busca é estrita. Ativo sem preço na data exata é omitido.
+- **Por quê:** entregar ao processamento um preço efetivo por ativo sem exigir que o consumidor reproduza a hierarquia.
+- **Pendente / atenção:** a regra vale somente para esta rota; o cálculo da apólice ainda será implementado. O contrato da API mudou: avisar o time.
+- **Autor:** Felipe (+ IA)
+
+## 2026-12-07 · assets · consulta de preços para a Glina
+- **O que mudou:** o management passou a listar preços de ativos por data, com filtros opcionais por UUID, ISIN e tipo, preservando 12 casas decimais. O Gateway repassa esse contrato sem cálculo.
+- **Por quê:** iniciar a integração diária de preços pedida pela Glina sem antecipar composição de apólices ou versionamento de preços.
+- **Pendente / atenção:** retificações ainda dependem de apagar e recadastrar o preço; a Glina deverá reconsultar a data corrigida. A configuração e o contrato da API mudaram: avisar o time.
+- **Autor:** Felipe (+ IA)
+
 ## 2026-12-04 · products · preço versionado da apólice
 - **O que mudou:** `PolicyPrice` guarda versões provisórias ou definitivas e a API interna consulta a última versão até uma data. Sem preço, responde `10` provisório e explicitamente padrão.
 - **Por quê:** substituir o mock do Shareholder por um contrato real antes de implementar o cálculo complexo do preço.

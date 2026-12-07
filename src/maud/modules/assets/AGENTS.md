@@ -24,6 +24,8 @@ Depende de: `entities` para moedas, países e entidades que exercem papéis no c
 _(vazia até outro módulo precisar consultar ativos)_
 
 ## Slices
+- `list_asset_prices`: consulta autenticada por data exata, UUID e ISIN; com tipo explícito é
+  estrita e, sem tipo, devolve um preço por ativo na prioridade MKT, MD e CURVE.
 - `list_registrations`: consulta autenticada, busca, filtros e paginação por cadastro.
 - `save_registration`: criação/edição transacional e idempotente; formulário separado
   retorna à lista do próprio cadastro. Natureza/família fixa após a criação.

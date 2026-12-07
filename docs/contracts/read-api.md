@@ -107,3 +107,36 @@ Devolve a maior versão do dia mais recente que não ultrapassa `on`:
 sem preço devolve `DEFAULT_POLICY_PRICE` (hoje `10`) com `version: null`, `PRELIMINARY` e
 `is_default: true`. Esse fallback é temporário e deve ser removido desligando
 `ENABLE_DEFAULT_POLICY_PRICE`; depois disso, ausência de preço responde `404 price_not_available`.
+
+## Preços de ativos
+
+`GET /api/v1/assets/prices?at_date=2026-12-06`
+
+`at_date` é obrigatório e seleciona exatamente a data econômica do preço. Filtros opcionais:
+`asset_ids[]`, `isins[]` e `price_type` (`MKT`, `MD` ou `CURVE`).
+
+Com `price_type`, a consulta é estrita e não procura outro tipo quando o solicitado não existe.
+Sem `price_type`, retorna no máximo um preço por ativo, escolhendo nesta ordem: `MKT`, `MD` e
+`CURVE`. Ativo sem nenhum preço na data exata não aparece; preço de dia anterior não é usado.
+UUID e ISIN continuam sendo query parameters e podem ser repetidos para consultar um ou vários
+ativos. Esta rota `GET` não recebe body.
+
+```json
+{
+  "at_date": "2026-12-06",
+  "prices": [
+    {
+      "asset_id": "4b332012-bd2c-40cd-a45b-1b94eb28630f",
+      "isin": "US91282CGM32",
+      "asset_name": "US Treasury 10Y",
+      "unit_price": "100.520000000000",
+      "currency": "USD",
+      "price_date": "2026-12-06",
+      "price_type": "MKT"
+    }
+  ]
+}
+```
+
+`isin` é `null` quando o ativo não possui esse identificador. `unit_price` é texto JSON com 12
+casas. Não são expostos versão, fonte, status ou instante de publicação.
