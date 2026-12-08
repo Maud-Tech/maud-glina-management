@@ -1,8 +1,7 @@
-"""Aba Contas do produto: as contas da apólice e os prestadores dela, cada um com o seu custo.
+"""Aba Contas do produto: as contas da apólice, o custodiante e o custo dele.
 
-Exige `accounts.view_policyaccount`. Abrir conta exige `add_policyaccount` e apólice ativa;
-versão nova do custo, `add_feeschedule`; vincular prestador, `add_servicelink`; desvincular,
-`change_servicelink`.
+Os prestadores e custos ficam na aba Prestadores e custos (ADR 0014).
+Exige `accounts.view_policyaccount`. Abrir conta exige `add_policyaccount` e apólice ativa.
 """
 
 from typing import Any

@@ -11,17 +11,21 @@ BIC_PATTERN = re.compile(r"^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$")
 
 class ProviderRole(StrEnum):
     INSURER = "INSURER"
+    SECURITIZER = "SECURITIZER"
+    ASSET_MANAGER = "ASSET_MANAGER"
+    STRUCTURER = "STRUCTURER"
     CUSTODIAN = "CUSTODIAN"
     BROKER = "BROKER"
-    MANAGER = "MANAGER"
     ADMINISTRATOR = "ADMINISTRATOR"
 
 
 ROLE_LABELS = {
     ProviderRole.INSURER: "seguradora",
+    ProviderRole.SECURITIZER: "securitizadora",
+    ProviderRole.STRUCTURER: "estruturadora",
     ProviderRole.CUSTODIAN: "custodiante",
     ProviderRole.BROKER: "corretora",
-    ProviderRole.MANAGER: "gestora",
+    ProviderRole.ASSET_MANAGER: "gestora de recursos",
     ProviderRole.ADMINISTRATOR: "administradora",
 }
 

@@ -1,7 +1,11 @@
-"""Tabelas de infraestrutura compartilhada. A lógica fica em idempotency.py e outbox.py."""
+"""Tabelas de infraestrutura compartilhada.
+
+A lógica fica em idempotency.py, outbox.py e api_clients.py.
+"""
 
 import uuid
 
+from django.conf import settings
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db import models
 
@@ -50,3 +54,30 @@ class OutboxEvent(models.Model):
 
     def __str__(self) -> str:
         return f"{self.event_type} {self.aggregate_type}:{self.aggregate_id}"
+
+
+class ApiClient(models.Model):
+    """Quem chama a API com chave própria (ADR 0013). Só o hash da chave é guardado.
+
+    A chave tem a forma `mgk_<key_prefix>_<segredo>`: o prefixo acha a linha, o hash confere.
+    O usuário de serviço é o autor das escritas no histórico ("API · <nome>"); não entra nas telas.
+    """
+
+    class Scope(models.TextChoices):
+        READ = "read", "Leitura"
+        WRITE = "write", "Escrita"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    name = models.CharField(max_length=40, unique=True)
+    key_prefix = models.CharField(max_length=16, unique=True)
+    key_hash = models.CharField(max_length=64)
+    scopes = models.JSONField(default=list)
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="api_client"
+    )
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    revoked_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self) -> str:
+        return self.name

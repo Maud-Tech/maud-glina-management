@@ -158,9 +158,8 @@ def _costs(today: date, policies: list[PolicyOverview], accounts: list[_Account]
         payer_role[(None, account.id, account.custodian_id)] = CUSTODIAN
         if account.broker_id:
             payer_role[(None, account.id, account.broker_id)] = BROKER
-    for link in open_links_bulk(policy_ids=policy_ids, account_ids=list(active_accounts)):
-        owner = (None, link.account_id) if link.account_id else (link.policy_id, None)
-        payer_role.setdefault((*owner, link.provider_id), link.role)
+    for link in open_links_bulk(policy_ids):
+        payer_role.setdefault((link.policy_id, None, link.provider_id), link.role)
 
     rates: dict[UUID, dict[str, Decimal]] = {}
     minimums: dict[str, Decimal] = {}

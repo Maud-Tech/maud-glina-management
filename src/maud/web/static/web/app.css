@@ -81,6 +81,7 @@ h1 mark { display: inline-block; line-height: .84; padding: .1em .14em .12em; ba
 .btn:hover { border-color: var(--muted); }
 .btn.primary { background: var(--brand); border-color: var(--brand); color: var(--on-brand); font-weight: 500; }
 .link { color: var(--brand); text-decoration: none; }
+button.link { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
 
 /* ---------- formulário ---------- */
 .body { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 64px; margin-top: 26px; }
@@ -394,6 +395,15 @@ h1 { font-size: 40px; margin: 28px 0 8px; }
 .providers details { grid-column: 1 / -1; }
 .providers summary { cursor: pointer; color: var(--muted); font-size: 14px; }
 .providers details .versions { margin-top: 10px; }
+/* Aba Prestadores e custos (docs/ui/providers-by-place-preview.html): papel em cima do nome,
+   colunas fixas para alinhar custo e ações; papel sem prestador em tom de apoio. */
+.role-rows > li { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 340px); }
+.role-rows .who { flex-direction: column; align-items: flex-start; gap: 2px; }
+.role-rows .role { font: 600 12.5px Inter, sans-serif; color: var(--muted); }
+.role-rows > li.unset .who b { color: var(--muted); font-weight: 400; }
+.sec-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.sec-head > span:not(.tag) { color: var(--muted); font-size: 14px; } .sec-head .grow { flex: 1; }
+.provider-missing { padding-bottom: 18px; }
 @media (max-width: 760px) {
   .providers > li { grid-template-columns: minmax(0, 1fr); }
   .providers .do { justify-content: flex-start; }

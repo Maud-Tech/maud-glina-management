@@ -28,7 +28,7 @@
 <aside class="aside"><div class="quote"><b>{% if editing %}{{ provider.name }}{% else %}Prestador novo{% endif %}</b><span>{% if editing %}{{ role_labels|join:" · " }}{% else %}Escolha a empresa e os papéis{% endif %}</span></div></aside>
 </div>
 <div class="bar"><span class="note">{% if editing %}Alteração de prestador{% else %}Prestador novo{% endif %}</span><div class="grow"></div>
-  <a class="btn" href="{% url 'providers_list' %}">{% if archived %}Voltar{% else %}Cancelar{% endif %}</a>
+  <a class="btn" href="{% if back_url %}{{ back_url }}{% else %}{% url 'providers_list' %}{% endif %}">{% if archived %}Voltar{% else %}Cancelar{% endif %}</a>
   {% if not archived and can_save %}<button class="btn primary" type="submit">Salvar prestador <i class="ti ti-check" aria-hidden="true"></i></button>{% endif %}</div>
 </form>
 {% if editing and can_archive %}

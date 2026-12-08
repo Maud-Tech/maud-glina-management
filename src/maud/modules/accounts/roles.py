@@ -34,11 +34,10 @@ def check_broker_provider(provider_id: UUID) -> ProviderView:
 
 
 def account_payers(account: PolicyAccount) -> set[UUID]:
-    """Quem pode ter tabela de custo na conta."""
-    linked = set(open_links(account_id=account.id).values_list("provider_id", flat=True))
-    return {account.custodian_id, *([account.broker_id] if account.broker_id else []), *linked}
+    """Quem pode ter tabela de custo na conta: o custodiante e a corretora."""
+    return {account.custodian_id, *([account.broker_id] if account.broker_id else [])}
 
 
 def policy_linked_payers(policy_id: UUID) -> set[UUID]:
     """Prestadores vinculados à apólice (a seguradora entra à parte, pela empresa dela)."""
-    return set(open_links(policy_id=policy_id).values_list("provider_id", flat=True))
+    return set(open_links(policy_id).values_list("provider_id", flat=True))

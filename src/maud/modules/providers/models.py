@@ -1,8 +1,8 @@
 """Só este módulo escreve nas tabelas de prestadores e do histórico deles.
 
-O prestador é o papel de uma Entity jurídica (seguradora, custodiante, corretora, gestora,
-administradora). A empresa continua no módulo entities; aqui ficam só os papéis e o que a gestora
-precisa para operar.
+O prestador é o papel de uma Entity jurídica (seguradora, securitizadora, gestora de recursos,
+estruturadora, custodiante, corretora, administradora). A empresa continua no módulo entities;
+aqui ficam só os papéis e o que a gestora precisa para operar.
 """
 
 import uuid
@@ -20,9 +20,11 @@ from maud.shared.db import append_only
 class ServiceProvider(models.Model):
     class Role(models.TextChoices):
         INSURER = ProviderRole.INSURER.value, "Seguradora"
+        SECURITIZER = ProviderRole.SECURITIZER.value, "Securitizadora"
+        ASSET_MANAGER = ProviderRole.ASSET_MANAGER.value, "Gestora de recursos"
+        STRUCTURER = ProviderRole.STRUCTURER.value, "Estruturadora"
         CUSTODIAN = ProviderRole.CUSTODIAN.value, "Custodiante"
         BROKER = ProviderRole.BROKER.value, "Corretora"
-        MANAGER = ProviderRole.MANAGER.value, "Gestora"
         ADMINISTRATOR = ProviderRole.ADMINISTRATOR.value, "Administradora"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)

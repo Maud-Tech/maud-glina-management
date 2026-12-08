@@ -18,7 +18,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 
 from maud.modules.accounts.history import link_snapshot, record_change
-from maud.modules.accounts.models import AccountChange, ServiceLink
+from maud.modules.accounts.models import AccountChange, PolicyProvider
 from maud.shared.clock import get_clock
 from maud.shared.errors import DomainError, NotFoundError
 
@@ -35,8 +35,8 @@ def execute(command: UnlinkServiceProviderCommand) -> UUID:
     with transaction.atomic():
         # 1. Trava
         try:
-            link = ServiceLink.objects.select_for_update().get(pk=command.link_id)
-        except (ServiceLink.DoesNotExist, ValidationError):
+            link = PolicyProvider.objects.select_for_update().get(pk=command.link_id)
+        except (PolicyProvider.DoesNotExist, ValidationError):
             raise NotFoundError("Vínculo não encontrado.", code="service_link_not_found") from None
         if link.ended_at is not None:
             raise DomainError("Esse vínculo já foi encerrado.", code="service_link_ended")
@@ -57,7 +57,7 @@ def execute(command: UnlinkServiceProviderCommand) -> UUID:
         changes["exit_date"] = [None, command.exit_date]
         record_change(
             policy_id=link.policy_id,
-            account_id=link.account_id,
+            account_id=None,
             object_type=AccountChange.ObjectType.SERVICE_LINK,
             object_id=link.id,
             action=AccountChange.Action.ENDED,

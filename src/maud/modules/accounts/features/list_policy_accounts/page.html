@@ -25,6 +25,6 @@
   </table></div>
   {% if can_open %}<a class="add" href="{% url 'accounts_new' product.id %}"><i class="ti ti-plus" aria-hidden="true"></i>Abrir conta</a>{% elif policy.status != "ACTIVE" %}<p class="msg">Apólice expirada: não abre conta nova.</p>{% endif %}
 </div></section>
-{% include "modules/accounts/_providers.html" with providers_title="Prestadores da apólice" %}
+<p class="msg">Prestadores e custos da apólice e das contas: aba <a class="link" href="{% url 'accounts_providers' product.id %}">Prestadores e custos</a>.</p>
 {% endif %}
 {% endblock %}

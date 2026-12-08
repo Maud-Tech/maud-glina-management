@@ -3,12 +3,13 @@
 Passo a passo:
     1. valida papéis e BIC/SWIFT (domain/provider.py)
     2. a empresa existe no entities e é pessoa jurídica
-    3. uma empresa, um prestador: papel novo entra pela update_service_provider
+    3. uma empresa, um prestador: papel novo entra pela update_service_provider; só uma
+       estruturadora na instalação
     4. grava o prestador e a linha de histórico na mesma transação
 
 Erros: 422 provider_roles_required, provider_role_unknown, provider_bic_invalid,
            provider_entity_not_found, provider_must_be_company
-       409 provider_already_registered
+       409 provider_already_registered, provider_structurer_taken
 """
 
 from dataclasses import dataclass, field
@@ -23,7 +24,7 @@ from maud.modules.providers.history import (
     record_provider_change,
 )
 from maud.modules.providers.models import ProviderChange, ServiceProvider
-from maud.modules.providers.queries import company_name
+from maud.modules.providers.queries import check_single_structurer, company_name
 from maud.modules.providers.responses import ProviderResponse, provider_response
 from maud.shared.errors import ConflictError
 
@@ -51,6 +52,7 @@ def execute(command: RegisterServiceProviderCommand) -> ProviderResponse:
             raise ConflictError(
                 f"{name} já está no cadastro de prestadores.", code="provider_already_registered"
             )
+        check_single_structurer(roles)
 
         # 4. Grava + histórico
         provider = ServiceProvider.objects.create(

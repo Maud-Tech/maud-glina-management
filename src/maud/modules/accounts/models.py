@@ -213,10 +213,12 @@ class FeeSchedule(models.Model):
         return f"v{self.version} {self.effective_from}"
 
 
-class ServiceLink(models.Model):
-    """Prestador vinculado à apólice ou a uma conta, num papel (gestora, administradora...).
+class PolicyProvider(models.Model):
+    """Prestador vinculado à apólice num papel (securitizadora, gestora de recursos,
+    estruturadora, administradora), ADR 0014. Na tela e na API: "vínculo" (`/service-links`).
 
     Seguradora, custodiante e corretora já vêm da apólice e da conta; o vínculo é para os demais.
+    A conta não recebe vínculo.
     Desvincular encerra o vínculo com a data de saída (`exit_date`, a partir dela o custo dele não
     vale mais) e o instante do registro (`ended_at`); o histórico fica em AccountChange.
     Seguradora e custodiante da apólice e da conta não são vínculos: não saem por aqui.
@@ -224,17 +226,10 @@ class ServiceLink(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     policy = models.ForeignKey(
-        "products.Policy", on_delete=models.PROTECT, related_name="service_links"
-    )
-    account = models.ForeignKey(
-        PolicyAccount,
-        on_delete=models.PROTECT,
-        related_name="service_links",
-        null=True,
-        blank=True,
+        "products.Policy", on_delete=models.PROTECT, related_name="policy_providers"
     )
     provider = models.ForeignKey(
-        "providers.ServiceProvider", on_delete=models.PROTECT, related_name="service_links"
+        "providers.ServiceProvider", on_delete=models.PROTECT, related_name="policy_providers"
     )
     role = models.CharField(max_length=20)
     created_by = models.ForeignKey(
@@ -248,13 +243,8 @@ class ServiceLink(models.Model):
         constraints = [
             models.UniqueConstraint(
                 fields=["policy", "provider", "role"],
-                condition=Q(account__isnull=True, ended_at__isnull=True),
-                name="uq_service_link_policy_open",
-            ),
-            models.UniqueConstraint(
-                fields=["account", "provider", "role"],
-                condition=Q(account__isnull=False, ended_at__isnull=True),
-                name="uq_service_link_account_open",
+                condition=Q(ended_at__isnull=True),
+                name="uq_policy_provider_open",
             ),
         ]
 

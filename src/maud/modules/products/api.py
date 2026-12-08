@@ -14,10 +14,41 @@ from django.core.exceptions import ValidationError
 from django.db.models import Count
 
 from maud.modules.products.domain.policy import PolicyStatus
+from maud.modules.products.domain.product import ProductStatus
+from maud.modules.products.features.change_product_status.handler import (
+    ChangeProductStatusCommand,
+)
+from maud.modules.products.features.change_product_status.handler import (
+    execute as _change_product_status,
+)
+from maud.modules.products.features.create_product.handler import CreateProductCommand
+from maud.modules.products.features.create_product.handler import execute as _create_product
+from maud.modules.products.features.create_product.schemas import CreateProductRequest
 from maud.modules.products.features.list_products.handler import ListProductsQuery
 from maud.modules.products.features.list_products.handler import execute as list_products
+from maud.modules.products.features.publish_mandate.handler import PublishMandateCommand
+from maud.modules.products.features.publish_mandate.handler import execute as _publish_mandate
+from maud.modules.products.features.register_policy.handler import RegisterPolicyCommand
+from maud.modules.products.features.register_policy.handler import execute as _register_policy
+from maud.modules.products.features.register_policy.schemas import RegisterPolicyRequest
+from maud.modules.products.features.start_mandate_draft.handler import StartMandateDraftCommand
+from maud.modules.products.features.start_mandate_draft.handler import (
+    execute as _start_mandate_draft,
+)
+from maud.modules.products.features.update_mandate_draft.handler import (
+    UpdateMandateDraftCommand,
+)
+from maud.modules.products.features.update_mandate_draft.handler import (
+    execute as _update_mandate_draft,
+)
+from maud.modules.products.features.update_mandate_draft.schemas import (
+    ExposureLimitRequest,
+    MandateTermsRequest,
+    UpdateMandateDraftRequest,
+)
 from maud.modules.products.models import Policy, Product, ProductDocument
 from maud.modules.products.readiness import PolicyReadiness, ReadinessReader, register
+from maud.modules.products.responses import MandateResponse, PolicyResponse, ProductResponse
 
 POLICY_ACTIVE = PolicyStatus.ACTIVE.value
 POLICY_EXPIRED = PolicyStatus.EXPIRED.value
@@ -201,13 +232,80 @@ def register_policy_readiness(reader: ReadinessReader) -> None:
     register(reader)
 
 
+# --- Escrita (ADR 0013): as mesmas slices da tela, para a criação completa (`onboarding`). ---
+PRODUCT_ACTIVE = ProductStatus.ACTIVE.value
+
+
+def create_product(actor_id: int, request: CreateProductRequest) -> ProductResponse:
+    """Produto em rascunho (slice `create_product`)."""
+    return _create_product(CreateProductCommand(actor_id=actor_id, **request.model_dump()))
+
+
+def register_policy(
+    actor_id: int, product_id: UUID, request: RegisterPolicyRequest
+) -> PolicyResponse:
+    """Apólice do produto (slice `register_policy`)."""
+    return _register_policy(
+        RegisterPolicyCommand(actor_id=actor_id, product_id=product_id, **request.model_dump())
+    )
+
+
+def set_up_mandate(
+    actor_id: int,
+    product_id: UUID,
+    draft: UpdateMandateDraftRequest,
+    *,
+    publish_from: date | None = None,
+) -> MandateResponse:
+    """Abre o rascunho, grava termos e limites e, se `publish_from`, publica (três slices)."""
+    mandate = _start_mandate_draft(
+        StartMandateDraftCommand(actor_id=actor_id, product_id=product_id)
+    )
+    mandate = _update_mandate_draft(
+        UpdateMandateDraftCommand(
+            actor_id=actor_id,
+            mandate_id=mandate.id,
+            terms=draft.terms.to_terms(),
+            limits=tuple(limit.to_terms() for limit in draft.limits),
+            reason=draft.reason,
+        )
+    )
+    if publish_from is None:
+        return mandate
+    return _publish_mandate(
+        PublishMandateCommand(actor_id=actor_id, mandate_id=mandate.id, effective_from=publish_from)
+    )
+
+
+def change_product_status(
+    actor_id: int, product_id: UUID, status: str, reason: str = ""
+) -> ProductResponse:
+    """Ativar, inativar ou encerrar o produto (slice `change_product_status`)."""
+    return _change_product_status(
+        ChangeProductStatusCommand(
+            actor_id=actor_id, product_id=product_id, status=status, reason=reason
+        )
+    )
+
+
 __all__ = [
     "POLICY_ACTIVE",
     "POLICY_EXPIRED",
+    "PRODUCT_ACTIVE",
+    "CreateProductRequest",
+    "ExposureLimitRequest",
+    "MandateResponse",
+    "MandateTermsRequest",
     "PolicyOverview",
     "PolicyReadiness",
+    "PolicyResponse",
     "PolicyView",
+    "ProductResponse",
     "ProductView",
+    "RegisterPolicyRequest",
+    "UpdateMandateDraftRequest",
+    "change_product_status",
+    "create_product",
     "expired_policy_ids",
     "policy_overviews",
     "policy_view",
@@ -215,5 +313,7 @@ __all__ = [
     "product_status_counts",
     "product_status_labels",
     "product_view",
+    "register_policy",
     "register_policy_readiness",
+    "set_up_mandate",
 ]

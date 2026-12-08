@@ -203,7 +203,139 @@
         ]
       }
     },
+    "/api/v1/products/{product_id}/status": {
+      "post": {
+        "operationId": "products_post_product_status",
+        "summary": "Mudar status do produto",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Product Id",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "title": "Idempotency-Key",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "dry_run",
+            "schema": {
+              "default": false,
+              "title": "Dry Run",
+              "type": "boolean"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "products"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeProductStatusRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
     "/api/v1/products": {
+      "post": {
+        "operationId": "products_post_product",
+        "summary": "Cadastrar produto",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "title": "Idempotency-Key",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "dry_run",
+            "schema": {
+              "default": false,
+              "title": "Dry Run",
+              "type": "boolean"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductResponse"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "products"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateProductRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      },
       "get": {
         "operationId": "products_get_products",
         "summary": "Listar produtos",
@@ -319,6 +451,73 @@
         ]
       }
     },
+    "/api/v1/products/{product_id}/policy/expire": {
+      "post": {
+        "operationId": "products_post_policy_expiration",
+        "summary": "Expirar apólice do produto",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Product Id",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "title": "Idempotency-Key",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "dry_run",
+            "schema": {
+              "default": false,
+              "title": "Dry Run",
+              "type": "boolean"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "products"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExpirePolicyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
     "/api/v1/products/{product_id}": {
       "get": {
         "operationId": "products_get_product",
@@ -342,6 +541,434 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProductListItem"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "products"
+        ],
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "products_patch_product",
+        "summary": "Alterar produto",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Product Id",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "title": "Idempotency-Key",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "dry_run",
+            "schema": {
+              "default": false,
+              "title": "Dry Run",
+              "type": "boolean"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "products"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProductRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
+    "/api/v1/products/{product_id}/mandates/{mandate_id}": {
+      "put": {
+        "operationId": "products_put_mandate_draft",
+        "summary": "Gravar termos e limites do rascunho do regulamento",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Product Id",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "mandate_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Mandate Id",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "title": "Idempotency-Key",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "dry_run",
+            "schema": {
+              "default": false,
+              "title": "Dry Run",
+              "type": "boolean"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MandateResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "products"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMandateDraftRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
+    "/api/v1/products/{product_id}/mandates/{mandate_id}/publish": {
+      "post": {
+        "operationId": "products_post_mandate_publication",
+        "summary": "Publicar regulamento",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Product Id",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "mandate_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Mandate Id",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "title": "Idempotency-Key",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "dry_run",
+            "schema": {
+              "default": false,
+              "title": "Dry Run",
+              "type": "boolean"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MandateResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "products"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishMandateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
+    "/api/v1/products/{product_id}/policy": {
+      "post": {
+        "operationId": "products_post_policy",
+        "summary": "Cadastrar apólice do produto",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Product Id",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "title": "Idempotency-Key",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "dry_run",
+            "schema": {
+              "default": false,
+              "title": "Dry Run",
+              "type": "boolean"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyResponse"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "products"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterPolicyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "products_patch_policy",
+        "summary": "Alterar apólice do produto",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Product Id",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "title": "Idempotency-Key",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "dry_run",
+            "schema": {
+              "default": false,
+              "title": "Dry Run",
+              "type": "boolean"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "products"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePolicyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
+    "/api/v1/products/{product_id}/mandates": {
+      "post": {
+        "operationId": "products_post_mandate_draft",
+        "summary": "Abrir rascunho do regulamento",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Product Id",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "title": "Idempotency-Key",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "dry_run",
+            "schema": {
+              "default": false,
+              "title": "Dry Run",
+              "type": "boolean"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MandateResponse"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MandateResponse"
                 }
               }
             }
@@ -490,6 +1117,265 @@
         ]
       }
     },
+    "/api/v1/policies/{product_code}/positions": {
+      "get": {
+        "operationId": "positions_get_policy_positions",
+        "summary": "Consultar posição da apólice em uma data",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_code",
+            "schema": {
+              "title": "Product Code",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "at_date",
+            "schema": {
+              "format": "date",
+              "title": "At Date",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyPositionsResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "description": "Retorna somente a posição da data informada, preservando uma linha por conta e lote. Não usa posição de data anterior, não consolida e não calcula valor de mercado.",
+        "tags": [
+          "positions"
+        ],
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
+    "/api/v1/accounts/{account_id}/status": {
+      "post": {
+        "operationId": "accounts_post_account_status",
+        "summary": "Mudar status da conta",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Account Id",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "title": "Idempotency-Key",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "dry_run",
+            "schema": {
+              "default": false,
+              "title": "Dry Run",
+              "type": "boolean"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "accounts"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeAccountStatusRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
+    "/api/v1/fee-schedules": {
+      "post": {
+        "operationId": "accounts_post_fee_schedule",
+        "summary": "Gravar tabela de custo",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "title": "Idempotency-Key",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "dry_run",
+            "schema": {
+              "default": false,
+              "title": "Dry Run",
+              "type": "boolean"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeeScheduleResponse"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeeScheduleResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "accounts"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFeeScheduleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
+    "/api/v1/service-links": {
+      "post": {
+        "operationId": "accounts_post_service_link",
+        "summary": "Vincular prestador",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "title": "Idempotency-Key",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "dry_run",
+            "schema": {
+              "default": false,
+              "title": "Dry Run",
+              "type": "boolean"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceLinkResponse"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceLinkResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "accounts"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkServiceProviderRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
     "/api/v1/policies": {
       "get": {
         "operationId": "accounts_get_policies",
@@ -583,6 +1469,361 @@
         "tags": [
           "accounts"
         ],
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
+    "/api/v1/policies/{policy_id}/accounts": {
+      "post": {
+        "operationId": "accounts_post_account",
+        "summary": "Abrir conta da apólice",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "policy_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Policy Id",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "title": "Idempotency-Key",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "dry_run",
+            "schema": {
+              "default": false,
+              "title": "Dry Run",
+              "type": "boolean"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountResponse"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "accounts"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenAccountRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
+    "/api/v1/service-links/{link_id}/replace": {
+      "post": {
+        "operationId": "accounts_post_service_link_replacement",
+        "summary": "Trocar o prestador do papel",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "link_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Link Id",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "title": "Idempotency-Key",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "dry_run",
+            "schema": {
+              "default": false,
+              "title": "Dry Run",
+              "type": "boolean"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceLinkResponse"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceLinkResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "accounts"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplaceServiceProviderRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
+    "/api/v1/service-links/{link_id}/unlink": {
+      "post": {
+        "operationId": "accounts_post_service_unlink",
+        "summary": "Desvincular prestador",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "link_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Link Id",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "title": "Idempotency-Key",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "dry_run",
+            "schema": {
+              "default": false,
+              "title": "Dry Run",
+              "type": "boolean"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceLinkEndedResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "accounts"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnlinkServiceProviderRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
+    "/api/v1/accounts/{account_id}": {
+      "patch": {
+        "operationId": "accounts_patch_account",
+        "summary": "Alterar conta",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Account Id",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "title": "Idempotency-Key",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "dry_run",
+            "schema": {
+              "default": false,
+              "title": "Dry Run",
+              "type": "boolean"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "accounts"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAccountRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
+    "/api/v1/product-setups": {
+      "post": {
+        "operationId": "onboarding_post_product_setup",
+        "summary": "Criar produto completo (produto, apólice, regulamento, contas e custos)",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "title": "Idempotency-Key",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "dry_run",
+            "schema": {
+              "default": false,
+              "title": "Dry Run",
+              "type": "boolean"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetUpProductResponse"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetUpProductResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "onboarding"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetUpProductRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "security": [
           {
             "ApiKey": []
@@ -726,6 +1967,145 @@
           "prices"
         ],
         "title": "AssetPricesResponse",
+        "type": "object"
+      },
+      "ProductResponse": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "base_currency": {
+            "title": "Base Currency",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "launch_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Launch Date"
+          },
+          "closing_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closing Date"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "description",
+          "base_currency",
+          "status",
+          "launch_date",
+          "closing_date"
+        ],
+        "title": "ProductResponse",
+        "type": "object"
+      },
+      "ChangeProductStatusRequest": {
+        "properties": {
+          "status": {
+            "description": "ACTIVE, INACTIVE ou CLOSED.",
+            "title": "Status",
+            "type": "string"
+          },
+          "reason": {
+            "default": "",
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "ChangeProductStatusRequest",
+        "type": "object"
+      },
+      "CreateProductRequest": {
+        "properties": {
+          "code": {
+            "description": "Código único do produto (maiúsculas, números, - e _).",
+            "title": "Code",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "description": {
+            "default": "",
+            "title": "Description",
+            "type": "string"
+          },
+          "base_currency": {
+            "default": "USD",
+            "description": "Moeda-base (ISO 4217).",
+            "title": "Base Currency",
+            "type": "string"
+          },
+          "launch_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Lançamento. Sem ele, a data do envio.",
+            "title": "Launch Date"
+          },
+          "closing_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closing Date"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ],
+        "title": "CreateProductRequest",
         "type": "object"
       },
       "Input": {
@@ -977,6 +2357,829 @@
         "title": "ProductListItem",
         "type": "object"
       },
+      "PolicyResponse": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "product_id": {
+            "format": "uuid",
+            "title": "Product Id",
+            "type": "string"
+          },
+          "policy_number": {
+            "title": "Policy Number",
+            "type": "string"
+          },
+          "insurer_entity_id": {
+            "format": "uuid",
+            "title": "Insurer Entity Id",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "issue_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issue Date"
+          },
+          "effective_from": {
+            "format": "date",
+            "title": "Effective From",
+            "type": "string"
+          },
+          "effective_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective Until"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "product_id",
+          "policy_number",
+          "insurer_entity_id",
+          "currency",
+          "issue_date",
+          "effective_from",
+          "effective_until",
+          "status"
+        ],
+        "title": "PolicyResponse",
+        "type": "object"
+      },
+      "ExpirePolicyRequest": {
+        "properties": {
+          "reason": {
+            "default": "",
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "title": "ExpirePolicyRequest",
+        "type": "object"
+      },
+      "UpdateProductRequest": {
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "base_currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Currency"
+          },
+          "launch_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Launch Date"
+          },
+          "closing_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closing Date"
+          },
+          "reason": {
+            "default": "",
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "title": "UpdateProductRequest",
+        "type": "object"
+      },
+      "ExposureLimitResponse": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "dimension": {
+            "title": "Dimension",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          },
+          "min_pct": {
+            "title": "Min Pct",
+            "type": "string"
+          },
+          "max_pct": {
+            "title": "Max Pct",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "dimension",
+          "target",
+          "min_pct",
+          "max_pct"
+        ],
+        "title": "ExposureLimitResponse",
+        "type": "object"
+      },
+      "MandateResponse": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "product_id": {
+            "format": "uuid",
+            "title": "Product Id",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "effective_from": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective From"
+          },
+          "risk_level": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Risk Level"
+          },
+          "target_return_benchmark": {
+            "title": "Target Return Benchmark",
+            "type": "string"
+          },
+          "target_return_spread_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Return Spread Pct"
+          },
+          "liquidity_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Liquidity Days"
+          },
+          "max_average_term_years": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Average Term Years"
+          },
+          "eligible_asset_classes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Eligible Asset Classes",
+            "type": "array"
+          },
+          "min_initial_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Initial Amount"
+          },
+          "min_additional_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Additional Amount"
+          },
+          "subscription_settlement_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subscription Settlement Days"
+          },
+          "min_redemption_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Redemption Amount"
+          },
+          "min_balance_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Balance Amount"
+          },
+          "redemption_notice_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Redemption Notice Days"
+          },
+          "redemption_settlement_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Redemption Settlement Days"
+          },
+          "lock_up_months": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lock Up Months"
+          },
+          "notes": {
+            "title": "Notes",
+            "type": "string"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "exposure_limits": {
+            "items": {
+              "$ref": "#/components/schemas/ExposureLimitResponse"
+            },
+            "title": "Exposure Limits",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "product_id",
+          "version",
+          "state",
+          "effective_from",
+          "risk_level",
+          "target_return_benchmark",
+          "target_return_spread_pct",
+          "liquidity_days",
+          "max_average_term_years",
+          "eligible_asset_classes",
+          "min_initial_amount",
+          "min_additional_amount",
+          "subscription_settlement_days",
+          "min_redemption_amount",
+          "min_balance_amount",
+          "redemption_notice_days",
+          "redemption_settlement_days",
+          "lock_up_months",
+          "notes",
+          "published_at",
+          "exposure_limits"
+        ],
+        "title": "MandateResponse",
+        "type": "object"
+      },
+      "ExposureLimitRequest": {
+        "properties": {
+          "dimension": {
+            "$ref": "#/components/schemas/LimitDimension"
+          },
+          "target": {
+            "default": "",
+            "description": "Vazio para SINGLE_ASSET.",
+            "title": "Target",
+            "type": "string"
+          },
+          "min_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Min Pct"
+          },
+          "max_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Max Pct"
+          }
+        },
+        "required": [
+          "dimension",
+          "min_pct",
+          "max_pct"
+        ],
+        "title": "ExposureLimitRequest",
+        "type": "object"
+      },
+      "LimitDimension": {
+        "enum": [
+          "ASSET_CLASS",
+          "ISSUER",
+          "SINGLE_ASSET",
+          "COUNTRY",
+          "CURRENCY"
+        ],
+        "title": "LimitDimension",
+        "type": "string"
+      },
+      "MandateTermsRequest": {
+        "properties": {
+          "risk_level": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Risk Level"
+          },
+          "target_return_benchmark": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReturnBenchmark"
+              }
+            ],
+            "default": "SOFR"
+          },
+          "target_return_spread_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Return Spread Pct"
+          },
+          "liquidity_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Liquidity Days"
+          },
+          "max_average_term_years": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Average Term Years"
+          },
+          "eligible_asset_classes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Eligible Asset Classes",
+            "type": "array"
+          },
+          "min_initial_amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Initial Amount"
+          },
+          "min_additional_amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Additional Amount"
+          },
+          "subscription_settlement_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subscription Settlement Days"
+          },
+          "min_redemption_amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Redemption Amount"
+          },
+          "min_balance_amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Balance Amount"
+          },
+          "redemption_notice_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Redemption Notice Days"
+          },
+          "redemption_settlement_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Redemption Settlement Days"
+          },
+          "lock_up_months": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lock Up Months"
+          },
+          "notes": {
+            "default": "",
+            "title": "Notes",
+            "type": "string"
+          }
+        },
+        "title": "MandateTermsRequest",
+        "type": "object"
+      },
+      "ReturnBenchmark": {
+        "enum": [
+          "SOFR"
+        ],
+        "title": "ReturnBenchmark",
+        "type": "string"
+      },
+      "UpdateMandateDraftRequest": {
+        "properties": {
+          "terms": {
+            "$ref": "#/components/schemas/MandateTermsRequest"
+          },
+          "limits": {
+            "items": {
+              "$ref": "#/components/schemas/ExposureLimitRequest"
+            },
+            "title": "Limits",
+            "type": "array"
+          },
+          "reason": {
+            "default": "",
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "terms"
+        ],
+        "title": "UpdateMandateDraftRequest",
+        "type": "object"
+      },
+      "PublishMandateRequest": {
+        "properties": {
+          "effective_from": {
+            "format": "date",
+            "title": "Effective From",
+            "type": "string"
+          },
+          "reason": {
+            "default": "",
+            "description": "Obrigatório da versão 2 em diante.",
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "effective_from"
+        ],
+        "title": "PublishMandateRequest",
+        "type": "object"
+      },
+      "RegisterPolicyRequest": {
+        "properties": {
+          "policy_number": {
+            "title": "Policy Number",
+            "type": "string"
+          },
+          "insurer_entity_id": {
+            "description": "Empresa seguradora (pessoa jurídica).",
+            "format": "uuid",
+            "title": "Insurer Entity Id",
+            "type": "string"
+          },
+          "effective_from": {
+            "format": "date",
+            "title": "Effective From",
+            "type": "string"
+          },
+          "effective_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective Until"
+          },
+          "issue_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issue Date"
+          }
+        },
+        "required": [
+          "policy_number",
+          "insurer_entity_id",
+          "effective_from"
+        ],
+        "title": "RegisterPolicyRequest",
+        "type": "object"
+      },
+      "UpdatePolicyRequest": {
+        "properties": {
+          "policy_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Policy Number"
+          },
+          "insurer_entity_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Insurer Entity Id"
+          },
+          "effective_from": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective From"
+          },
+          "effective_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective Until"
+          },
+          "issue_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issue Date"
+          },
+          "reason": {
+            "default": "",
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "title": "UpdatePolicyRequest",
+        "type": "object"
+      },
       "PolicyPriceResponse": {
         "properties": {
           "product_code": {
@@ -1117,6 +3320,708 @@
           "message"
         ],
         "title": "PolicyPriceRangeErrorResponse",
+        "type": "object"
+      },
+      "AssetIdentifierItem": {
+        "properties": {
+          "type": {
+            "title": "Type",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          },
+          "is_primary": {
+            "title": "Is Primary",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "type",
+          "value",
+          "is_primary"
+        ],
+        "title": "AssetIdentifierItem",
+        "type": "object"
+      },
+      "PolicyPositionItem": {
+        "properties": {
+          "position_id": {
+            "format": "uuid",
+            "title": "Position Id",
+            "type": "string"
+          },
+          "account_id": {
+            "format": "uuid",
+            "title": "Account Id",
+            "type": "string"
+          },
+          "asset": {
+            "$ref": "#/components/schemas/PositionAssetItem"
+          },
+          "open_date": {
+            "format": "date",
+            "title": "Open Date",
+            "type": "string"
+          },
+          "adjusted_open_price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adjusted Open Price"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "string"
+          },
+          "open_price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Open Price"
+          },
+          "current_price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Price"
+          },
+          "price_type": {
+            "title": "Price Type",
+            "type": "string"
+          },
+          "price_reference_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Reference Date"
+          },
+          "income_tax": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Income Tax"
+          },
+          "position_factor": {
+            "title": "Position Factor",
+            "type": "string"
+          },
+          "observation": {
+            "title": "Observation",
+            "type": "string"
+          }
+        },
+        "required": [
+          "position_id",
+          "account_id",
+          "asset",
+          "open_date",
+          "adjusted_open_price",
+          "quantity",
+          "open_price",
+          "current_price",
+          "price_type",
+          "price_reference_date",
+          "income_tax",
+          "position_factor",
+          "observation"
+        ],
+        "title": "PolicyPositionItem",
+        "type": "object"
+      },
+      "PolicyPositionsResponse": {
+        "properties": {
+          "product_code": {
+            "title": "Product Code",
+            "type": "string"
+          },
+          "position_date": {
+            "format": "date",
+            "title": "Position Date",
+            "type": "string"
+          },
+          "positions": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyPositionItem"
+            },
+            "title": "Positions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "product_code",
+          "position_date",
+          "positions"
+        ],
+        "title": "PolicyPositionsResponse",
+        "type": "object"
+      },
+      "PositionAssetItem": {
+        "properties": {
+          "asset_id": {
+            "format": "uuid",
+            "title": "Asset Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "short_name": {
+            "title": "Short Name",
+            "type": "string"
+          },
+          "family": {
+            "title": "Family",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "identifiers": {
+            "items": {
+              "$ref": "#/components/schemas/AssetIdentifierItem"
+            },
+            "title": "Identifiers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "asset_id",
+          "name",
+          "short_name",
+          "family",
+          "currency",
+          "identifiers"
+        ],
+        "title": "PositionAssetItem",
+        "type": "object"
+      },
+      "ErrorResponse": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ErrorResponse",
+        "type": "object"
+      },
+      "AccountResponse": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "policy_id": {
+            "format": "uuid",
+            "title": "Policy Id",
+            "type": "string"
+          },
+          "account_type": {
+            "title": "Account Type",
+            "type": "string"
+          },
+          "external_id": {
+            "title": "External Id",
+            "type": "string"
+          },
+          "custodian_id": {
+            "format": "uuid",
+            "title": "Custodian Id",
+            "type": "string"
+          },
+          "broker_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Broker Id"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "executed_by": {
+            "title": "Executed By",
+            "type": "string"
+          },
+          "order_channel": {
+            "title": "Order Channel",
+            "type": "string"
+          },
+          "effective_from": {
+            "format": "date",
+            "title": "Effective From",
+            "type": "string"
+          },
+          "effective_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective Until"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "cash_account_id": {
+            "title": "Cash Account Id",
+            "type": "string"
+          },
+          "statement_source": {
+            "title": "Statement Source",
+            "type": "string"
+          },
+          "statement_frequency": {
+            "title": "Statement Frequency",
+            "type": "string"
+          },
+          "asset_identifier": {
+            "title": "Asset Identifier",
+            "type": "string"
+          },
+          "notes": {
+            "title": "Notes",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "policy_id",
+          "account_type",
+          "external_id",
+          "custodian_id",
+          "broker_id",
+          "currency",
+          "executed_by",
+          "order_channel",
+          "effective_from",
+          "effective_until",
+          "status",
+          "cash_account_id",
+          "statement_source",
+          "statement_frequency",
+          "asset_identifier",
+          "notes"
+        ],
+        "title": "AccountResponse",
+        "type": "object"
+      },
+      "ChangeAccountStatusRequest": {
+        "properties": {
+          "status": {
+            "description": "ACTIVE, INACTIVE ou CLOSED.",
+            "title": "Status",
+            "type": "string"
+          },
+          "reason": {
+            "default": "",
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "ChangeAccountStatusRequest",
+        "type": "object"
+      },
+      "FeeScheduleResponse": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "policy_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Policy Id"
+          },
+          "account_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          },
+          "provider_id": {
+            "format": "uuid",
+            "title": "Provider Id",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "effective_from": {
+            "format": "date",
+            "title": "Effective From",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "minimum_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum Amount"
+          },
+          "fixed_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fixed Amount"
+          },
+          "fixed_period": {
+            "title": "Fixed Period",
+            "type": "string"
+          },
+          "variable_rate_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Variable Rate Pct"
+          },
+          "rate_convention": {
+            "title": "Rate Convention",
+            "type": "string"
+          },
+          "day_count_basis": {
+            "title": "Day Count Basis",
+            "type": "integer"
+          },
+          "calculation_base": {
+            "title": "Calculation Base",
+            "type": "string"
+          },
+          "accrual_frequency": {
+            "title": "Accrual Frequency",
+            "type": "string"
+          },
+          "billing_frequency": {
+            "title": "Billing Frequency",
+            "type": "string"
+          },
+          "prorate_partial_periods": {
+            "title": "Prorate Partial Periods",
+            "type": "boolean"
+          },
+          "accrual_day_of_month": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accrual Day Of Month"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "policy_id",
+          "account_id",
+          "provider_id",
+          "version",
+          "effective_from",
+          "currency",
+          "minimum_amount",
+          "fixed_amount",
+          "fixed_period",
+          "variable_rate_pct",
+          "rate_convention",
+          "day_count_basis",
+          "calculation_base",
+          "accrual_frequency",
+          "billing_frequency",
+          "prorate_partial_periods",
+          "accrual_day_of_month",
+          "reason",
+          "created_at"
+        ],
+        "title": "FeeScheduleResponse",
+        "type": "object"
+      },
+      "CreateFeeScheduleRequest": {
+        "properties": {
+          "effective_from": {
+            "format": "date",
+            "title": "Effective From",
+            "type": "string"
+          },
+          "minimum_amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum Amount"
+          },
+          "fixed_amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fixed Amount"
+          },
+          "fixed_period": {
+            "default": "MONTHLY",
+            "title": "Fixed Period",
+            "type": "string"
+          },
+          "variable_rate_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "% ao ano.",
+            "title": "Variable Rate Pct"
+          },
+          "rate_convention": {
+            "default": "LINEAR",
+            "title": "Rate Convention",
+            "type": "string"
+          },
+          "day_count_basis": {
+            "default": 252,
+            "title": "Day Count Basis",
+            "type": "integer"
+          },
+          "calculation_base": {
+            "default": "MARKET_VALUE",
+            "title": "Calculation Base",
+            "type": "string"
+          },
+          "accrual_frequency": {
+            "default": "DAILY",
+            "title": "Accrual Frequency",
+            "type": "string"
+          },
+          "billing_frequency": {
+            "default": "MONTHLY",
+            "title": "Billing Frequency",
+            "type": "string"
+          },
+          "prorate_partial_periods": {
+            "default": true,
+            "title": "Prorate Partial Periods",
+            "type": "boolean"
+          },
+          "accrual_day_of_month": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accrual Day Of Month"
+          },
+          "reason": {
+            "default": "",
+            "description": "Obrigatório da versão 2 em diante.",
+            "title": "Reason",
+            "type": "string"
+          },
+          "policy_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Dona: a apólice ou a conta.",
+            "title": "Policy Id"
+          },
+          "account_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          },
+          "provider_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Quem cobra. Vazio: seguradora (apólice) ou custodiante (conta).",
+            "title": "Provider Id"
+          }
+        },
+        "required": [
+          "effective_from"
+        ],
+        "title": "CreateFeeScheduleRequest",
+        "type": "object"
+      },
+      "ServiceLinkResponse": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "provider_name": {
+            "title": "Provider Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "provider_name"
+        ],
+        "title": "ServiceLinkResponse",
+        "type": "object"
+      },
+      "LinkServiceProviderRequest": {
+        "properties": {
+          "provider_id": {
+            "format": "uuid",
+            "title": "Provider Id",
+            "type": "string"
+          },
+          "role": {
+            "description": "Papel na apólice: SECURITIZER, ASSET_MANAGER, STRUCTURER ou ADMINISTRATOR.",
+            "title": "Role",
+            "type": "string"
+          },
+          "policy_id": {
+            "description": "A apólice. A conta não recebe vínculo (ADR 0014).",
+            "format": "uuid",
+            "title": "Policy Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider_id",
+          "role",
+          "policy_id"
+        ],
+        "title": "LinkServiceProviderRequest",
         "type": "object"
       },
       "InsurerItem": {
@@ -1323,6 +4228,781 @@
           "status"
         ],
         "title": "ProductItem",
+        "type": "object"
+      },
+      "OpenAccountRequest": {
+        "properties": {
+          "external_id": {
+            "description": "Número da conta no custodiante (único por custodiante).",
+            "title": "External Id",
+            "type": "string"
+          },
+          "effective_from": {
+            "format": "date",
+            "title": "Effective From",
+            "type": "string"
+          },
+          "effective_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective Until"
+          },
+          "account_type": {
+            "default": "CUSTODY",
+            "title": "Account Type",
+            "type": "string"
+          },
+          "executed_by": {
+            "default": "CUSTODIAN",
+            "title": "Executed By",
+            "type": "string"
+          },
+          "order_channel": {
+            "default": "SWIFT",
+            "title": "Order Channel",
+            "type": "string"
+          },
+          "cash_account_id": {
+            "default": "",
+            "title": "Cash Account Id",
+            "type": "string"
+          },
+          "statement_source": {
+            "default": "SWIFT_MT535",
+            "title": "Statement Source",
+            "type": "string"
+          },
+          "statement_frequency": {
+            "default": "DAILY",
+            "title": "Statement Frequency",
+            "type": "string"
+          },
+          "asset_identifier": {
+            "default": "ISIN",
+            "title": "Asset Identifier",
+            "type": "string"
+          },
+          "notes": {
+            "default": "",
+            "title": "Notes",
+            "type": "string"
+          },
+          "custodian_id": {
+            "description": "Prestador com papel de custodiante.",
+            "format": "uuid",
+            "title": "Custodian Id",
+            "type": "string"
+          },
+          "broker_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Obrigatória quando a corretora executa.",
+            "title": "Broker Id"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Padrão: a moeda da apólice.",
+            "title": "Currency"
+          }
+        },
+        "required": [
+          "external_id",
+          "effective_from",
+          "custodian_id"
+        ],
+        "title": "OpenAccountRequest",
+        "type": "object"
+      },
+      "ReplaceServiceProviderRequest": {
+        "properties": {
+          "provider_id": {
+            "description": "Novo prestador, com o mesmo papel do vínculo atual.",
+            "format": "uuid",
+            "title": "Provider Id",
+            "type": "string"
+          },
+          "exit_date": {
+            "description": "Saída do atual: entre o dia do vínculo e hoje.",
+            "format": "date",
+            "title": "Exit Date",
+            "type": "string"
+          },
+          "reason": {
+            "default": "",
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider_id",
+          "exit_date"
+        ],
+        "title": "ReplaceServiceProviderRequest",
+        "type": "object"
+      },
+      "ServiceLinkEndedResponse": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "exit_date": {
+            "format": "date",
+            "title": "Exit Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "exit_date"
+        ],
+        "title": "ServiceLinkEndedResponse",
+        "type": "object"
+      },
+      "UnlinkServiceProviderRequest": {
+        "properties": {
+          "exit_date": {
+            "description": "Entre o dia do vínculo e hoje.",
+            "format": "date",
+            "title": "Exit Date",
+            "type": "string"
+          },
+          "reason": {
+            "default": "",
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "exit_date"
+        ],
+        "title": "UnlinkServiceProviderRequest",
+        "type": "object"
+      },
+      "UpdateAccountRequest": {
+        "properties": {
+          "external_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Id"
+          },
+          "effective_from": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective From"
+          },
+          "effective_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective Until"
+          },
+          "account_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Type"
+          },
+          "executed_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Executed By"
+          },
+          "order_channel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Channel"
+          },
+          "cash_account_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cash Account Id"
+          },
+          "statement_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statement Source"
+          },
+          "statement_frequency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statement Frequency"
+          },
+          "asset_identifier": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asset Identifier"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "custodian_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Custodian Id"
+          },
+          "broker_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Broker Id"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "reason": {
+            "default": "",
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "title": "UpdateAccountRequest",
+        "type": "object"
+      },
+      "AccountSetupResponse": {
+        "properties": {
+          "account": {
+            "$ref": "#/components/schemas/AccountResponse"
+          },
+          "custodian_fee": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeeScheduleResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "account",
+          "custodian_fee"
+        ],
+        "title": "AccountSetupResponse",
+        "type": "object"
+      },
+      "SetUpProductResponse": {
+        "properties": {
+          "product": {
+            "$ref": "#/components/schemas/ProductResponse"
+          },
+          "policy": {
+            "$ref": "#/components/schemas/PolicyResponse"
+          },
+          "insurer_fee": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeeScheduleResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mandate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MandateResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/AccountSetupResponse"
+            },
+            "title": "Accounts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "product",
+          "policy",
+          "insurer_fee",
+          "mandate",
+          "accounts"
+        ],
+        "title": "SetUpProductResponse",
+        "type": "object"
+      },
+      "AccountSetupRequest": {
+        "properties": {
+          "external_id": {
+            "description": "Número da conta no custodiante (único por custodiante).",
+            "title": "External Id",
+            "type": "string"
+          },
+          "effective_from": {
+            "format": "date",
+            "title": "Effective From",
+            "type": "string"
+          },
+          "effective_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective Until"
+          },
+          "account_type": {
+            "default": "CUSTODY",
+            "title": "Account Type",
+            "type": "string"
+          },
+          "executed_by": {
+            "default": "CUSTODIAN",
+            "title": "Executed By",
+            "type": "string"
+          },
+          "order_channel": {
+            "default": "SWIFT",
+            "title": "Order Channel",
+            "type": "string"
+          },
+          "cash_account_id": {
+            "default": "",
+            "title": "Cash Account Id",
+            "type": "string"
+          },
+          "statement_source": {
+            "default": "SWIFT_MT535",
+            "title": "Statement Source",
+            "type": "string"
+          },
+          "statement_frequency": {
+            "default": "DAILY",
+            "title": "Statement Frequency",
+            "type": "string"
+          },
+          "asset_identifier": {
+            "default": "ISIN",
+            "title": "Asset Identifier",
+            "type": "string"
+          },
+          "notes": {
+            "default": "",
+            "title": "Notes",
+            "type": "string"
+          },
+          "custodian_id": {
+            "description": "Prestador com papel de custodiante.",
+            "format": "uuid",
+            "title": "Custodian Id",
+            "type": "string"
+          },
+          "broker_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Obrigatória quando a corretora executa.",
+            "title": "Broker Id"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Padrão: a moeda da apólice.",
+            "title": "Currency"
+          },
+          "custodian_fee": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeeTermsRequest"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Custo do custodiante (obrigatório para ativar a conta)."
+          },
+          "activate": {
+            "default": false,
+            "title": "Activate",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "external_id",
+          "effective_from",
+          "custodian_id"
+        ],
+        "title": "AccountSetupRequest",
+        "type": "object"
+      },
+      "FeeTermsRequest": {
+        "properties": {
+          "effective_from": {
+            "format": "date",
+            "title": "Effective From",
+            "type": "string"
+          },
+          "minimum_amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum Amount"
+          },
+          "fixed_amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fixed Amount"
+          },
+          "fixed_period": {
+            "default": "MONTHLY",
+            "title": "Fixed Period",
+            "type": "string"
+          },
+          "variable_rate_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "% ao ano.",
+            "title": "Variable Rate Pct"
+          },
+          "rate_convention": {
+            "default": "LINEAR",
+            "title": "Rate Convention",
+            "type": "string"
+          },
+          "day_count_basis": {
+            "default": 252,
+            "title": "Day Count Basis",
+            "type": "integer"
+          },
+          "calculation_base": {
+            "default": "MARKET_VALUE",
+            "title": "Calculation Base",
+            "type": "string"
+          },
+          "accrual_frequency": {
+            "default": "DAILY",
+            "title": "Accrual Frequency",
+            "type": "string"
+          },
+          "billing_frequency": {
+            "default": "MONTHLY",
+            "title": "Billing Frequency",
+            "type": "string"
+          },
+          "prorate_partial_periods": {
+            "default": true,
+            "title": "Prorate Partial Periods",
+            "type": "boolean"
+          },
+          "accrual_day_of_month": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accrual Day Of Month"
+          },
+          "reason": {
+            "default": "",
+            "description": "Obrigatório da versão 2 em diante.",
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "effective_from"
+        ],
+        "title": "FeeTermsRequest",
+        "type": "object"
+      },
+      "MandateSetupRequest": {
+        "properties": {
+          "terms": {
+            "$ref": "#/components/schemas/MandateTermsRequest"
+          },
+          "limits": {
+            "items": {
+              "$ref": "#/components/schemas/ExposureLimitRequest"
+            },
+            "title": "Limits",
+            "type": "array"
+          },
+          "reason": {
+            "default": "",
+            "title": "Reason",
+            "type": "string"
+          },
+          "publish_from": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Publica valendo desta data. Vazio: fica em rascunho.",
+            "title": "Publish From"
+          }
+        },
+        "required": [
+          "terms"
+        ],
+        "title": "MandateSetupRequest",
+        "type": "object"
+      },
+      "PolicySetupRequest": {
+        "properties": {
+          "policy_number": {
+            "title": "Policy Number",
+            "type": "string"
+          },
+          "insurer_entity_id": {
+            "description": "Empresa seguradora (pessoa jurídica).",
+            "format": "uuid",
+            "title": "Insurer Entity Id",
+            "type": "string"
+          },
+          "effective_from": {
+            "format": "date",
+            "title": "Effective From",
+            "type": "string"
+          },
+          "effective_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective Until"
+          },
+          "issue_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issue Date"
+          },
+          "insurer_fee": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeeTermsRequest"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Custo da seguradora (cobrado da apólice)."
+          }
+        },
+        "required": [
+          "policy_number",
+          "insurer_entity_id",
+          "effective_from"
+        ],
+        "title": "PolicySetupRequest",
+        "type": "object"
+      },
+      "SetUpProductRequest": {
+        "properties": {
+          "product": {
+            "$ref": "#/components/schemas/CreateProductRequest"
+          },
+          "policy": {
+            "$ref": "#/components/schemas/PolicySetupRequest"
+          },
+          "mandate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MandateSetupRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/AccountSetupRequest"
+            },
+            "title": "Accounts",
+            "type": "array"
+          },
+          "activate": {
+            "default": false,
+            "description": "Ativa o produto no fim (exige regulamento publicado).",
+            "title": "Activate",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "product",
+          "policy"
+        ],
+        "title": "SetUpProductRequest",
         "type": "object"
       }
     },

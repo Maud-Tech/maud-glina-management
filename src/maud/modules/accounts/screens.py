@@ -43,6 +43,7 @@ PRODUCT_TABS = (
     ("overview", "Visão geral"),
     ("mandate", "Regulamento"),
     ("policy", "Apólice"),
+    ("providers", "Prestadores e custos"),
     ("accounts", "Contas"),
     ("documents", "Documentos"),
     ("history", "Histórico"),
@@ -66,16 +67,22 @@ def account_or_404(product: ProductView, account_id: UUID) -> PolicyAccount:
     return account
 
 
-def product_head(product: ProductView, user: AbstractBaseUser | AnonymousUser) -> dict[str, Any]:
-    """O cabeçalho do produto com as abas; Contas aponta para a página deste módulo."""
+OWN_TABS = {"providers": "accounts_providers", "accounts": "accounts_product"}
+
+
+def product_head(
+    product: ProductView, user: AbstractBaseUser | AnonymousUser, on: str = "accounts"
+) -> dict[str, Any]:
+    """O cabeçalho do produto com as abas; Prestadores e custos e Contas apontam para as páginas
+    deste módulo."""
     detail = reverse("products_detail", args=[product.id])
     tabs = [
         {
             "label": label,
-            "url": reverse("accounts_product", args=[product.id])
-            if key == "accounts"
+            "url": reverse(OWN_TABS[key], args=[product.id])
+            if key in OWN_TABS
             else f"{detail}?tab={key}",
-            "on": key == "accounts",
+            "on": key == on,
         }
         for key, label in PRODUCT_TABS
     ]
@@ -133,7 +140,7 @@ def provider_section(
     open_owner = account is None or account.status != "CLOSED"
     if account is not None:
         fee_url = reverse("accounts_fee_new", args=[product.id, account.id])
-        link_url = reverse("accounts_account_link", args=[product.id, account.id])
+        link_url = ""  # a conta não recebe vínculo
     else:
         fee_url = reverse("accounts_policy_fee_new", args=[product.id])
         link_url = reverse("accounts_policy_link", args=[product.id])
@@ -177,8 +184,11 @@ def provider_section(
         "providers": rows,
         "link_groups": link_groups,
         "link_url": link_url,
-        "can_link": request.user.has_perm("accounts.add_servicelink") and open_owner,
-        "can_unlink": request.user.has_perm("accounts.change_servicelink") and open_owner,
+        # A conta não recebe vínculo (ADR 0014): custodiante e corretora são campos da conta.
+        "can_link": request.user.has_perm("accounts.add_policyprovider")
+        and open_owner
+        and account is None,
+        "can_unlink": request.user.has_perm("accounts.change_policyprovider") and open_owner,
         "can_fee": request.user.has_perm("accounts.add_feeschedule") and open_owner,
         "today": get_clock().now().date(),
     }

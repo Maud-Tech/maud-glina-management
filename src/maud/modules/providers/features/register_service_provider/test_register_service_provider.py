@@ -45,3 +45,13 @@ def test_same_company_is_registered_once(actor: Any, bank: Any) -> None:
 
     assert error.value.code == "provider_already_registered"
     assert ServiceProvider.objects.count() == 1
+
+
+def test_only_one_company_is_the_structurer(actor: Any, bank: Any, insurer: Any) -> None:
+    register(actor, bank, ("STRUCTURER",))
+
+    with pytest.raises(DomainError) as error:
+        register(actor, insurer, ("STRUCTURER",))
+
+    assert error.value.code == "provider_structurer_taken"
+    assert ServiceProvider.objects.count() == 1

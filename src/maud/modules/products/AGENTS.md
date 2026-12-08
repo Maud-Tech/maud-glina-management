@@ -45,6 +45,9 @@ Depende de: `entities` (moeda, país, seguradora e emissor, pela fachada `refere
   "tem conta ativa e custo da seguradora?" (ADR 0012).
 - `policy_overviews(policy_id=, status=)`: apólice com produto, situação do dia e se tem
   contrato anexado; base da API de apólices (`accounts`).
+- Escrita para a criação completa (`onboarding`, ADR 0013): `create_product`, `register_policy`,
+  `set_up_mandate` (rascunho + termos + publicação), `change_product_status`, `PRODUCT_ACTIVE` e
+  os corpos/respostas das rotas (`CreateProductRequest`, `RegisterPolicyRequest`, ...).
 
 ## API de leitura (só leitura, com `X-Api-Key`)
 - `GET /api/v1/products` e `GET /api/v1/products/{id}` (`list_products/endpoint.py`): produto,
@@ -54,6 +57,16 @@ Depende de: `entities` (moeda, país, seguradora e emissor, pela fachada `refere
 - `GET /api/v1/policies/{product_code}/prices` (`list_policy_prices/endpoint.py`): maior versão
   persistida de cada data do período, sem preencher lacunas com o fallback temporário.
   Contrato: `docs/contracts/read-api.md`.
+
+## API de escrita (chave com escopo `write`, ADR 0013)
+Cada rota é o `endpoint.py` da slice da tela: mesmo handler, mesmo histórico (autor = cliente
+da API). Toda rota exige `Idempotency-Key` e aceita `?dry_run=true` (`shared/api_writes.py`).
+- `POST /products`, `PATCH /products/{id}`, `POST /products/{id}/status`
+- `POST|PATCH /products/{id}/policy`, `POST /products/{id}/policy/expire` (a apólice mora debaixo
+  do produto: 1 para 1; a leitura continua em `/policies/{id}`)
+- `POST /products/{id}/mandates`, `PUT /products/{id}/mandates/{mandate_id}`,
+  `POST /products/{id}/mandates/{mandate_id}/publish`
+  Contrato: `docs/contracts/write-api.md`.
 
 ## Prestadores
 Ao cadastrar a apólice (ou trocar a seguradora), a seguradora entra no cadastro de prestadores

@@ -192,6 +192,8 @@ def fee_page(
     )
     version = previous.version + 1 if previous else 1
     initial = initial_from(previous)
+    if request.GET.get("from") == "providers":
+        back = reverse("accounts_providers", args=[product.id])
     form = FeeForm(request.POST if request.method == "POST" else None, initial=initial)
     if request.method == "POST" and form.is_valid():
         try:

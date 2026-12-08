@@ -27,8 +27,13 @@ Os termos já implementados têm nome em inglês definido. Os demais permanecem 
 | Histórico do produto | `ProductChange` | Linha append-only por alteração em produto, apólice ou documento: quem, quando, antes e depois, motivo. |
 | Histórico do regulamento | `MandateChange` | Linha append-only por alteração no regulamento ou nos seus limites, do rascunho à publicação. |
 | Prestador | `ServiceProvider` | Empresa (`Entity` jurídica) com os papéis que exerce para a gestora. Uma empresa, um prestador; arquivado, nunca apagado. |
-| Papel do prestador | `INSURER` · `CUSTODIAN` · `BROKER` · `MANAGER` · `ADMINISTRATOR` | Seguradora, custodiante, corretora, gestora e administradora. A seguradora de apólice ganha o papel automaticamente. |
-| Prestador vinculado | `ServiceLink` | Prestador ligado à apólice ou a uma conta num papel (ex.: gestora da apólice). Pode ter tabela de custo própria. Desvincular encerra o vínculo; o histórico fica. |
+| Papel do prestador | `INSURER` · `SECURITIZER` · `ASSET_MANAGER` · `STRUCTURER` · `CUSTODIAN` · `BROKER` · `ADMINISTRATOR` | Seguradora, securitizadora, gestora de recursos, estruturadora, custodiante, corretora e administradora. A seguradora de apólice ganha o papel automaticamente. Cada papel fica num lugar (ADR 0014). |
+| Gestora de recursos | `ASSET_MANAGER` | Prestador que faz a gestão dos recursos da apólice. Não confundir com "gestora", quem usa o app. Até 08/12 o código era `MANAGER`. |
+| Prestador vinculado (vínculo) | `PolicyProvider` (tabela `accounts_policyprovider`) | Prestador ligado à apólice num papel (securitizadora, gestora de recursos, estruturadora; um por papel). Na API: `/service-links`. Pode ter tabela de custo própria. Desvincular encerra o vínculo; o histórico fica. Conta não recebe vínculo. |
+| Securitizadora | `SECURITIZER` | Prestador que securitiza a apólice. Vínculo da apólice. |
+| Estruturadora | `STRUCTURER` | A empresa dona da instalação (hoje, a Glina). Só um prestador tem o papel; na apólice, só se define o custo dela. Vínculo da apólice. |
+| Prestadores e custos | aba `providers` | Aba do produto com todos os papéis e o custo de cada um. Por baixo, cada papel grava no seu lugar. |
+| Trocar prestador | `replace_service_provider` | Botão Alterar: encerra o vínculo atual com a data de saída e vincula o novo no mesmo papel. |
 | Aceita operações | `accepts_operations` | Produto pode receber operação (qualquer uma, resgate inclusive) no dia: produto ativo, apólice ativa e vigente, regulamento vigente, pelo menos uma conta ativa e custo da seguradora (zero vale). Senão, os bloqueios dizem o porquê. Inativo é pausa; expirado e encerrado não voltam. |
 | Pendência cadastral | `pendencies` | O que falta cadastrar ou corrigir numa apólice (contrato, regulamento vigente, custo da seguradora, conta ativa...). Não bloqueia operação; apólice expirada não tem. |
 | BIC/SWIFT | `swift_bic` | Código do banco usado na conciliação (8 ou 11 caracteres). |
@@ -83,6 +88,7 @@ Os termos já implementados têm nome em inglês definido. Os demais permanecem 
 | Data COM | `event_date` | Data em que nasce o direito econômico do evento. |
 | Preço COM | `cum_price` | Preço do ativo antes do evento, usado no cálculo do fator. |
 | Item | `Item` | Registro do módulo de demonstração `example`. Apague quando o módulo sair. |
+| Criação completa | `onboarding` / `product-setups` | Produto, apólice, custos, regulamento e contas cadastrados numa chamada da API, numa transação só (ADR 0013). |
 
 ## Termos da arquitetura (vêm do boilerplate)
 
@@ -98,5 +104,8 @@ Os termos já implementados têm nome em inglês definido. Os demais permanecem 
 | Cota | `Shares` | Quantidade de cotas, em Decimal com até 8 casas. Excesso de casas é recusado. |
 | Outbox | `OutboxEvent` | Fila de eventos para fora, gravada na mesma transação do fato; o Worker entrega. |
 | Chave de idempotência | `Idempotency-Key` | Identificador do pedido; repetir não duplica o efeito. |
+| Cliente da API | `ApiClient` | Sistema que chama a API, com chave própria (só o hash é guardado), escopos e um usuário de serviço que assina o histórico (ADR 0013). |
+| Escopo | `read` / `write` | O que a chave pode fazer: ler, ou ler e cadastrar. Sem o escopo: 403 `forbidden`. |
+| Ensaio | `dry_run` | Comando que confere e executa tudo e desfaz no fim: mostra o resultado sem gravar. |
 | Ledger | `append_only(...)` | Tabela de lançamentos só com INSERT. Correção é estorno, nunca UPDATE/DELETE. |
 | Estorno | `reversal` | Lançamento que anula outro, referenciando-o. O original nunca é apagado. |

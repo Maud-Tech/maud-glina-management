@@ -82,3 +82,18 @@ def test_viewer_cannot_change_a_provider(client: Client, django_user_model: Any,
     assert client.get(f"/providers/{provider.id}/").status_code == 200
     assert client.post(f"/providers/{provider.id}/", {"roles": ["BROKER"]}).status_code == 403
     assert client.post(f"/providers/{provider.id}/archive/").status_code == 403
+
+
+def test_new_provider_can_come_with_the_role_and_return_to_where_it_came_from(
+    admin_client: Client, bank: Any
+) -> None:
+    url = "/providers/new/?role=STRUCTURER&next=/products/x/providers/"
+
+    page = admin_client.get(url).content.decode()
+    saved = admin_client.post(url, {"entity_id": str(bank.id), "roles": ["STRUCTURER"]})
+    outside = admin_client.get("/providers/new/?next=https://exemplo.com/").content.decode()
+
+    assert 'value="STRUCTURER" checked' in page
+    assert 'href="/products/x/providers/"' in page
+    assert saved["Location"] == "/products/x/providers/"
+    assert "https://exemplo.com/" not in outside

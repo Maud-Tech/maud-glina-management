@@ -1,0 +1,16 @@
+{% comment %}Uma linha da aba Prestadores e custos: papel, prestador, custo em vigor e ações.{% endcomment %}
+<li{% if not row.name %} class="unset"{% endif %}>
+  <div class="who"><span class="role">{{ row.role_label }}</span><b>{% if row.fixed and not row.name %}Não configurada{% else %}{{ row.name|default:"Não informada" }}{% endif %}</b></div>
+  <div class="cost">{% if row.fee %}<b>v{{ row.fee.version }}</b> · {{ row.fee_summary }}<br><span>{{ row.fee_details|capfirst }}</span>{% elif row.fixed and not row.name %}<span class="empty">Empresa dona da instalação ainda não definida</span>{% elif not row.name and row.role == "BROKER" %}<span class="empty">Ordens executadas pelo custodiante</span>{% elif row.needs_fee_to_activate %}<span class="empty">Sem custo cadastrado. Necessário para ativar a conta.</span>{% else %}<span class="empty">Sem custo cadastrado</span>{% endif %}</div>
+  <div class="do">
+    {% if row.fixed %}{% if row.start_fee and can_fee and can_link %}<form method="post" action="{{ link_url }}?from=providers">{% csrf_token %}<input type="hidden" name="choice" value="{{ row.provider_id }}:{{ row.role }}"><button type="submit" class="link">Cadastrar custo <span aria-hidden="true">→</span></button></form>{% elif not row.name and can_register_provider %}<a class="link" href="{% url 'providers_new' %}?role={{ row.role }}&amp;next={{ request.path|urlencode }}">Definir a empresa dona <span aria-hidden="true">→</span></a>{% elif can_fee and row.fee_url %}<a class="link" href="{{ row.fee_url }}">{% if row.has_fee_history %}Nova versão do custo{% else %}Cadastrar custo{% endif %} <span aria-hidden="true">→</span></a>{% endif %}
+    {% elif can_fee and row.fee_url and row.name %}{% if scope == "policy" or open %}<a class="link" href="{{ row.fee_url }}">{% if row.has_fee_history %}Nova versão do custo{% else %}Cadastrar custo{% endif %} <span aria-hidden="true">→</span></a>{% endif %}{% endif %}
+    {% if row.fixed %}{% elif row.link_id and can_change %}<button type="button" class="btn small" data-dialog="replace-{{ row.link_id }}">Alterar</button><button type="button" class="btn small" data-dialog="unlink-{{ row.link_id }}">Remover</button>
+    {% elif scope == "policy" and not row.name and can_link %}<button type="button" class="btn small" data-dialog="add-{{ row.role }}">Adicionar</button>
+    {% elif scope == "policy" and row.edit_url and can_edit_policy %}<a class="btn small" href="{{ row.edit_url }}">Alterar</a>
+    {% elif scope == "account" and row.edit_url and can_edit_account %}<a class="btn small" href="{{ row.edit_url }}">{% if row.name %}Alterar{% else %}Adicionar{% endif %}</a>{% endif %}
+  </div>
+  {% if row.versions %}<details><summary>Versões do custo ({{ row.versions|length }})</summary>
+    <ul class="versions">{% for version in row.versions %}<li><b>v{{ version.fee.version }}</b><div>{{ version.when }} · {{ version.summary }}<br><span>{{ version.details }}{% if version.fee.reason %} · “{{ version.fee.reason }}”{% endif %}</span></div><span class="tag {{ version.style }}">{% if version.style == "active" %}em vigor{% elif version.style == "draft" %}próxima{% else %}substituída{% endif %}</span></li>{% endfor %}</ul>
+  </details>{% endif %}
+</li>

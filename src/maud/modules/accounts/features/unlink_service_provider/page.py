@@ -1,6 +1,6 @@
-"""Ação das telas da apólice e da conta: desvincular um prestador.
+"""Ação da aba Prestadores e custos (e da aba Contas): desvincular um prestador da apólice.
 
-Exige `accounts.change_servicelink`. Volta para a tela de onde veio (conta ou apólice).
+Exige `accounts.change_policyprovider`. Volta para a aba de onde veio (`?from=providers`).
 """
 
 from datetime import date
@@ -17,25 +17,24 @@ from maud.modules.accounts.features.unlink_service_provider.handler import (
     UnlinkServiceProviderCommand,
     execute,
 )
-from maud.modules.accounts.models import ServiceLink
+from maud.modules.accounts.models import PolicyProvider
 from maud.modules.accounts.screens import product_or_404
 from maud.shared.errors import DomainError
 from maud.shared.screens import actor_id
 
 
 @login_required
-@permission_required("accounts.change_servicelink", raise_exception=True)
+@permission_required("accounts.change_policyprovider", raise_exception=True)
 @require_POST
 def unlink(request: HttpRequest, product_id: UUID, link_id: UUID) -> HttpResponse:
     product = product_or_404(product_id)
-    link = ServiceLink.objects.filter(pk=link_id).first()
+    link = PolicyProvider.objects.filter(pk=link_id).first()
     if link is None or link.policy_id != product.policy_id:
         raise Http404
-    back = (
-        reverse("accounts_detail", args=[product.id, link.account_id])
-        if link.account_id
-        else reverse("accounts_product", args=[product.id])
-    )
+    if request.GET.get("from") == "providers":
+        back = reverse("accounts_providers", args=[product.id])
+    else:
+        back = reverse("accounts_product", args=[product.id])
     try:
         exit_date = date.fromisoformat(request.POST.get("exit_date", ""))
     except ValueError:

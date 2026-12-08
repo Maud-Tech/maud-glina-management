@@ -12,10 +12,11 @@ uv run python manage.py export_openapi_schema --api maud.config.api.api --indent
 | Item | Regra |
 |---|---|
 | Base | `/api/v1/` (versão no caminho; mudança incompatível = `/v2/`) |
-| Autenticação | Header `X-Api-Key` (`shared/http.py`). Esquema definitivo (HMAC, mTLS, OAuth) combinado com cada parceiro |
-| Idempotência | Todo POST de comando exige `Idempotency-Key` (≤ 200 chars). Repetir com o mesmo corpo devolve a mesma resposta. Mesma chave com corpo diferente → 409 `idempotency_key_reused` |
-| Erros | JSON `{"code": "...", "message": "..."}`. `code` é estável (inglês), `message` é para humanos |
-| HTTP | 401 sem chave · 404 `not_found` · 409 conflito · 422 regra de negócio violada |
+| Autenticação | Header `X-Api-Key` (`shared/http.py`) com escopo `read` ou `write` por cliente (ADR 0013). Esquema definitivo (HMAC, mTLS, OAuth) combinado com cada parceiro |
+| Idempotência | Todo comando (POST, PUT, PATCH) exige `Idempotency-Key` (≤ 200 chars). Repetir com o mesmo corpo devolve a mesma resposta. Mesma chave com corpo diferente → 409 `idempotency_key_reused` |
+| Erros | JSON `{"code": "...", "message": "..."}`. `code` é estável (inglês), `message` é para humanos. Corpo ou parâmetro fora do formato: `400 invalid_request` com `fields: [{"field", "message"}]` |
+| HTTP | 400 `invalid_request` · 401 sem chave · 403 `forbidden` (chave sem o escopo) · 404 `not_found` · 409 conflito · 422 regra de negócio violada |
+| Ensaio | Comando com `?dry_run=true` confere tudo e não grava: `200` com o que seria gravado |
 | Números | Decimais como string JSON (`"1234.56"`, `"10.12345678"`), nunca float |
 | Datas | Instantes em ISO-8601 UTC; data-base como `YYYY-MM-DD` |
 | operationId | `<módulo>_<função>` (ex.: `example_post_item`); não muda quando arquivos mudam de lugar |
@@ -43,6 +44,11 @@ Envelope enviado pelo Worker (`integration/adapters/webhook/`):
 | Evento | Quando |
 |---|---|
 | `example.item_created` | Item cadastrado (módulo de demonstração) |
+
+## Contratos internos
+
+- `read-api.md`: leitura de produtos e apólices.
+- `write-api.md`: cadastro de produtos, apólices, regulamento, contas e custos (e a criação completa numa chamada).
 
 ## Um arquivo por parceiro
 

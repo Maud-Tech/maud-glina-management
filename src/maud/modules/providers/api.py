@@ -22,13 +22,18 @@ from maud.shared.errors import DomainError
 INSURER = ProviderRole.INSURER.value
 CUSTODIAN = ProviderRole.CUSTODIAN.value
 BROKER = ProviderRole.BROKER.value
-MANAGER = ProviderRole.MANAGER.value
+ASSET_MANAGER = ProviderRole.ASSET_MANAGER.value
+SECURITIZER = ProviderRole.SECURITIZER.value
+STRUCTURER = ProviderRole.STRUCTURER.value
 ADMINISTRATOR = ProviderRole.ADMINISTRATOR.value
 ROLES = tuple(role.value for role in ProviderRole)
 
 
+LEGACY_ROLE_LABELS = {"MANAGER": "Gestora de recursos"}  # código antigo, ainda no histórico
+
+
 def role_label(role: str) -> str:
-    return dict(ServiceProvider.Role.choices).get(role, role)
+    return dict(ServiceProvider.Role.choices).get(role) or LEGACY_ROLE_LABELS.get(role, role)
 
 
 @dataclass(frozen=True)
@@ -53,6 +58,16 @@ def provider_choices(role: str) -> list[tuple[str, str]]:
         ((str(pid), names.get(eid, "")) for pid, eid in providers.items()),
         key=lambda option: option[1].lower(),
     )
+
+
+def structurer() -> ProviderView | None:
+    """A estruturadora: a empresa dona da instalação (só um prestador ativo tem o papel)."""
+    provider_id = (
+        ServiceProvider.objects.filter(roles__contains=[STRUCTURER], archived_at__isnull=True)
+        .values_list("id", flat=True)
+        .first()
+    )
+    return provider_view(provider_id) if provider_id else None
 
 
 def provider_view(provider_id: UUID) -> ProviderView | None:

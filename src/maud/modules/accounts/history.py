@@ -3,7 +3,7 @@
 from datetime import timedelta
 from uuid import UUID
 
-from maud.modules.accounts.models import AccountChange, FeeSchedule, PolicyAccount, ServiceLink
+from maud.modules.accounts.models import AccountChange, FeeSchedule, PolicyAccount, PolicyProvider
 from maud.shared.clock import get_clock
 
 FEE_FIELDS = (
@@ -51,7 +51,7 @@ def fee_snapshot(fee: FeeSchedule) -> dict[str, object]:
     return snapshot
 
 
-def link_snapshot(link: ServiceLink) -> dict[str, object]:
+def link_snapshot(link: PolicyProvider) -> dict[str, object]:
     return {"provider": str(link.provider_id), "role": link.role}
 
 

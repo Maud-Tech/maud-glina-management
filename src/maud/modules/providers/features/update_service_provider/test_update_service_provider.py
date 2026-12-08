@@ -61,3 +61,29 @@ def test_archived_provider_does_not_change_and_is_archived_once(actor: Any, bank
     with pytest.raises(DomainError) as error:
         archive(ArchiveServiceProviderCommand(actor_id=actor.id, provider_id=provider.id))
     assert error.value.code == "provider_archived"
+
+
+def test_structurer_role_is_refused_while_another_company_has_it(
+    actor: Any, bank: Any, insurer: Any
+) -> None:
+    owner = register(
+        RegisterServiceProviderCommand(actor_id=actor.id, entity_id=bank.id, roles=("STRUCTURER",))
+    )
+    other = register(
+        RegisterServiceProviderCommand(actor_id=actor.id, entity_id=insurer.id, roles=("INSURER",))
+    )
+    same = execute(
+        UpdateServiceProviderCommand(
+            actor_id=actor.id, provider_id=owner.id, roles=("STRUCTURER",), notes="dona"
+        )
+    )
+
+    with pytest.raises(DomainError) as error:
+        execute(
+            UpdateServiceProviderCommand(
+                actor_id=actor.id, provider_id=other.id, roles=("INSURER", "STRUCTURER")
+            )
+        )
+
+    assert same.notes == "dona"
+    assert error.value.code == "provider_structurer_taken"

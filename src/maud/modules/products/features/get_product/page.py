@@ -225,16 +225,17 @@ def documents_view(detail: ProductDetail) -> list[dict[str, Any]]:
 
 
 def nav_tabs(product_id: UUID, user: Any) -> list[dict[str, str]]:
-    """As abas do produto. Contas (módulo accounts) entra depois de Apólice, pelo nome da rota:
-    este módulo não importa o accounts, que fica acima dele nas camadas."""
+    """As abas do produto. Prestadores e custos e Contas (módulo accounts) entram depois de
+    Apólice, pelo nome da rota: este módulo não importa o accounts, que fica acima dele."""
     tabs = [{"key": key, "label": label, "url": f"?tab={key}"} for key, label in TABS]
     if user.has_perm("accounts.view_policyaccount"):
-        accounts = {
-            "key": "accounts",
-            "label": "Contas",
-            "url": reverse("accounts_product", args=[product_id]),
-        }
-        tabs.insert(3, accounts)
+        own = [
+            ("providers", "Prestadores e custos", "accounts_providers"),
+            ("accounts", "Contas", "accounts_product"),
+        ]
+        for offset, (key, label, route) in enumerate(own):
+            url = reverse(route, args=[product_id])
+            tabs.insert(3 + offset, {"key": key, "label": label, "url": url})
     return tabs
 
 

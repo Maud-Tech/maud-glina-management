@@ -10,7 +10,7 @@ Três repositórios: `maud-glina-api` (porteiro, AWS), `maud-glina-shareholder` 
 - **Pode ser vendido sozinho.** Por isso **não sabe que o app de passivo existe**: nunca chama o passivo, e nenhum nome, endereço ou tabela dele aparece no código daqui.
 - **Não conhece cliente.** Nada de cliente, pedaço, reserva ou venda neste repositório.
 - **Banco próprio.** Nenhuma tabela em comum com outro app. Nenhum banco tem rota de fora.
-- **A API é só de leitura e interna:** fechamento por apólice, data e versão; total conferido; pendências.
+- **A API é interna:** leitura (fechamento por apólice, data e versão; total conferido; pendências) e cadastro de produto, apólice, regulamento, contas e custos pelas mesmas slices da tela, com chave de escrita ([ADR 0013](docs/adr/0013-write-api-for-registration.md)).
 - **White label, uma instalação por gestora** ([ADR 0010](docs/adr/0010-web-screens-white-label.md)). Toda a operação é por tela, em Django + htmx, no padrão de [`docs/ui.md`](docs/ui.md). Todo cadastro tem tela; o admin é só leitura.
 - **Versão publicada nunca é editada.** Reprocessar gera versão nova; a antiga fica gravada.
 - **Falta de informação sai como preliminar**, com as pendências nomeadas, nunca como estimativa escondida.
@@ -36,9 +36,10 @@ Camadas, de baixo para cima. Um módulo **só importa módulos abaixo dele** e *
 | 6 | `modules/products/` | Produtos da vitrine, regulamento (mandato) com versões e limites, apólices, documentos e histórico |
 | 7 | `modules/accounts/` | Contas da apólice, custodiante e corretora, conciliação, tabelas de custo e histórico |
 | 8 | `modules/positions/` | Posições diárias de ativos e caixa, individualizadas por conta da apólice |
-| 9 | `modules/example/` | **Demonstração** (não é negócio): a forma de um módulo e das slices de referência. Apagar quando existir um módulo real |
-| 10 | `integration/` | Bordas: adapters de parceiros e entrega do outbox (webhook) |
-| 11 | `jobs/`, `web/`, `config/` | Entrypoints: Worker (agenda), telas (casca, login, painel) e API/URLs |
+| 9 | `modules/onboarding/` | Criação completa pela API: produto, apólice, regulamento e contas numa transação, orquestrando as slices de `products` e `accounts`. Sem tabelas |
+| 10 | `modules/example/` | **Demonstração** (não é negócio): a forma de um módulo e das slices de referência. Apagar quando existir um módulo real |
+| 11 | `integration/` | Bordas: adapters de parceiros e entrega do outbox (webhook) |
+| 12 | `jobs/`, `web/`, `config/` | Entrypoints: Worker (agenda), telas (casca, login, painel) e API/URLs |
 
 Módulo novo entra nesta tabela, entre `shared/` e `integration/`, na ordem de dependência (skill `new-module`).
 

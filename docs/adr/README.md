@@ -19,3 +19,5 @@ As decisões 0001–0007 vêm do boilerplate e valem para todo projeto criado a 
 | 0010 | Telas no próprio app, em Django, com a identidade de cada gestora (white label) | aceito |
 | 0011 | Toda rota protegida e Swagger desde o começo | aceito |
 | 0012 | O products pergunta ao accounts se a apólice tem conta ativa e custo da seguradora | aceito |
+| 0013 | Cadastro de produtos e apólices também pela API, com chave por cliente e escopo | aceito |
+| 0014 | Cada papel de prestador fica num lugar; uma tela só para todos | aceito |

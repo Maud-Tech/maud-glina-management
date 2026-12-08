@@ -1,4 +1,7 @@
-"""Erros de negócio. A API traduz: NotFound→404, Conflict→409, demais→422 (ver maud.config.api)."""
+"""Erros de negócio. A API traduz: NotFound→404, Conflict→409, Forbidden→403, demais→422.
+
+Tradução em maud.config.api.
+"""
 
 
 class DomainError(Exception):
@@ -19,3 +22,9 @@ class NotFoundError(DomainError):
 
 class ConflictError(DomainError):
     code = "conflict"
+
+
+class ForbiddenError(DomainError):
+    """Quem chamou é conhecido, mas não tem permissão para esta rota (ex.: chave sem escopo)."""
+
+    code = "forbidden"

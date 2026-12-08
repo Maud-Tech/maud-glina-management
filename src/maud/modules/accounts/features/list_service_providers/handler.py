@@ -1,8 +1,8 @@
 """Prestadores de uma apólice ou de uma conta, cada um com o custo que vale hoje.
 
-Slice de CONSULTA (só lê). Apólice: a seguradora e os vinculados à apólice. Conta: custodiante,
-corretora e os vinculados à conta. Ordem: os da apólice/conta primeiro, depois os vinculados por
-nome.
+Slice de CONSULTA (só lê). Apólice: a seguradora e os vinculados à apólice. Conta: custodiante
+e corretora (a conta não recebe vínculo). Ordem: os da apólice/conta primeiro, depois os
+vinculados por nome.
 """
 
 from dataclasses import dataclass
@@ -59,7 +59,7 @@ def execute(query: ListServiceProvidersQuery) -> list[ServiceProviderItem]:
             .first()
             or ""
         )
-    links = list(open_links(**owner))
+    links = list(open_links(query.policy_id)) if query.policy_id is not None else []
     names = provider_names([pid for pid, _ in fixed if pid] + [link.provider_id for link in links])
     today = get_clock().now().date()
 

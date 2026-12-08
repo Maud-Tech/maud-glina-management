@@ -1,6 +1,6 @@
 # 0008: Este serviço é o app de gestão da arquitetura Glina e pode ser vendido sozinho
 
-Status: aceito (26/11/2026)
+Status: aceito (26/11/2026). O item "API só de leitura" foi revisado pelo [ADR 0013](0013-write-api-for-registration.md).
 
 ## Contexto
 A arquitetura Glina ([desenho](../glina-architecture.svg)) tem três peças, cada uma num repositório:

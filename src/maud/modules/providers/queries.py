@@ -5,8 +5,9 @@ from uuid import UUID
 from django.core.exceptions import ValidationError
 
 from maud.modules.entities.api import reference_queryset
+from maud.modules.providers.domain.provider import ProviderRole
 from maud.modules.providers.models import ServiceProvider
-from maud.shared.errors import DomainError, NotFoundError
+from maud.shared.errors import ConflictError, DomainError, NotFoundError
 
 COMPANY_KIND = "COMPANY"  # Entity.Kind.COMPANY do módulo entities
 
@@ -34,6 +35,24 @@ def company_name(entity_id: UUID) -> str:
     if row["entity_kind"] != COMPANY_KIND:
         raise DomainError("Prestador tem de ser pessoa jurídica.", code="provider_must_be_company")
     return str(row["display_name"])
+
+
+def check_single_structurer(roles: tuple[str, ...], provider_id: UUID | None = None) -> None:
+    """A estruturadora é a empresa dona da instalação: só um prestador ativo tem o papel."""
+    if ProviderRole.STRUCTURER.value not in roles:
+        return
+    holders = ServiceProvider.objects.filter(
+        roles__contains=[ProviderRole.STRUCTURER.value], archived_at__isnull=True
+    )
+    if provider_id is not None:
+        holders = holders.exclude(pk=provider_id)
+    other = holders.values_list("entity_id", flat=True).first()
+    if other is not None:
+        name = entity_names([other]).get(other, "Outra empresa")
+        raise ConflictError(
+            f"{name} já é a estruturadora. Só uma empresa pode ter esse papel.",
+            code="provider_structurer_taken",
+        )
 
 
 def entity_names(entity_ids: list[UUID]) -> dict[UUID, str]:

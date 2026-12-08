@@ -15,6 +15,49 @@ Modelo:
 
 ---
 
+## 2026-12-08 · products · cadastro simples de produto pela API
+- **O que mudou:** em `POST /api/v1/products`, `launch_date` passou a ser opcional com padrão na data do envio (relógio do sistema). O corpo mínimo é código, nome e moeda-base; descrição e encerramento são opcionais. A tela não muda.
+- **Por quê:** o cliente cadastra o produto pelo porteiro sem conhecer a seguradora; a apólice e o resto da configuração são feitos aqui depois. O acompanhamento é o status do produto (`DRAFT` até ser ativado).
+- **Pendente / atenção:** rota correspondente no porteiro (`maud-glina-api`).
+- **Autor:** Victor (+ IA)
+
+## 2026-12-08 · accounts, providers, products · prestadores por lugar e aba Prestadores e custos
+- **O que mudou:**
+  - Cada papel de prestador fica num lugar ([ADR 0014](adr/0014-providers-by-place.md)):
+    - seguradora: na apólice;
+    - securitizadora, gestora de recursos e estruturadora: vínculos da apólice, um por papel (papéis novos `SECURITIZER` e `STRUCTURER`);
+    - estruturadora é a empresa dona da instalação (hoje, a Glina): só um prestador tem o papel, e na apólice só se define o custo dela (nome do papel escolhido pelo Victor, flexível para outra gestora);
+    - custodiante e corretora: na conta, que não recebe mais vínculo.
+  - Nova aba "Prestadores e custos" no produto: centraliza todos os papéis com Adicionar, Alterar, Remover e o custo de cada um.
+  - A aba Contas deixou de ter o bloco de prestadores.
+  - Trocar o prestador de um papel (`replace_service_provider`) encerra o atual e vincula o novo numa transação, pela tela ou por `POST /api/v1/service-links/{id}/replace`.
+- **Por quê:** pedido do Victor em 08/12. Os prestadores não são todos das contas: cada um tem um lugar, e o modelo de custo depende disso. Protótipo aprovado (`docs/ui/providers-by-place-preview.html`).
+- **Pendente / atenção:**
+  - Nomes melhorados (pedido do Victor): a gestora da apólice virou **"Gestora de recursos"** (`MANAGER` → `ASSET_MANAGER`; "gestora" no projeto é quem usa o app) e a tabela de vínculos virou `accounts_policyprovider` (model `PolicyProvider`, era `ServiceLink`), sem a coluna da conta. Permissões `add_servicelink`/`change_servicelink` viraram `add_policyprovider`/`change_policyprovider`. A API continua em `/service-links`.
+  - **Banco: siga esta ordem** (o Django não reconhece o rename junto com a coluna removida e apagaria a tabela com os vínculos):
+    1. rodar `scripts/data/2026-12-08-asset-manager-and-policy-provider.sql` (renomeia tabela, papéis e permissões);
+    2. `makemigrations providers accounts`: no accounts deve sair só "Delete model ServiceLink" + "Create model PolicyProvider";
+    3. `migrate providers`;
+    4. `migrate accounts --fake`.
+  - Comportamento existente que mudou:
+    - vincular em conta deixou de existir (rota da conta removida; `account_id` saiu do corpo da API);
+    - segundo prestador no mesmo papel da apólice passou a ser recusado (`409 service_link_role_taken`);
+    - segunda empresa com o papel de estruturadora passou a ser recusada (`409 provider_structurer_taken`).
+  - Testes existentes ajustados:
+    - `test_fee_only_for_providers_linked_to_the_owner`;
+    - `test_broker_fee_does_not_count_for_activation`;
+    - os de tela em `test_link_pages.py`;
+    - `test_link_needs_the_role_and_is_not_repeated` (o papel recusado agora é um da apólice);
+    - removidos `test_custodian_of_the_account_is_not_linked_again` e `test_account_takes_no_link` (não existe mais vínculo em conta).
+  - Em aberto (perguntas 10 a 15 da sprint): assessor, obrigatoriedade dos papéis, administradora, formas de custo além de mínimo/fixo/% e saída futura.
+- **Autor:** Victor (+ IA)
+
+## 2026-12-07 · shared, products, accounts, onboarding · cadastro pela API
+- **O que mudou:** produto, apólice, regulamento, contas, custos e vínculos de prestador podem ser cadastrados pela API, chamando as mesmas slices da tela. `POST /api/v1/product-setups` (módulo novo `onboarding`) cria tudo numa chamada, numa transação só. Cliente da API no banco (`ApiClient`, só o hash da chave) com escopo `read`/`write`; o histórico mostra "API · <cliente>". Toda escrita exige `Idempotency-Key` e aceita `?dry_run=true`. [ADR 0013](adr/0013-write-api-for-registration.md).
+- **Por quê:** hoje só a tela cadastrava; integrações internas precisam cadastrar de forma segura, prática e no mesmo padrão.
+- **Pendente / atenção:** o humano gera e aplica a migration de `shared` (tabela `shared_apiclient`). Mudou comportamento existente: a rota `POST /example/items` passou a exigir escopo `write`, e erro de formato na API agora é `400 invalid_request` com `fields` (era `422 detail`). Faltam rotas de leitura de empresas e prestadores (os ids vêm da tela). Mexeu em `shared`, `pyproject.toml`, settings, contratos e instruções dos agentes: avisar o time.
+- **Autor:** Victor (+ IA)
+
 ## 2026-12-07 · products · histórico efetivo de preços da apólice
 - **O que mudou:** a API interna passou a listar, por período, a maior versão persistida do preço de cada data, omitindo dias sem preço.
 - **Por quê:** permitir que o Gateway entregue à Glina a série histórica madura sem fabricar lacunas com o fallback temporário.

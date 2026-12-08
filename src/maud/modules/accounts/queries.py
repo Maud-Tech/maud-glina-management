@@ -6,7 +6,7 @@ from uuid import UUID
 from django.core.exceptions import ValidationError
 from django.db.models import Q, QuerySet
 
-from maud.modules.accounts.models import FeeSchedule, PolicyAccount, ServiceLink
+from maud.modules.accounts.models import FeeSchedule, PolicyAccount, PolicyProvider
 from maud.modules.entities.api import reference_queryset
 from maud.modules.products.api import PolicyView, policy_view
 from maud.modules.providers.api import ProviderView, provider_view
@@ -82,15 +82,9 @@ def fee_in_force(
     return fees.filter(effective_from__lte=on).order_by("-effective_from").first()
 
 
-def open_links(
-    *, policy_id: UUID | None = None, account_id: UUID | None = None
-) -> QuerySet[ServiceLink]:
-    """Vínculos em aberto da conta ou da própria apólice (sem as contas)."""
-    links = ServiceLink.objects.filter(ended_at__isnull=True)
-    if account_id is not None:
-        return links.filter(account_id=account_id)
-    assert policy_id is not None
-    return links.filter(policy_id=policy_id, account__isnull=True)
+def open_links(policy_id: UUID) -> QuerySet[PolicyProvider]:
+    """Vínculos em aberto da apólice (a conta não recebe vínculo)."""
+    return PolicyProvider.objects.filter(policy_id=policy_id, ended_at__isnull=True)
 
 
 def fees_in_force_bulk(
@@ -109,7 +103,6 @@ def fees_in_force_bulk(
     )
 
 
-def open_links_bulk(*, policy_ids: list[UUID], account_ids: list[UUID]) -> list[ServiceLink]:
-    """Vínculos em aberto de muitas apólices (só da apólice) e contas, numa consulta só."""
-    owners = Q(policy_id__in=policy_ids, account__isnull=True) | Q(account_id__in=account_ids)
-    return list(ServiceLink.objects.filter(owners, ended_at__isnull=True))
+def open_links_bulk(policy_ids: list[UUID]) -> list[PolicyProvider]:
+    """Vínculos em aberto de muitas apólices, numa consulta só."""
+    return list(PolicyProvider.objects.filter(policy_id__in=policy_ids, ended_at__isnull=True))

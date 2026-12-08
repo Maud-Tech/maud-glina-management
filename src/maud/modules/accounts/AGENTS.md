@@ -1,8 +1,8 @@
 # accounts: contas da apólice e custos
 
 Responsável por: as contas de cada apólice (onde ficam os ativos), quem custodia e quem executa,
-a forma de operação, os dados para conciliação, os prestadores vinculados à apólice e às contas
-(gestora, administradora...), as tabelas de custo de cada prestador e o histórico disso.
+a forma de operação, os dados para conciliação, os prestadores vinculados à apólice
+(securitizadora, gestora, estruturadora), as tabelas de custo de cada prestador e o histórico disso.
 Não faz: posições, extratos, conciliação e cálculo da provisão de custo (entregas futuras);
 cadastro de empresas (`entities`) e de papéis (`providers`); apólice (`products`).
 
@@ -28,7 +28,12 @@ Depende de: `products` (apólice, pela fachada `policy_view`/`expired_policy_ids
   Mínimo = piso do variável; variável em % a.a., linear ou exponencial, base 252/360/365
   (padrão 252); provisão diária ou mensal (mensal pede o dia do mês, 1 a 31; mês curto usa o
   último dia); cobrança mensal, proporcional. Ativar a conta olha só o custo do custodiante.
-- Vínculo (`ServiceLink`): prestador ativo, com o papel, ligado à apólice ou a uma conta; não
+- Cada papel fica num lugar (`domain/placement.py`, ADR 0014): seguradora na apólice
+  (`products`); securitizadora, gestora de recursos e estruturadora vínculo da apólice, um por papel
+  (`409 service_link_role_taken`); administradora vínculo da apólice (papel antigo); custodiante e
+  corretora campos da conta. Conta não recebe vínculo (`422 provider_role_wrong_place`).
+- Vínculo (`PolicyProvider`, tabela `accounts_policyprovider`; na API `/service-links`):
+  prestador ativo, com o papel, ligado à apólice (não há coluna de conta); não
   repete vínculo aberto nem quem já é seguradora/custodiante/corretora da dona. Desvincular pede
   a data de saída (entre o dia do vínculo e hoje; `exit_date`) e o prestador não ganha custo novo;
   versões e histórico ficam. Seguradora e custodiante não são vínculos: não saem por aqui.
@@ -46,10 +51,19 @@ Depende de: `products` (apólice, pela fachada `policy_view`/`expired_policy_ids
   pendências e contas ativas. Nada de valor de custo (pode ser repassada pela API externa).
   Contrato: `docs/contracts/read-api.md`.
 
+## API de escrita (chave com escopo `write`, ADR 0013)
+Mesmo handler da tela; `Idempotency-Key` obrigatório; `?dry_run=true` (`shared/api_writes.py`).
+- `POST /policies/{id}/accounts`, `PATCH /accounts/{id}`, `POST /accounts/{id}/status`
+- `POST /fee-schedules` (dona: `policy_id` ou `account_id`)
+- `POST /service-links`, `POST /service-links/{id}/unlink`, `POST /service-links/{id}/replace`
+  Contrato: `docs/contracts/write-api.md`.
+
 ## Fachada (api.py)
 - `operations_panel()`: números do painel operacional (usado pela casca `web`): produtos por
   status, apólices, contas, pendências, metas de retorno e custo contratado. Retorno e patrimônio
   ficam vazios (`has_closing` falso) até existir fechamento.
+- Escrita para a criação completa (`onboarding`, ADR 0013): `open_account`,
+  `create_fee_schedule`, `change_account_status`, `ACCOUNT_ACTIVE` e os corpos/respostas das rotas.
 
 ## Slices
 - `open_account`: abre a conta em rascunho.
@@ -57,7 +71,10 @@ Depende de: `products` (apólice, pela fachada `policy_view`/`expired_policy_ids
 - `change_account_status`: ativa, inativa ou encerra.
 - `create_fee_schedule`: nova versão da tabela de custo de um prestador da apólice ou da conta.
 - `link_service_provider` / `unlink_service_provider`: vincula e desvincula prestador num papel.
-- `list_service_providers`: prestadores da apólice ou da conta, com o custo em vigor de cada um.
+- `replace_service_provider`: troca o prestador do papel (encerra o atual e vincula o novo, numa
+  transação).
+- `list_service_providers`: prestadores da apólice ou da conta, com o custo em vigor de cada um;
+  `page.py` é a aba Prestadores e custos.
 - `list_policy_accounts`: contas da apólice, com nomes e a versão do custo em vigor.
 - `get_account`: conta com custodiante, corretora e o custo do custodiante em vigor.
 - `list_fee_schedules`: versões da tabela de custo (de um prestador, se pedido), marcando a que
@@ -71,23 +88,31 @@ Depende de: `products` (apólice, pela fachada `policy_view`/`expired_policy_ids
 - `close_accounts_of_expired_policies`: job que encerra contas de apólice expirada.
 
 ## Telas
-Protótipo aprovado: `docs/ui/accounts-preview.html` (cenários em `docs/ui/accounts-scenarios.md`).
-A aba Contas do produto mora aqui (o `products` não importa este módulo): `screens.py` monta o
+Protótipos aprovados: `docs/ui/accounts-preview.html` (cenários em
+`docs/ui/accounts-scenarios.md`) e `docs/ui/providers-by-place-preview.html` (aba Prestadores e
+custos, `docs/ui/providers-by-place-scenarios.md`).
+As abas Prestadores e custos e Contas do produto mora aqui (o `products` não importa este módulo): `screens.py` monta o
 mesmo cabeçalho e abas do produto; o `products` só aponta para a rota pelo nome. Rotas em
-`pages.py`, todas sob `/products/<id>/accounts/`:
-- aba Contas (`list_policy_accounts`): contas, prestadores da apólice com o custo de cada um
-  (bloco `_providers.html`, montado por `screens.provider_section`) e números grandes;
+`pages.py`:
+- `/products/<id>/providers/` aba Prestadores e custos (`list_service_providers/page.py`): seção do
+  produto (seguradora, securitizadora, gestora, estruturadora) e uma por conta (custodiante, corretora),
+  com Adicionar, Alterar, Remover e o custo de cada um; `?from=providers` faz vincular, trocar,
+  desvincular e custo voltarem para ela. A estruturadora é fixa (`providers.structurer()`): a
+  linha mostra a empresa dona e só tem "Cadastrar custo" (vincula e segue para o custo).
+As demais sob `/products/<id>/accounts/`:
+- aba Contas (`list_policy_accounts`): contas e números grandes; os prestadores ficam na outra aba;
 - `new/` e `<conta>/edit/` (`open_account`, `update_account`, mesmo template);
 - `<conta>/` detalhe (`get_account`): prestadores e custos (mesmo bloco), operação, conciliação,
   histórico;
-- `links/` e `<conta>/links/` POST vincular; `links/<vínculo>/end/` POST desvincular, com
-  confirmação e motivo;
+- `links/` POST vincular (só na apólice: a conta não recebe vínculo);
+  `links/<vínculo>/end/` POST desvincular, com confirmação e motivo; `links/<vínculo>/replace/`
+  POST trocar (`add_policyprovider` e `change_policyprovider`);
 - `<conta>/status/` POST com confirmação (`change_account_status`);
 - `<conta>/fees/new/` e `fees/new/` versão nova do custo (`create_fee_schedule`); `?provider=`
   escolhe o prestador (sem ele: custodiante / seguradora; não ligado = 404), com o valor anterior
   ao lado e o exemplo de um dia nas duas convenções.
 - Permissões: `view`/`add`/`change` em `policyaccount`; `add_feeschedule` para custo;
-  `add_servicelink` para vincular e `change_servicelink` para desvincular.
+  `add_policyprovider` para vincular e `change_policyprovider` para desvincular.
 - Apoio: `display.py` (rótulos, resumo do custo, exemplo, histórico) e `screens.py`.
 
 ## Fora das slices
@@ -99,5 +124,6 @@ mesmo cabeçalho e abas do produto; o `products` só aponta para a rota pelo nom
 ## domain/
 - `account.py`: dados, status e transições, vigência dentro da apólice, corretora obrigatória.
 - `pendencies.py`: o que falta no cadastro da apólice.
+- `placement.py`: onde cada papel fica (vínculo da apólice ou não; conta não recebe vínculo).
 - `fees.py`: termos do custo (com o dia da provisão mensal), versão nova depois da anterior e
   motivo.

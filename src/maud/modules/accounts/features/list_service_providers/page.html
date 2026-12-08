@@ -1,0 +1,68 @@
+{% extends "web/base.html" %}
+{% block title %}Prestadores e custos · {{ product.code }}{% endblock %}
+{% block crumb %}<a href="{% url 'products_list' %}">Produtos</a> / <span>{{ product.code }}</span>{% endblock %}
+{% block content %}
+{% include "modules/accounts/_product_head.html" %}
+{% if not policy %}
+<section class="sec"><div><h2>Prestadores e custos</h2></div>
+  <div><p class="empty">Cadastre a apólice para informar os prestadores.</p><a class="link" href="{% url 'products_detail' product.id %}?tab=policy">Ir para a apólice <span aria-hidden="true">→</span></a></div></section>
+{% else %}
+<div class="stats">
+  <div class="stat"><span class="kicker">Prestadores</span><b>{{ filled_count }}</b><span>{% if missing %}{{ missing|length }} papé{{ missing|length|pluralize:"l,is" }} não informado{{ missing|length|pluralize }}{% else %}todos os papéis informados{% endif %}</span></div>
+  <div class="stat"><span class="kicker">Custos em vigor</span><b>{{ fee_count }} de {{ filled_count }}</b><span>{% if without_fee %}{{ without_fee }} prestador{{ without_fee|pluralize:"es" }} sem custo{% else %}todos com custo{% endif %}</span></div>
+  <div class="stat"><span class="kicker">Taxa anual somada</span><b>{{ totals.rate }}</b><span>{% if totals.fixed %}+ {{ totals.fixed }} por mês em custos fixos{% else %}sem custos fixos{% endif %}</span></div>
+</div>
+{% if missing %}<ul class="checks provider-missing"><li class="err"><i class="ti ti-alert-circle" aria-hidden="true"></i>{{ missing|join:", " }} não informada{{ missing|length|pluralize }}.</li></ul>{% endif %}
+
+<section class="sec"><div><h2>Produto</h2></div><div>
+  <ul class="providers role-rows">{% for row in product_rows %}{% include "modules/accounts/features/list_service_providers/_row.html" with scope="policy" %}{% endfor %}</ul>
+</div></section>
+
+{% for section in account_sections %}
+<section class="sec"><div class="sec-head"><h2>Conta {{ section.account.external_id }}</h2><span>{{ section.type }} · {{ section.account.currency }}</span><span class="tag {{ section.style }}">{{ section.status }}</span><div class="grow"></div><a class="link" href="{{ section.url }}">Abrir conta <span aria-hidden="true">→</span></a></div><div>
+  <ul class="providers role-rows">{% for row in section.rows %}{% include "modules/accounts/features/list_service_providers/_row.html" with scope="account" open=section.open %}{% endfor %}</ul>
+</div></section>
+{% empty %}
+<section class="sec"><div><h2>Contas</h2></div><div><p class="empty">Nenhuma conta aberta. Custodiante e corretora são informados ao abrir a conta.</p><a class="link" href="{% url 'accounts_product' product.id %}">Ir para Contas <span aria-hidden="true">→</span></a></div></section>
+{% endfor %}
+
+{% for row in product_rows %}
+  {% if row.fixed %}
+  {% elif row.link_id and can_change %}
+<dialog class="confirm" id="replace-{{ row.link_id }}" aria-labelledby="replace-{{ row.link_id }}-title">
+  <form method="post" action="{% url 'accounts_replace' product.id row.link_id %}">{% csrf_token %}
+    <h2 id="replace-{{ row.link_id }}-title">Alterar {{ row.role_label|lower }}</h2>
+    <p>{{ row.name }} deixa de atuar na data de saída informada. As versões de custo e o histórico são preservados.</p>
+    <div class="f"><label for="replace-provider-{{ row.link_id }}">Novo prestador</label>
+      <select class="in" id="replace-provider-{{ row.link_id }}" name="provider_id" required><option value="">Selecione</option>{% for value, name in row.choices %}<option value="{{ value }}">{{ name }}</option>{% endfor %}</select>
+      <div class="msg">Somente prestadores cadastrados com o papel de {{ row.role_label|lower }}. <a class="link" href="{% url 'providers_new' %}">Cadastrar prestador</a></div></div>
+    <div class="f"><label for="replace-exit-{{ row.link_id }}">Data de saída de {{ row.name }}</label><input class="in" type="date" id="replace-exit-{{ row.link_id }}" name="exit_date" value="{{ today|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}" required></div>
+    <div class="f"><label for="replace-reason-{{ row.link_id }}">Motivo</label><textarea class="in" id="replace-reason-{{ row.link_id }}" name="reason" rows="2"></textarea><div class="msg">Registrado no histórico.</div></div>
+    <div class="actions"><button type="button" class="btn" data-dialog-close>Cancelar</button><button type="submit" class="btn primary">Confirmar e cadastrar custo</button></div>
+  </form>
+</dialog>
+<dialog class="confirm" id="unlink-{{ row.link_id }}" aria-labelledby="unlink-{{ row.link_id }}-title">
+  <form method="post" action="{% url 'accounts_unlink' product.id row.link_id %}?from=providers">{% csrf_token %}
+    <h2 id="unlink-{{ row.link_id }}-title">Remover {{ row.name }}?</h2>
+    <p>O papel de {{ row.role_label|lower }} fica sem prestador. As versões de custo e o histórico são preservados.</p>
+    <div class="f"><label for="unlink-exit-{{ row.link_id }}">Data de saída</label><input class="in" type="date" id="unlink-exit-{{ row.link_id }}" name="exit_date" value="{{ today|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}" required></div>
+    <div class="f"><label for="unlink-reason-{{ row.link_id }}">Motivo</label><textarea class="in" id="unlink-reason-{{ row.link_id }}" name="reason" rows="2"></textarea><div class="msg">Registrado no histórico.</div></div>
+    <div class="actions"><button type="button" class="btn" data-dialog-close>Cancelar</button><button type="submit" class="btn danger">Remover</button></div>
+  </form>
+</dialog>
+  {% elif not row.link_id and not row.name and can_link %}
+<dialog class="confirm" id="add-{{ row.role }}" aria-labelledby="add-{{ row.role }}-title">
+  <form method="post" action="{{ link_url }}?from=providers">{% csrf_token %}
+    <h2 id="add-{{ row.role }}-title">Adicionar {{ row.role_label|lower }}</h2>
+    {% if row.choices %}
+    <div class="f"><label for="add-choice-{{ row.role }}">Prestador</label>
+      <select class="in" id="add-choice-{{ row.role }}" name="choice" required><option value="">Selecione</option>{% for value, name in row.choices %}<option value="{{ value }}:{{ row.role }}">{{ name }}</option>{% endfor %}</select>
+      <div class="msg">Somente prestadores cadastrados com o papel de {{ row.role_label|lower }}. <a class="link" href="{% url 'providers_new' %}">Cadastrar prestador</a></div></div>
+    {% else %}<p>Nenhum prestador cadastrado com o papel de {{ row.role_label|lower }}. <a class="link" href="{% url 'providers_new' %}">Cadastrar prestador</a></p>{% endif %}
+    <div class="actions"><button type="button" class="btn" data-dialog-close>Cancelar</button>{% if row.choices %}<button type="submit" class="btn primary">Confirmar e cadastrar custo</button>{% endif %}</div>
+  </form>
+</dialog>
+  {% endif %}
+{% endfor %}
+{% endif %}
+{% endblock %}

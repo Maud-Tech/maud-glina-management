@@ -2,12 +2,13 @@
 
 Passo a passo:
     1. valida papéis e BIC/SWIFT
-    2. trava o prestador; arquivado não muda
+    2. trava o prestador; arquivado não muda; só uma estruturadora na instalação
     3. grava só o que mudou, com a linha de histórico na mesma transação
 
 Tirar um papel não mexe nas contas e apólices que já usam o prestador; elas guardam quem era.
 Erros: 404 provider_not_found
        422 provider_archived, provider_roles_required, provider_role_unknown, provider_bic_invalid
+       409 provider_structurer_taken
 """
 
 from dataclasses import dataclass
@@ -22,7 +23,7 @@ from maud.modules.providers.history import (
     record_provider_change,
 )
 from maud.modules.providers.models import ProviderChange
-from maud.modules.providers.queries import company_name, get_provider
+from maud.modules.providers.queries import check_single_structurer, company_name, get_provider
 from maud.modules.providers.responses import ProviderResponse, provider_response
 
 
@@ -45,6 +46,7 @@ def execute(command: UpdateServiceProviderCommand) -> ProviderResponse:
         # 2. Trava; arquivado não muda
         provider = get_provider(command.provider_id, for_update=True)
         check_active(provider.archived_at is not None)
+        check_single_structurer(roles, provider.id)
 
         # 3. Grava só o que mudou
         before = provider_snapshot(provider)

@@ -56,10 +56,10 @@ def test_panel_adds_every_provider_fee_in_force(
     change_account_status(
         ChangeAccountStatusCommand(actor_id=actor.id, account_id=account.id, status="ACTIVE")
     )
-    manager = provider("Gestora Alfa", "MANAGER")
+    manager = provider("Gestora Alfa", "ASSET_MANAGER")
     link(
         LinkServiceProviderCommand(
-            actor_id=actor.id, provider_id=manager.id, role="MANAGER", policy_id=policy.id
+            actor_id=actor.id, provider_id=manager.id, role="ASSET_MANAGER", policy_id=policy.id
         )
     )
     create_fee(
