@@ -1,1 +1,1 @@
-"""Slices do módulo positions."""
+"""Slices do módulo de posições."""

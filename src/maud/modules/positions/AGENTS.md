@@ -21,7 +21,7 @@ camadas. Vários custodiantes não exigem campo adicional: cada conta já possui
 _(vazia até outro módulo precisar consultar posições)_
 
 ## Slices
-_(nenhuma; somente a tabela-base foi criada)_
+- `list_policy_positions`: consulta os lotes de uma apólice em uma data exata, sem consolidação.
 
 ## domain/
 _(vazio até a implementação do processamento)_

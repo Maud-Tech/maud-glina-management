@@ -8,6 +8,7 @@ from ninja.operation import Operation
 from maud.modules.accounts import routes as accounts_routes
 from maud.modules.assets import routes as assets_routes
 from maud.modules.example import routes as example_routes
+from maud.modules.positions import routes as positions_routes
 from maud.modules.products import routes as products_routes
 from maud.shared.errors import ConflictError, DomainError, NotFoundError
 from maud.shared.http import ApiKey
@@ -44,6 +45,7 @@ api.add_router("/assets", assets_routes.router)
 api.add_router("/products", products_routes.router)
 api.add_router("", products_routes.policy_price_router)
 api.add_router("", products_routes.policy_prices_router)
+api.add_router("", positions_routes.router)
 # Caminho inteiro nas rotas (/policies...): o módulo ganha outros recursos sem mudar prefixo.
 api.add_router("", accounts_routes.router)
 

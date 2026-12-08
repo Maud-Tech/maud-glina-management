@@ -4,7 +4,52 @@ Funções aqui recebem e devolvem tipos simples (nunca models do ORM).
 Mudar uma assinatura deste arquivo é mudança de contrato entre frentes: combine antes.
 """
 
-from maud.modules.assets.models import AssetClassification
+from dataclasses import dataclass
+from uuid import UUID
+
+from maud.modules.assets.models import Asset, AssetClassification
+
+
+@dataclass(frozen=True)
+class AssetIdentifierView:
+    type: str
+    value: str
+    is_primary: bool
+
+
+@dataclass(frozen=True)
+class AssetView:
+    id: UUID
+    name: str
+    short_name: str
+    family: str
+    currency: str
+    identifiers: tuple[AssetIdentifierView, ...]
+
+
+def asset_views(asset_ids: set[UUID]) -> dict[UUID, AssetView]:
+    """Cadastros dos ativos pedidos, indexados por ID e sem expor ORM."""
+    assets = Asset.objects.filter(id__in=asset_ids).prefetch_related("identifiers")
+    return {
+        asset.id: AssetView(
+            id=asset.id,
+            name=asset.name,
+            short_name=asset.short_name,
+            family=asset.asset_family,
+            currency=asset.currency_id,
+            identifiers=tuple(
+                AssetIdentifierView(
+                    type=identifier.identifier_type,
+                    value=identifier.value,
+                    is_primary=identifier.is_primary,
+                )
+                for identifier in sorted(
+                    asset.identifiers.all(), key=lambda item: (item.identifier_type, item.value)
+                )
+            ),
+        )
+        for asset in assets
+    }
 
 
 def asset_class_codes() -> frozenset[str]:

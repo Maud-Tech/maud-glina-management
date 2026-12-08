@@ -55,6 +55,16 @@ def policy_view(policy_id: UUID) -> PolicyView | None:
     )
 
 
+def policy_view_by_product_code(product_code: str) -> PolicyView | None:
+    """A apólice identificada pelo código compartilhado do produto."""
+    policy_id = (
+        Policy.objects.filter(product__code=product_code.strip())
+        .values_list("id", flat=True)
+        .first()
+    )
+    return policy_view(policy_id) if policy_id is not None else None
+
+
 @dataclass(frozen=True)
 class ProductView:
     id: UUID
@@ -201,6 +211,7 @@ __all__ = [
     "expired_policy_ids",
     "policy_overviews",
     "policy_view",
+    "policy_view_by_product_code",
     "product_status_counts",
     "product_status_labels",
     "product_view",
