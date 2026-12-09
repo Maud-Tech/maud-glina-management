@@ -15,6 +15,12 @@ Modelo:
 
 ---
 
+## 2026-12-09 · config · workers concorrentes no Gunicorn
+- **O que mudou:** a API passou a usar workers `gthread`, com quatro threads por worker, timeout de 60 segundos e keep-alive de 5 segundos.
+- **Por quê:** impedir que conexões HTTP lentas ou incompletas ocupem todos os workers síncronos e indisponibilizem a aplicação.
+- **Pendente / atenção:** após o deploy, confirmar `Using worker: gthread` nos logs e monitorar a origem de conexões incompletas na porta da API.
+- **Autor:** Felipe (+ IA)
+
 ## 2026-12-09 · products · lista de produtos com os dados do cadastro
 - **O que mudou:** `GET /api/v1/products` (e `GET /api/v1/products/{product_id}`) passou a trazer também `description`, `launch_date` e `closing_date`, além do `status` e do que já vinha.
 - **Por quê:** pedido do Victor; o Gateway repassa à Glina a lista de produtos com o status e os mesmos campos que ela envia no cadastro. Reaproveita a rota de leitura que já existia, sem rota nova.
@@ -63,7 +69,6 @@ Modelo:
 - **Por quê:** hoje só a tela cadastrava; integrações internas precisam cadastrar de forma segura, prática e no mesmo padrão.
 - **Pendente / atenção:** o humano gera e aplica a migration de `shared` (tabela `shared_apiclient`). Mudou comportamento existente: a rota `POST /example/items` passou a exigir escopo `write`, e erro de formato na API agora é `400 invalid_request` com `fields` (era `422 detail`). Faltam rotas de leitura de empresas e prestadores (os ids vêm da tela). Mexeu em `shared`, `pyproject.toml`, settings, contratos e instruções dos agentes: avisar o time.
 - **Autor:** Victor (+ IA)
-
 ## 2026-12-07 · products · histórico efetivo de preços da apólice
 - **O que mudou:** a API interna passou a listar, por período, a maior versão persistida do preço de cada data, omitindo dias sem preço.
 - **Por quê:** permitir que o Gateway entregue à Glina a série histórica madura sem fabricar lacunas com o fallback temporário.
