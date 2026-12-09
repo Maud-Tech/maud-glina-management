@@ -15,6 +15,12 @@ Modelo:
 
 ---
 
+## 2026-12-09 · products · lista de produtos com os dados do cadastro
+- **O que mudou:** `GET /api/v1/products` (e `GET /api/v1/products/{product_id}`) passou a trazer também `description`, `launch_date` e `closing_date`, além do `status` e do que já vinha.
+- **Por quê:** pedido do Victor; o Gateway repassa à Glina a lista de produtos com o status e os mesmos campos que ela envia no cadastro. Reaproveita a rota de leitura que já existia, sem rota nova.
+- **Pendente / atenção:** campos novos, nada removido: quem já lia continua funcionando. Contrato (`openapi.json`) regenerado.
+- **Autor:** Victor (+ IA)
+
 ## 2026-12-08 · products · cadastro simples de produto pela API
 - **O que mudou:** em `POST /api/v1/products`, `launch_date` passou a ser opcional com padrão na data do envio (relógio do sistema). O corpo mínimo é código, nome e moeda-base; descrição e encerramento são opcionais. A tela não muda.
 - **Por quê:** o cliente cadastra o produto pelo porteiro sem conhecer a seguradora; a apólice e o resto da configuração são feitos aqui depois. O acompanhamento é o status do produto (`DRAFT` até ser ativado).

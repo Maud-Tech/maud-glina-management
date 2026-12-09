@@ -132,3 +132,33 @@ def test_without_active_account_and_insurer_fee_the_policy_is_not_ready_to_sell(
 
     assert body["accepts_operations"] is False
     assert body["operation_blockers"] == ["active_account_missing", "insurer_fee_missing"]
+
+
+def test_list_brings_the_registration_fields_and_status(
+    client: Client, actor: Any, usd: Any
+) -> None:
+    create_product(
+        CreateProductCommand(
+            actor_id=actor.id,
+            code="202612000001",
+            name="Glina USD Global",
+            description="Carteira global.",
+            base_currency="USD",
+            launch_date=TODAY,
+        )
+    )
+
+    body = client.get(URL, {"status": "DRAFT"}, headers=KEY).json()
+
+    item = next(item for item in body["items"] if item["code"] == "202612000001")
+    assert {
+        key: item[key]
+        for key in ("name", "status", "base_currency", "description", "launch_date", "closing_date")
+    } == {
+        "name": "Glina USD Global",
+        "status": "DRAFT",
+        "base_currency": "USD",
+        "description": "Carteira global.",
+        "launch_date": TODAY.isoformat(),
+        "closing_date": None,
+    }

@@ -3,9 +3,10 @@
 Filtros: trecho do código, do nome, do número da apólice ou do nome da seguradora; status; se
 aceita operações hoje; alterados desde um instante; um produto só (`product_id`) ou alguns
 (`product_ids`).
-Cada linha traz a versão do regulamento que vale hoje (com o risco), a apólice, se aceita
-operações (e por que não, em `domain/operations.py`) e `updated_at`: o último instante em
-que produto, apólice ou regulamento mudaram (para quem guarda uma cópia saber o que reler).
+Cada linha traz os dados do cadastro (descrição, lançamento e encerramento), a versão do
+regulamento que vale hoje (com o risco), a apólice, se aceita operações (e por que não, em
+`domain/operations.py`) e `updated_at`: o último instante em que produto, apólice ou regulamento
+mudaram (para quem guarda uma cópia saber o que reler).
 """
 
 from dataclasses import dataclass
@@ -32,6 +33,9 @@ class ProductListItem(Schema):
     name: str
     status: str
     base_currency: str
+    description: str = ""
+    launch_date: date | None = None
+    closing_date: date | None = None
     mandate_version: int | None
     mandate_effective_from: date | None = None
     risk_level: int | None
@@ -131,6 +135,9 @@ def execute(query: ListProductsQuery) -> list[ProductListItem]:
                 name=product.name,
                 status=product.status,
                 base_currency=product.base_currency_id,
+                description=product.description,
+                launch_date=product.launch_date,
+                closing_date=product.closing_date,
                 mandate_version=mandate.version if mandate else None,
                 mandate_effective_from=mandate.effective_from if mandate else None,
                 risk_level=mandate.risk_level if mandate else None,

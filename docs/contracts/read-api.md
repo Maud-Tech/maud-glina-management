@@ -18,7 +18,8 @@ com escopo `write`): `write-api.md`.
 | `GET /api/v1/products` | Produtos em ordem de código. Filtros: `search` (código, nome, número da apólice, nome da seguradora), `status`, `accepts_operations` (`true`/`false`), `updated_since` (ISO-8601) |
 | `GET /api/v1/products/{product_id}` | Um produto. 404 `product_not_found` |
 
-Cada produto traz: código, nome, status, moeda-base, apólice (id, número, status, vigência,
+Cada produto traz: código, nome, status (`DRAFT`, `ACTIVE`, `INACTIVE`, `EXPIRED`, `CLOSED`),
+moeda-base, descrição, data de lançamento e de encerramento, apólice (id, número, status, vigência,
 seguradora), regulamento vigente (versão, início, risco), `accepts_operations`,
 `operation_blockers`, `as_of` e `updated_at`.
 
