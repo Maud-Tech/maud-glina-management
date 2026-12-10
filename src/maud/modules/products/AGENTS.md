@@ -84,9 +84,9 @@ com o papel de seguradora (`providers.api.ensure_insurer_role`).
 - `publish_mandate`: publica o rascunho com data de vigência (e motivo, da v2 em diante).
 - `attach_product_document`: anexa PDF ao produto (e à apólice, se for o caso).
 - `archive_product_document`: arquiva o documento.
-- `list_products`: lista com busca (código, nome, apólice, seguradora), status, se aceita
-  operações e alterados desde; versão vigente do regulamento, apólice e bloqueios. Serve a tela
-  e a API de leitura.
+- `list_products`: lista com código exato ou busca (código, nome, apólice, seguradora), status, se
+  aceita operações e alterados desde; todos os termos e limites do regulamento vigente, apólice,
+  seguradora e bloqueios. Serve a tela e a API de leitura.
 - `get_product`: produto com apólice, regulamento vigente, próximo, rascunho, versões e documentos.
 - `list_product_history`: linha do tempo dos dois históricos, do mais novo ao mais antigo.
 - `open_product_document`: entrega o PDF de um documento do produto (só com login).

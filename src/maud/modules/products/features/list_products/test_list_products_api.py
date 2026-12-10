@@ -162,3 +162,19 @@ def test_list_brings_the_registration_fields_and_status(
         "launch_date": TODAY.isoformat(),
         "closing_date": None,
     }
+
+
+@pytest.mark.usefixtures("ready")
+def test_list_filters_exact_code_and_brings_mandate_policy_and_insurer(
+    client: Client, active: ProductResponse, published_mandate: MandateResponse
+) -> None:
+    body = client.get(URL, {"code": active.code}, headers=KEY).json()
+
+    assert body["count"] == 1
+    [item] = body["items"]
+    assert item["code"] == active.code
+    assert item["mandate_id"] == str(published_mandate.id)
+    assert item["liquidity_days"] == published_mandate.liquidity_days
+    assert item["eligible_asset_classes"] == published_mandate.eligible_asset_classes
+    assert item["policy_number"] == "AP-0001"
+    assert item["insurer_name"] == "Seguradora Exemplo"

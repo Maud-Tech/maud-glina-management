@@ -25,6 +25,7 @@ from maud.shared.errors import NotFoundError
 @paginate(LimitOffsetPagination)
 def get_products(
     request: HttpRequest,
+    code: str | None = None,
     search: str | None = None,
     status: str | None = None,
     accepts_operations: bool | None = None,
@@ -32,6 +33,7 @@ def get_products(
 ) -> list[ProductListItem]:
     return execute(
         ListProductsQuery(
+            code=code,
             search=search,
             status=status,
             accepts_operations=accepts_operations,

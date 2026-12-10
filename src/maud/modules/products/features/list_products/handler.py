@@ -1,8 +1,8 @@
 """Listar produtos. Slice de CONSULTA (só lê). Serve a tela e a API de leitura.
 
-Filtros: trecho do código, do nome, do número da apólice ou do nome da seguradora; status; se
-aceita operações hoje; alterados desde um instante; um produto só (`product_id`) ou alguns
-(`product_ids`).
+Filtros: código exato; trecho do código, do nome, do número da apólice ou do nome da seguradora;
+status; se aceita operações hoje; alterados desde um instante; um produto só (`product_id`) ou
+alguns (`product_ids`).
 Cada linha traz os dados do cadastro (descrição, lançamento e encerramento), a versão do
 regulamento que vale hoje (com o risco), a apólice, se aceita operações (e por que não, em
 `domain/operations.py`) e `updated_at`: o último instante em que produto, apólice ou regulamento
@@ -27,6 +27,14 @@ from maud.modules.products.readiness import NOT_READY, readiness
 from maud.shared.clock import get_clock
 
 
+class ExposureLimitListItem(Schema):
+    id: UUID
+    dimension: str
+    target: str
+    min_pct: Decimal
+    max_pct: Decimal
+
+
 class ProductListItem(Schema):
     id: UUID
     code: str
@@ -37,10 +45,24 @@ class ProductListItem(Schema):
     launch_date: date | None = None
     closing_date: date | None = None
     mandate_version: int | None
+    mandate_id: UUID | None = None
     mandate_effective_from: date | None = None
     risk_level: int | None
     target_return_benchmark: str | None = None
     target_return_spread_pct: Decimal | None = None
+    liquidity_days: int | None = None
+    max_average_term_years: Decimal | None = None
+    eligible_asset_classes: list[str] = Field(default_factory=list)
+    min_initial_amount: Decimal | None = None
+    min_additional_amount: Decimal | None = None
+    subscription_settlement_days: int | None = None
+    min_redemption_amount: Decimal | None = None
+    min_balance_amount: Decimal | None = None
+    redemption_notice_days: int | None = None
+    redemption_settlement_days: int | None = None
+    lock_up_months: int | None = None
+    mandate_notes: str = ""
+    exposure_limits: list[ExposureLimitListItem] = Field(default_factory=list)
     policy_id: UUID | None = None
     policy_number: str | None = None
     policy_status: str | None = None
@@ -56,6 +78,7 @@ class ProductListItem(Schema):
 
 @dataclass(frozen=True)
 class ListProductsQuery:
+    code: str | None = None
     search: str | None = None
     status: str | None = None
     accepts_operations: bool | None = None
@@ -66,6 +89,8 @@ class ListProductsQuery:
 
 def execute(query: ListProductsQuery) -> list[ProductListItem]:
     products = Product.objects.order_by("code")
+    if query.code:
+        products = products.filter(code=query.code.strip())
     if query.product_id is not None:
         products = products.filter(pk=query.product_id)
     if query.product_ids is not None:
@@ -87,9 +112,13 @@ def execute(query: ListProductsQuery) -> list[ProductListItem]:
     # Versão vigente hoje de cada produto, numa consulta só
     today = get_clock().now().date()
     current: dict[UUID, Mandate] = {}
-    for version in Mandate.objects.filter(
-        product_id__in=ids, state=MandateState.PUBLISHED.value, effective_from__lte=today
-    ).order_by("product_id", "effective_from"):
+    for version in (
+        Mandate.objects.filter(
+            product_id__in=ids, state=MandateState.PUBLISHED.value, effective_from__lte=today
+        )
+        .prefetch_related("exposure_limits")
+        .order_by("product_id", "effective_from")
+    ):
         current[version.product_id] = version  # a última de cada produto fica
     policies = {policy.product_id: policy for policy in Policy.objects.filter(product_id__in=ids)}
     insurer_names = dict(
@@ -139,10 +168,41 @@ def execute(query: ListProductsQuery) -> list[ProductListItem]:
                 launch_date=product.launch_date,
                 closing_date=product.closing_date,
                 mandate_version=mandate.version if mandate else None,
+                mandate_id=mandate.id if mandate else None,
                 mandate_effective_from=mandate.effective_from if mandate else None,
                 risk_level=mandate.risk_level if mandate else None,
                 target_return_benchmark=mandate.target_return_benchmark if mandate else None,
                 target_return_spread_pct=mandate.target_return_spread_pct if mandate else None,
+                liquidity_days=mandate.liquidity_days if mandate else None,
+                max_average_term_years=mandate.max_average_term_years if mandate else None,
+                eligible_asset_classes=list(mandate.eligible_asset_classes) if mandate else [],
+                min_initial_amount=mandate.min_initial_amount if mandate else None,
+                min_additional_amount=mandate.min_additional_amount if mandate else None,
+                subscription_settlement_days=(
+                    mandate.subscription_settlement_days if mandate else None
+                ),
+                min_redemption_amount=mandate.min_redemption_amount if mandate else None,
+                min_balance_amount=mandate.min_balance_amount if mandate else None,
+                redemption_notice_days=mandate.redemption_notice_days if mandate else None,
+                redemption_settlement_days=(
+                    mandate.redemption_settlement_days if mandate else None
+                ),
+                lock_up_months=mandate.lock_up_months if mandate else None,
+                mandate_notes=mandate.notes if mandate else "",
+                exposure_limits=(
+                    [
+                        ExposureLimitListItem(
+                            id=limit.id,
+                            dimension=limit.dimension,
+                            target=limit.target,
+                            min_pct=limit.min_pct,
+                            max_pct=limit.max_pct,
+                        )
+                        for limit in mandate.exposure_limits.all()
+                    ]
+                    if mandate
+                    else []
+                ),
                 policy_id=policy.id if policy else None,
                 policy_number=policy.policy_number if policy else None,
                 policy_status=policy.status if policy else None,

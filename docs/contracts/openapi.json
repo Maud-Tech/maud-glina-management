@@ -342,6 +342,22 @@
         "parameters": [
           {
             "in": "query",
+            "name": "code",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Code"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
             "name": "search",
             "schema": {
               "anyOf": [
@@ -2127,6 +2143,40 @@
         "title": "Input",
         "type": "object"
       },
+      "ExposureLimitListItem": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "dimension": {
+            "title": "Dimension",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          },
+          "min_pct": {
+            "title": "Min Pct",
+            "type": "string"
+          },
+          "max_pct": {
+            "title": "Max Pct",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "dimension",
+          "target",
+          "min_pct",
+          "max_pct"
+        ],
+        "title": "ExposureLimitListItem",
+        "type": "object"
+      },
       "PagedProductListItem": {
         "properties": {
           "items": {
@@ -2211,6 +2261,18 @@
             ],
             "title": "Mandate Version"
           },
+          "mandate_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mandate Id"
+          },
           "mandate_effective_from": {
             "anyOf": [
               {
@@ -2255,6 +2317,135 @@
               }
             ],
             "title": "Target Return Spread Pct"
+          },
+          "liquidity_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Liquidity Days"
+          },
+          "max_average_term_years": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Average Term Years"
+          },
+          "eligible_asset_classes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Eligible Asset Classes",
+            "type": "array"
+          },
+          "min_initial_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Initial Amount"
+          },
+          "min_additional_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Additional Amount"
+          },
+          "subscription_settlement_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subscription Settlement Days"
+          },
+          "min_redemption_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Redemption Amount"
+          },
+          "min_balance_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Balance Amount"
+          },
+          "redemption_notice_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Redemption Notice Days"
+          },
+          "redemption_settlement_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Redemption Settlement Days"
+          },
+          "lock_up_months": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lock Up Months"
+          },
+          "mandate_notes": {
+            "default": "",
+            "title": "Mandate Notes",
+            "type": "string"
+          },
+          "exposure_limits": {
+            "items": {
+              "$ref": "#/components/schemas/ExposureLimitListItem"
+            },
+            "title": "Exposure Limits",
+            "type": "array"
           },
           "policy_id": {
             "anyOf": [

@@ -15,6 +15,12 @@ Modelo:
 
 ---
 
+## 2026-12-10 · products · regulamento e seguradora na lista de produtos
+- **O que mudou:** a leitura de produtos ganhou filtro por código exato e passou a incluir todos os termos e limites do regulamento vigente, além dos dados já disponíveis da apólice e seguradora.
+- **Por quê:** fornecer ao Gateway uma visão completa do produto usado nas operações da Glina.
+- **Pendente / atenção:** contrato e OpenAPI mudaram; avisar o time e publicar junto do Gateway e do passivo.
+- **Autor:** Felipe (+ IA)
+
 ## 2026-12-09 · config · workers concorrentes no Gunicorn
 - **O que mudou:** a API passou a usar workers `gthread`, com quatro threads por worker, timeout de 60 segundos e keep-alive de 5 segundos.
 - **Por quê:** impedir que conexões HTTP lentas ou incompletas ocupem todos os workers síncronos e indisponibilizem a aplicação.

@@ -15,7 +15,7 @@ com escopo `write`): `write-api.md`.
 
 | Rota | O que devolve |
 |---|---|
-| `GET /api/v1/products` | Produtos em ordem de código. Filtros: `search` (código, nome, número da apólice, nome da seguradora), `status`, `accepts_operations` (`true`/`false`), `updated_since` (ISO-8601) |
+| `GET /api/v1/products` | Produtos em ordem de código, com regulamento vigente completo, apólice e seguradora. Filtros: `code` exato, `search` (código, nome, número da apólice, nome da seguradora), `status`, `accepts_operations` (`true`/`false`), `updated_since` (ISO-8601) |
 | `GET /api/v1/products/{product_id}` | Um produto. 404 `product_not_found` |
 
 Cada produto traz: código, nome, status (`DRAFT`, `ACTIVE`, `INACTIVE`, `EXPIRED`, `CLOSED`),
