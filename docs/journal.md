@@ -15,6 +15,12 @@ Modelo:
 
 ---
 
+## 2026-12-11 · transactions · boletas e janela diária de edição
+- **O que mudou:** o Management ganhou boletas de compra, venda, transferência, aporte e resgate com pernas explícitas de ativo ou caixa. Uma linha por apólice controla `OPEN X → CLOSED X → OPEN X+1`; boletas são editáveis diretamente apenas enquanto a data ainda está aberta.
+- **Por quê:** registrar os movimentos que futuramente projetarão posições, preservando caixa como `CashAsset` e mantendo compra/venda secundária de cotas fora do Management.
+- **Pendente / atenção:** a interface aguarda aprovação do protótipo `docs/ui/transaction-tickets-preview.png`; o processamento de posições e custos permanece fora desta entrega. O responsável pelo ambiente deve gerar e aplicar a migration de `transactions`.
+- **Autor:** Felipe (+ IA)
+
 ## 2026-12-10 · products · regulamento e seguradora na lista de produtos
 - **O que mudou:** a leitura de produtos ganhou filtro por código exato e passou a incluir todos os termos e limites do regulamento vigente, além dos dados já disponíveis da apólice e seguradora.
 - **Por quê:** fornecer ao Gateway uma visão completa do produto usado nas operações da Glina.

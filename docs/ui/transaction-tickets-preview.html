@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Boletas · Protótipo</title>
+  <style>
+    *{box-sizing:border-box} body{margin:0;background:#031011;color:#f1ede4;font:14px Inter,Arial,sans-serif}
+    .shell{display:grid;grid-template-columns:250px 1fr;min-height:100vh}.side{background:#061719;border-right:1px solid #274044;padding:28px 22px}
+    .brand{font:700 26px Jost,Arial;margin-bottom:42px}.brand b{color:#22bec6}.group{color:#8ba0a2;font-size:12px;margin:24px 0 8px}.nav{padding:11px 14px;border-radius:8px;color:#c5d0cf}.nav.on{background:#123033;border-left:3px solid #22bec6;color:white}
+    main{padding:32px 38px 80px;max-width:1500px}.crumb{color:#8ba0a2;margin-bottom:24px}.top{display:flex;align-items:flex-end;justify-content:space-between;gap:24px}
+    h1{font:700 42px Jost,Arial;margin:0 0 8px}mark{background:#22bec6;color:#031011;padding:0 7px}.sub{color:#a7b8b9;font-size:16px}.btn{border:0;border-radius:7px;padding:13px 18px;font-weight:700;background:#22bec6;color:#031011}.btn.ghost{background:transparent;color:#f1ede4;border:1px solid #557074}
+    .state{margin:28px 0 18px;border:1px solid #284348;background:#071a1c;padding:18px 20px;display:flex;align-items:center;justify-content:space-between}.state strong{font:600 18px Jost}.tag{display:inline-flex;gap:8px;align-items:center;border:1px solid #2d655c;color:#77d5af;border-radius:20px;padding:6px 10px;margin-left:12px}.dot{width:7px;height:7px;border-radius:50%;background:#77d5af}
+    .filters{display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;gap:12px;margin-bottom:16px}.field label{display:block;color:#a7b8b9;margin-bottom:7px}.input{height:44px;border:1px solid #355157;border-radius:5px;background:#051416;color:#f1ede4;padding:12px;width:100%}
+    .panel{border:1px solid #284348;background:#071a1c}.table{width:100%;border-collapse:collapse}.table th{text-align:left;color:#9aadaf;font-size:12px;padding:14px 16px;border-bottom:1px solid #284348}.table td{padding:16px;border-bottom:1px solid #1c3336}.type{font-weight:700}.muted{color:#9aadaf}.positive{color:#77d5af}.negative{color:#ff9a8d}.open{color:#22bec6;text-decoration:none;font-weight:600}
+    .layout{display:grid;grid-template-columns:minmax(640px,1.25fr) minmax(380px,.75fr);gap:22px}.form{border:1px solid #386066;background:#071a1c;padding:22px;position:relative}.form h2{font:600 22px Jost;margin:0 0 5px}.form .hint{color:#9aadaf;margin-bottom:22px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.wide{grid-column:1/-1}.legs{margin-top:20px;border-top:1px solid #29464a;padding-top:18px}.leg{display:grid;grid-template-columns:1.1fr 1.1fr .7fr;gap:10px;margin-top:10px}.summary{margin-top:20px;border-left:3px solid #22bec6;padding:10px 14px;background:#0a2022}.summary-row{display:flex;justify-content:space-between;padding:5px 0}.actions{display:flex;justify-content:flex-end;gap:10px;margin-top:22px}.lock{font-size:12px;color:#9aadaf;margin-top:12px}.mono{font-variant-numeric:tabular-nums}
+  </style>
+</head>
+<body>
+<div class="shell">
+  <aside class="side"><div class="brand">MAUD <b>·</b> Gestão</div><div class="group">Carteira</div><div class="nav">Painel</div><div class="group">Operação</div><div class="nav on">Boletas</div><div class="group">Cadastros</div><div class="nav">Produtos</div><div class="nav">Ativos</div><div class="nav">Prestadores</div></aside>
+  <main>
+    <div class="crumb">Operação / Boletas</div>
+    <div class="top"><div><h1>Boletas da <mark>apólice</mark></h1><div class="sub">Movimentos de ativos, caixa, aportes e resgates.</div></div><button class="btn">Nova boleta</button></div>
+    <section class="state"><div><strong>Processamento · 11 dez 2026</strong><span class="tag"><span class="dot"></span>Aberto</span><div class="muted" style="margin-top:8px">Boletas de 11/12 e posteriores podem ser editadas.</div></div><button class="btn ghost">Fechar o dia</button></section>
+    <div class="layout">
+      <div>
+        <div class="filters"><div class="field"><label>Buscar</label><div class="input">Ativo, conta ou identificador</div></div><div class="field"><label>Tipo</label><div class="input">Todos</div></div><div class="field"><label>De</label><div class="input mono">11/12/2026</div></div><div class="field"><label>Até</label><div class="input mono">11/12/2026</div></div><button class="btn ghost" style="align-self:end">Filtrar</button></div>
+        <section class="panel"><table class="table"><thead><tr><th>Data</th><th>Tipo</th><th>Movimento</th><th>Liquidação</th><th></th></tr></thead><tbody>
+          <tr><td class="mono">11/12/2026</td><td class="type">Compra</td><td><div>US Treasury 10Y</div><div class="muted">Custódia BTG · <span class="positive">+ 100</span> · <span class="negative">− USD 10.250,00</span></div></td><td class="mono">13/12/2026</td><td><a class="open" href="#">Abrir</a></td></tr>
+          <tr><td class="mono">11/12/2026</td><td class="type">Aporte</td><td><div>USD</div><div class="muted"><span class="positive">+ USD 100.000,00</span> · + 9.801,24500000 cotas</div></td><td class="mono">11/12/2026</td><td><a class="open" href="#">Abrir</a></td></tr>
+          <tr><td class="mono">10/12/2026</td><td class="type">Venda</td><td><div>Global Equity Fund</div><div class="muted">Dia fechado · somente consulta</div></td><td class="mono">10/12/2026</td><td><a class="open" href="#">Ver</a></td></tr>
+        </tbody></table></section>
+      </div>
+      <aside class="form">
+        <h2>Nova boleta</h2><div class="hint">Compra de ativo · processamento aberto</div>
+        <div class="formgrid">
+          <div class="field wide"><label>Apólice</label><div class="input">POL-2026-001 · Global Income</div></div>
+          <div class="field"><label>Tipo</label><div class="input">Compra</div></div><div class="field"><label>Data da operação</label><div class="input mono">11/12/2026</div></div>
+          <div class="field"><label>Data de liquidação</label><div class="input mono">13/12/2026</div></div><div class="field"><label>Observação</label><div class="input">Ordem 5842</div></div>
+        </div>
+        <div class="legs"><strong>Pernas da operação</strong>
+          <div class="leg"><div class="field"><label>Conta</label><div class="input">Custódia BTG</div></div><div class="field"><label>Ativo</label><div class="input">US Treasury 10Y</div></div><div class="field"><label>Quantidade</label><div class="input positive mono">+100</div></div></div>
+          <div class="leg"><div class="field"><label>Conta</label><div class="input">Caixa BTG</div></div><div class="field"><label>Ativo</label><div class="input">USD</div></div><div class="field"><label>Quantidade</label><div class="input negative mono">−10.250,00</div></div></div>
+        </div>
+        <div class="summary"><div class="summary-row"><span>Entrada</span><strong>100 Treasury 10Y</strong></div><div class="summary-row"><span>Saída</span><strong>USD 10.250,00</strong></div><div class="summary-row"><span>Dia editável</span><strong class="positive">Sim</strong></div></div>
+        <div class="actions"><button class="btn ghost">Cancelar</button><button class="btn">Salvar boleta</button></div><div class="lock">Após o fechamento de 11/12, esta boleta não poderá mais ser editada.</div>
+      </aside>
+    </div>
+  </main>
+</div>
+</body>
+</html>

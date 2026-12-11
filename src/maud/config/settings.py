@@ -82,6 +82,7 @@ INSTALLED_APPS = [
     "maud.modules.providers",
     "maud.modules.products",
     "maud.modules.accounts",
+    "maud.modules.transactions",
     "maud.modules.positions",
     "maud.modules.onboarding",
     "maud.modules.example",

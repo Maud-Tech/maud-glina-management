@@ -89,6 +89,19 @@ nada.** Se uma parte falhar, a resposta é o erro da slice e a mensagem começa 
 | `POST /api/v1/service-links` | Vincula prestador à apólice: `provider_id`, `role`, `policy_id` (um por papel) |
 | `POST /api/v1/service-links/{link_id}/unlink` | Desvincula, com data de saída |
 | `POST /api/v1/service-links/{link_id}/replace` | Troca o prestador do papel: `provider_id`, `exit_date`, `reason` |
+| `POST /api/v1/policies/{policy_id}/processing-state` | Abre ou fecha o dia corrente: `OPEN X → CLOSED X → OPEN X+1`, sem pular datas |
+| `POST /api/v1/transaction-tickets` | Registra boleta de compra, venda, transferência, aporte ou resgate com suas pernas |
+| `PATCH /api/v1/transaction-tickets/{ticket_id}` | Edita diretamente uma boleta enquanto sua data ainda estiver aberta |
+
+### Boletas
+
+- Compra e venda: duas pernas, uma de ativo e uma de `CashAsset`, com sinais opostos.
+- Transferência: mesmo ativo, contas diferentes da mesma apólice e quantidades opostas.
+- Aporte e resgate: uma perna de caixa e `policy_share_quantity` positiva; o tipo define o sinal.
+- Todas as contas pertencem à apólice. `settlement_date` não antecede `operation_date`.
+- Sem processamento `OPEN`: `422 processing_not_open`. Data anterior ao dia aberto:
+  `422 ticket_date_closed`.
+- Caixa nunca usa ativo nulo; a moeda é o `CashAsset` cadastrado.
 
 Onde cada papel fica ([ADR 0014](../adr/0014-providers-by-place.md)):
 - Vínculo da apólice: `SECURITIZER`, `ASSET_MANAGER` (gestora de recursos), `STRUCTURER` e

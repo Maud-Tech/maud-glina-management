@@ -29,6 +29,8 @@ seguradora), regulamento vigente (versão, início, risco), `accepts_operations`
 |---|---|
 | `GET /api/v1/policies` | Apólices **ativas**, em ordem de número. `status=EXPIRED` lista as expiradas |
 | `GET /api/v1/policies/{policy_id}` | Uma apólice, de qualquer status. 404 `policy_not_found` |
+| `GET /api/v1/transaction-tickets` | Boletas, com filtros opcionais por apólice, tipo e período |
+| `GET /api/v1/transaction-tickets/{ticket_id}` | Uma boleta com todas as pernas de conta, ativo e quantidade |
 
 Cada apólice traz: número, status (`ACTIVE`/`EXPIRED`), vigência, moeda, seguradora (id e nome),
 produto (id, código, nome, status), versão do regulamento vigente, `accepts_operations` e

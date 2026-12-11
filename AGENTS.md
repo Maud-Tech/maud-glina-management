@@ -35,11 +35,12 @@ Camadas, de baixo para cima. Um módulo **só importa módulos abaixo dele** e *
 | 5 | `modules/providers/` | Prestadores: papéis de seguradora, custodiante e corretora de uma empresa |
 | 6 | `modules/products/` | Produtos da vitrine, regulamento (mandato) com versões e limites, apólices, documentos e histórico |
 | 7 | `modules/accounts/` | Contas da apólice, custodiante e corretora, conciliação, tabelas de custo e histórico |
-| 8 | `modules/positions/` | Posições diárias de ativos e caixa, individualizadas por conta da apólice |
-| 9 | `modules/onboarding/` | Criação completa pela API: produto, apólice, regulamento e contas numa transação, orquestrando as slices de `products` e `accounts`. Sem tabelas |
-| 10 | `modules/example/` | **Demonstração** (não é negócio): a forma de um módulo e das slices de referência. Apagar quando existir um módulo real |
-| 11 | `integration/` | Bordas: adapters de parceiros e entrega do outbox (webhook) |
-| 12 | `jobs/`, `web/`, `config/` | Entrypoints: Worker (agenda), telas (casca, login, painel) e API/URLs |
+| 8 | `modules/transactions/` | Boletas de ativos, caixa, aporte e resgate; estado corrente do processamento da apólice |
+| 9 | `modules/positions/` | Posições diárias de ativos e caixa, individualizadas por conta da apólice |
+| 10 | `modules/onboarding/` | Criação completa pela API: produto, apólice, regulamento e contas numa transação, orquestrando as slices de `products` e `accounts`. Sem tabelas |
+| 11 | `modules/example/` | **Demonstração** (não é negócio): a forma de um módulo e das slices de referência. Apagar quando existir um módulo real |
+| 12 | `integration/` | Bordas: adapters de parceiros e entrega do outbox (webhook) |
+| 13 | `jobs/`, `web/`, `config/` | Entrypoints: Worker (agenda), telas (casca, login, painel) e API/URLs |
 
 Módulo novo entra nesta tabela, entre `shared/` e `integration/`, na ordem de dependência (skill `new-module`).
 

@@ -52,7 +52,11 @@ Os termos já implementados têm nome em inglês definido. Os demais permanecem 
 | Histórico da conta | `AccountChange` | Linha append-only por alteração em conta ou tabela de custo; autor vazio = sistema. |
 | Conta corrente | _a definir_ | _a definir com o time_ |
 | Ativo | `Asset` | Identidade central de qualquer ativo offshore. |
-| Movimento | _a definir_ | _a definir com o time_ |
+| Boleta | `TransactionTicket` | Movimento da apólice: compra, venda, transferência, aporte ou resgate, com datas e pernas de ativo ou caixa. Editável enquanto o dia estiver aberto. |
+| Perna da boleta | `TransactionLeg` | Efeito assinado da boleta sobre um ativo numa conta; moeda é um `CashAsset`. |
+| Estado do processamento | `PolicyProcessingState` | Uma linha por apólice com a data corrente e estado `OPEN` ou `CLOSED`; avança sem pular datas. |
+| Aporte | `CONTRIBUTION` | Boleta que aumenta o caixa da apólice e a quantidade de cotas emitidas. |
+| Resgate | `REDEMPTION` | Boleta que reduz o caixa da apólice e a quantidade de cotas emitidas. |
 | Posição fechada | `ClosedPosition` | Estoque diário de um lote de ativo ou caixa numa `PolicyAccount`; a apólice e o custodiante são obtidos pela conta. |
 | Preço | _a definir_ | Ingerido pelo Worker. |
 | PL | _a definir_ | Calculado por data. |

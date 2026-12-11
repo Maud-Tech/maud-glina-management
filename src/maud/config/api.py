@@ -12,6 +12,7 @@ from maud.modules.example import routes as example_routes
 from maud.modules.onboarding import routes as onboarding_routes
 from maud.modules.positions import routes as positions_routes
 from maud.modules.products import routes as products_routes
+from maud.modules.transactions import routes as transactions_routes
 from maud.shared.errors import ConflictError, DomainError, ForbiddenError, NotFoundError
 from maud.shared.http import ApiKey
 
@@ -49,6 +50,7 @@ api.add_router("/products", products_routes.router)
 api.add_router("", products_routes.policy_price_router)
 api.add_router("", products_routes.policy_prices_router)
 api.add_router("", positions_routes.router)
+api.add_router("", transactions_routes.router)
 # Caminho inteiro nas rotas (/policies...): o módulo ganha outros recursos sem mudar prefixo.
 api.add_router("", accounts_routes.router)
 api.add_router("/product-setups", onboarding_routes.router)
