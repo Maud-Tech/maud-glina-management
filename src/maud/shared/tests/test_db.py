@@ -1,7 +1,7 @@
 import pytest
 from django.db import DatabaseError, connection, transaction
 
-from maud.shared.db import TEST_TRUNCATE_SETTING, append_only_sql
+from maud.shared.db import TEST_TRUNCATE_SETTING, append_only_sql, apply_protections
 
 pytestmark = pytest.mark.django_db
 
@@ -44,3 +44,18 @@ def test_truncate_is_rejected_unless_the_test_database_switch_is_on() -> None:
 def test_table_name_is_validated() -> None:
     with pytest.raises(ValueError):
         append_only_sql("x; DROP TABLE y")
+
+
+def test_protection_reconciliation_removes_trigger_from_unmarked_table() -> None:
+    forward, _ = append_only_sql("tmp_old_ledger")
+    with connection.cursor() as cur:
+        cur.execute("CREATE TABLE tmp_old_ledger (id int primary key, qty int)")
+        cur.execute(forward)
+        cur.execute("INSERT INTO tmp_old_ledger VALUES (1, 10)")
+
+    apply_protections()
+
+    with connection.cursor() as cur:
+        cur.execute("UPDATE tmp_old_ledger SET qty = 20 WHERE id = 1")
+        cur.execute("SELECT qty FROM tmp_old_ledger WHERE id = 1")
+        assert cur.fetchone()[0] == 20

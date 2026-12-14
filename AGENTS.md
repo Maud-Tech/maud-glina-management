@@ -10,9 +10,10 @@ Três repositórios: `maud-glina-api` (porteiro, AWS), `maud-glina-shareholder` 
 - **Pode ser vendido sozinho**, com uma exceção: antes de inativar, encerrar ou expirar, lê no passivo o que está em aberto e recusa se houver algo ([ADR 0015](docs/adr/0015-suspension-checks-shareholder-open-items.md)). Fora isso, nunca chama o passivo, e nenhuma tabela dele aparece aqui.
 - **Não conhece cliente.** Nada de cliente, pedaço, reserva ou venda neste repositório.
 - **Banco próprio.** Nenhuma tabela em comum com outro app. Nenhum banco tem rota de fora.
-- **A API é interna:** leitura (fechamento por apólice, data e versão; total conferido; pendências) e cadastro de produto, apólice, regulamento, contas e custos pelas mesmas slices da tela, com chave de escrita ([ADR 0013](docs/adr/0013-write-api-for-registration.md)).
+- **A API é interna:** leitura (fechamento corrente por apólice e data; total conferido; pendências) e cadastro de produto, apólice, regulamento, contas e custos pelas mesmas slices da tela, com chave de escrita ([ADR 0013](docs/adr/0013-write-api-for-registration.md)).
 - **White label, uma instalação por gestora** ([ADR 0010](docs/adr/0010-web-screens-white-label.md)). Toda a operação é por tela, em Django + htmx, no padrão de [`docs/ui.md`](docs/ui.md). Todo cadastro tem tela; o admin é só leitura.
-- **Versão publicada nunca é editada.** Reprocessar gera versão nova; a antiga fica gravada.
+- **Fechamento diário tem um único resultado corrente.** Reprocessar apaga e reconstrói cada dia
+  confirmado, sem manter versões paralelas ([ADR 0016](docs/adr/0016-daily-processing-replaces-results.md)).
 - **Falta de informação sai como preliminar**, com as pendências nomeadas, nunca como estimativa escondida.
 
 **Situação:** `entities` e `assets` possuem models e telas de listagem, criação e edição.
@@ -36,7 +37,7 @@ Camadas, de baixo para cima. Um módulo **só importa módulos abaixo dele** e *
 | 6 | `modules/products/` | Produtos da vitrine, regulamento (mandato) com versões e limites, apólices, documentos e histórico |
 | 7 | `modules/accounts/` | Contas da apólice, custodiante e corretora, conciliação, tabelas de custo e histórico |
 | 8 | `modules/transactions/` | Boletas de ativos, caixa, aporte e resgate; estado corrente do processamento da apólice |
-| 9 | `modules/positions/` | Posições diárias de ativos e caixa, individualizadas por conta da apólice |
+| 9 | `modules/positions/` | Processamento diário, fechamentos, obrigações e posições por conta da apólice |
 | 10 | `modules/onboarding/` | Criação completa pela API: produto, apólice, regulamento e contas numa transação, orquestrando as slices de `products` e `accounts`. Sem tabelas |
 | 11 | `modules/example/` | **Demonstração** (não é negócio): a forma de um módulo e das slices de referência. Apagar quando existir um módulo real |
 | 12 | `integration/` | Bordas: adapters de parceiros e entrega do outbox (webhook) |

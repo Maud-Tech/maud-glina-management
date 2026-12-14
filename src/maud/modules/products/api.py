@@ -33,6 +33,9 @@ from maud.modules.products.features.publish_mandate.handler import execute as _p
 from maud.modules.products.features.register_policy.handler import RegisterPolicyCommand
 from maud.modules.products.features.register_policy.handler import execute as _register_policy
 from maud.modules.products.features.register_policy.schemas import RegisterPolicyRequest
+from maud.modules.products.features.replace_policy_price.handler import (
+    execute as _replace_policy_price,
+)
 from maud.modules.products.features.start_mandate_draft.handler import StartMandateDraftCommand
 from maud.modules.products.features.start_mandate_draft.handler import (
     execute as _start_mandate_draft,
@@ -445,5 +448,11 @@ __all__ = [
     "register_capital_movement_readiness",
     "register_policy",
     "register_policy_readiness",
+    "replace_policy_price",
     "set_up_mandate",
 ]
+
+
+def replace_policy_price(policy_id: UUID, reference_date: date, unit_price: Decimal) -> None:
+    """Substitui o preço calculado do dia; usado somente pelo motor de processamento."""
+    _replace_policy_price(policy_id, reference_date, unit_price)

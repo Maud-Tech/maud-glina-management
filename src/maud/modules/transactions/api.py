@@ -2,11 +2,16 @@
 
 from dataclasses import dataclass
 from datetime import date
+from decimal import Decimal
 from uuid import UUID
 
 from django.db import models
 
-from maud.modules.transactions.models import PolicyProcessingState, TransactionTicket
+from maud.modules.transactions.models import (
+    PolicyProcessingState,
+    TransactionLeg,
+    TransactionTicket,
+)
 
 
 @dataclass(frozen=True)
@@ -142,11 +147,60 @@ def ticket_effects_on(policy_id: UUID, on: date) -> tuple[dict[str, object], ...
     )
 
 
+def replace_calculated_values(
+    policy_id: UUID,
+    on: date,
+    *,
+    leg_quantities: dict[UUID, Decimal],
+    policy_share_quantities: dict[UUID, Decimal],
+) -> None:
+    """Persiste somente resultados recalculáveis produzidos na cotização/fechamento."""
+    legs = TransactionLeg.objects.filter(
+        id__in=leg_quantities,
+        ticket__policy_id=policy_id,
+        ticket__quotation_date=on,
+        quantity_origin="CALCULATED",
+    )
+    for leg in legs:
+        leg.quantity = leg_quantities[leg.id]
+        leg.save(update_fields=["quantity"])
+    tickets = TransactionTicket.objects.filter(
+        id__in=policy_share_quantities,
+        policy_id=policy_id,
+        settlement_date=on,
+        transaction_type__in=["CONTRIBUTION", "REDEMPTION"],
+    )
+    for ticket in tickets:
+        ticket.policy_share_quantity = policy_share_quantities[ticket.id]
+        ticket.save(update_fields=["policy_share_quantity", "updated_at"])
+
+
+def lock_processing_policy(policy_id: UUID) -> None:
+    """Serializa escritores econômicos da apólice dentro da transação chamadora."""
+    PolicyProcessingState.objects.select_for_update().get(policy_id=policy_id)
+
+
+def advance_processing_day(
+    policy_id: UUID, *, current_date: date, next_date: date, actor_id: int
+) -> None:
+    """Avança o cursor operacional depois de concluir atomicamente o dia corrente."""
+    state = PolicyProcessingState.objects.select_for_update().get(policy_id=policy_id)
+    if state.processing_date != current_date or state.status != "OPEN":
+        raise RuntimeError("O dia corrente mudou durante o processamento.")
+    state.processing_date = next_date
+    state.status = "OPEN"
+    state.updated_by_id = actor_id
+    state.save(update_fields=["processing_date", "status", "updated_by", "updated_at"])
+
+
 __all__ = [
     "ProcessingQueueSnapshot",
     "ProcessingStateView",
+    "advance_processing_day",
+    "lock_processing_policy",
     "processing_policy_ids",
     "processing_queue_snapshots",
     "processing_state",
+    "replace_calculated_values",
     "ticket_effects_on",
 ]

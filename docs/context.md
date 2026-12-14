@@ -10,7 +10,7 @@ O **app de gestão** sabe o que existe e quanto vale. Não conhece cliente.
 | Assunto | Dono | Observação |
 |---|---|---|
 | Apólices, contas, movimentos, posições, preços | **Este app** | No Postgres dele |
-| Fechamentos (todas as versões), total conferido, pendências | **Este app** | Publicados pela API de leitura |
+| Fechamentos correntes, total conferido, pendências | **Este app** | Publicados pela API de leitura |
 | Clientes, pedaços, reservas, negócios | App de passivo (`maud-glina-shareholder`) | Este app não conhece nada disso |
 | Extratos, posições e preços de origem | Custódia | Este app ingere e confere |
 
@@ -27,20 +27,22 @@ Este app não sabe quem lê e nunca chama o leitor. Por isso pode ser vendido so
 | Peça | O que faz |
 |---|---|
 | Telas (white label) | toda a operação da gestora: cadastros, conferência, fechamentos, pendências, personalização ([ADR 0010](adr/0010-web-screens-white-label.md), [`ui.md`](ui.md)) |
-| API (só leitura, interna) | fechamento por apólice, data e versão; total conferido; pendências |
-| Backend | apólices, contas correntes, ativos; PL por data; oficializa e retifica sem editar versão publicada |
-| Worker | ingere extratos, posições e preços; confere com a custódia; reprocessa gerando versão nova |
-| PostgreSQL | apólices, contas, movimentos, posições, preços, fechamentos (todas as versões), pendências |
+| API (só leitura, interna) | fechamento corrente por apólice e data; total conferido; pendências |
+| Backend | apólices, contas, ativos; processa e reconstrói PL e cota por data |
+| Worker | ingere extratos, posições e preços e confere com a custódia |
+| PostgreSQL | apólices, contas, movimentos, posições, preços, fechamentos correntes e pendências |
 
 ## 5. Regras que não podem quebrar
-Como trata o reprocessamento:
-- Todo fechamento tem apólice, data, versão e status: preliminar (com pendências nomeadas), oficial, retificado (versão nova, com motivo e delta).
-- Reprocessar gera versão nova; a antiga fica gravada.
+Como trata o reprocessamento ([ADR 0016](adr/0016-daily-processing-replaces-results.md)):
+- Todo fechamento tem apólice, data e status; a primeira implementação produz `PRELIMINARY`.
+- Reprocessar exige intervalo e motivo e substitui o único resultado corrente de cada dia.
+- Cada dia confirma numa transação própria; uma falha preserva os anteriores e o resultado antigo
+  do dia que falhou e dos posteriores.
 - Falta de informação sai como preliminar, nunca como estimativa escondida.
 
 E também:
 - A gestão confere a posição de cada apólice com a custódia e publica o total conferido. Só o que bateu conta.
-- Versão publicada nunca é editada.
+- Não há versões paralelas de fechamento diário.
 - Este app não conhece cliente. Do app de passivo, só lê o que está em aberto antes de inativar, encerrar ou expirar (ADR 0015).
 - Banco separado, nenhuma tabela em comum. Nenhum banco tem rota de fora.
 

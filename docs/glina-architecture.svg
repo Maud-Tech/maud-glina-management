@@ -64,7 +64,7 @@
 
 <rect x="1230" y="395" width="240" height="100" fill="#cfe2f3" stroke="#555"/>
 <text x="1350" y="418" text-anchor="middle" font-size="15" font-weight="bold">Backend</text>
-<text x="1350" y="439" text-anchor="middle" font-size="13"><tspan x="1350" dy="0">apólices, contas correntes, ativos;</tspan><tspan x="1350" dy="17">PL por data; oficializa e retifica</tspan><tspan x="1350" dy="17">sem editar versão publicada</tspan></text>
+<text x="1350" y="439" text-anchor="middle" font-size="13"><tspan x="1350" dy="0">apólices, contas correntes, ativos;</tspan><tspan x="1350" dy="17">PL por data; processa e reconstrói</tspan><tspan x="1350" dy="17">um resultado corrente por dia</tspan></text>
 
 <rect x="1230" y="555" width="240" height="100" fill="#cfe2f3" stroke="#555"/>
 <text x="1350" y="578" text-anchor="middle" font-size="15" font-weight="bold">Worker</text>
@@ -77,7 +77,7 @@
 <path d="M1486 430 v180 a70 14 0 0 0 140 0 v-180" fill="#cfe2f3" stroke="#555"/>
 <ellipse cx="1556" cy="430" rx="70" ry="14" fill="#dfeef8" stroke="#555"/>
 <text x="1556" y="470" text-anchor="middle" font-size="14" font-weight="bold" font-style="italic">PostgreSQL</text>
-<text x="1556" y="492" text-anchor="middle" font-size="13" font-style="italic"><tspan x="1556" dy="0">apólices, contas,</tspan><tspan x="1556" dy="17">movimentos, posições,</tspan><tspan x="1556" dy="17">preços, fechamentos</tspan><tspan x="1556" dy="17">(todas as versões),</tspan><tspan x="1556" dy="17">pendências</tspan></text>
+<text x="1556" y="492" text-anchor="middle" font-size="13" font-style="italic"><tspan x="1556" dy="0">apólices, contas,</tspan><tspan x="1556" dy="17">movimentos, posições,</tspan><tspan x="1556" dy="17">preços, fechamentos</tspan><tspan x="1556" dy="17">correntes e</tspan><tspan x="1556" dy="17">pendências</tspan></text>
 <line x1="1472" y1="470" x2="1484" y2="470" stroke="#222" stroke-width="1.5" marker-end="url(#a)"/>
 <line x1="1472" y1="600" x2="1484" y2="600" stroke="#222" stroke-width="1.5" marker-end="url(#a)"/>
 

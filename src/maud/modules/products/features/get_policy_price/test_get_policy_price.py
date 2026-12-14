@@ -2,7 +2,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 import pytest
-from django.db import DatabaseError, IntegrityError, transaction
+from django.db import IntegrityError, transaction
 from django.test import Client, override_settings
 
 from maud.modules.products.features.get_policy_price.handler import (
@@ -45,7 +45,7 @@ def test_policy_without_price_returns_temporary_preliminary_default(
 ) -> None:
     result = execute(query())
 
-    assert result.unit_price == Decimal("10")
+    assert result.unit_price == Decimal("10.000000000000")
     assert (result.status, result.is_default, result.version) == ("PRELIMINARY", True, None)
 
 
@@ -105,12 +105,12 @@ def test_policy_price_is_unique_by_policy_date_and_version(policy: PolicyRespons
         saved_price(policy)
 
 
-def test_policy_price_update_and_delete_are_rejected(policy: PolicyResponse) -> None:
+def test_policy_price_can_be_replaced_during_reprocessing(policy: PolicyResponse) -> None:
     price = saved_price(policy)
-    with pytest.raises(DatabaseError, match="append-only"), transaction.atomic():
-        PolicyPrice.objects.filter(pk=price.id).update(unit_price=Decimal("12"))
-    with pytest.raises(DatabaseError, match="append-only"), transaction.atomic():
-        PolicyPrice.objects.filter(pk=price.id).delete()
+    PolicyPrice.objects.filter(pk=price.id).update(unit_price=Decimal("12"))
+    assert PolicyPrice.objects.get(pk=price.id).unit_price == Decimal("12")
+    PolicyPrice.objects.filter(pk=price.id).delete()
+    assert not PolicyPrice.objects.filter(pk=price.id).exists()
 
 
 @override_settings(MAUD_API_KEYS=["price-test-key"])
@@ -129,3 +129,13 @@ def test_price_endpoint_returns_contract(client: Client, policy: PolicyResponse)
         "status": "FINAL",
         "is_default": False,
     }
+
+
+@override_settings(MAUD_API_KEYS=["price-test-key"])
+def test_default_price_endpoint_returns_exactly_twelve_decimal_places(
+    client: Client, policy: PolicyResponse
+) -> None:
+    response = client.get(URL, {"on": TODAY.isoformat(), "currency": "USD"}, headers=KEY)
+
+    assert response.status_code == 200
+    assert response.json()["unit_price"] == "10.000000000000"

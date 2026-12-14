@@ -82,12 +82,27 @@ def append_only_tables() -> list[str]:
 
 
 def apply_protections(*, using: str = DEFAULT_DB_ALIAS, **_: Any) -> None:
-    """Cria a função e os triggers dos ledgers. Ligado ao `post_migrate`; pode rodar de novo."""
+    """Reconcilia os triggers dos ledgers. Ligado ao `post_migrate`; pode rodar de novo."""
     connection = connections[using]
     existing = set(connection.introspection.table_names())
+    protected = set(append_only_tables())
     with transaction.atomic(using=using), connection.cursor() as cursor:
         cursor.execute(FORBID_MUTATION_FUNCTION)
-        for table in append_only_tables():
+        cursor.execute(
+            """
+            SELECT DISTINCT table_class.relname
+            FROM pg_trigger trigger
+            JOIN pg_class table_class ON table_class.oid = trigger.tgrelid
+            JOIN pg_proc function ON function.oid = trigger.tgfoid
+            WHERE NOT trigger.tgisinternal AND function.proname = 'maud_forbid_mutation'
+            """
+        )
+        previously_protected = {row[0] for row in cursor.fetchall()}
+        for table in sorted(previously_protected - protected):
+            if table in existing:
+                reverse = append_only_sql(table)[1]
+                cursor.execute(reverse)
+        for table in sorted(protected):
             if table not in existing:
                 continue
             forward, reverse = append_only_sql(table)

@@ -1,11 +1,44 @@
 from django.contrib import admin
 from django.http import HttpRequest
 
-from maud.modules.positions.models import ClosedPosition
+from maud.modules.positions.models import (
+    ClosedObligation,
+    ClosedPosition,
+    DailyClosing,
+    ProcessingRun,
+)
+
+
+class ReadOnlyAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
+    def has_add_permission(self, request: HttpRequest) -> bool:
+        return False
+
+    def has_change_permission(self, request: HttpRequest, obj: object | None = None) -> bool:
+        return False
+
+    def has_delete_permission(self, request: HttpRequest, obj: object | None = None) -> bool:
+        return False
+
+
+@admin.register(ProcessingRun)
+class ProcessingRunAdmin(ReadOnlyAdmin):
+    list_display = ("policy", "mode", "start_date", "target_date", "status", "failed_date")
+    list_filter = ("mode", "status")
+
+
+@admin.register(DailyClosing)
+class DailyClosingAdmin(ReadOnlyAdmin):
+    list_display = ("policy", "closing_date", "status", "net_asset_value", "unit_price")
+    list_filter = ("status", "closing_date")
+
+
+@admin.register(ClosedObligation)
+class ClosedObligationAdmin(ReadOnlyAdmin):
+    list_display = ("closing", "ticket", "account", "currency", "amount")
 
 
 @admin.register(ClosedPosition)
-class ClosedPositionAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
+class ClosedPositionAdmin(ReadOnlyAdmin):
     """Somente leitura; o processamento diário será o único escritor."""
 
     list_display = (
@@ -18,16 +51,3 @@ class ClosedPositionAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
     )
     list_filter = ("position_date", "price_type")
     search_fields = ("account__external_id", "asset__name", "asset__short_name")
-
-    def has_add_permission(self, request: HttpRequest) -> bool:
-        return False
-
-    def has_change_permission(
-        self, request: HttpRequest, obj: ClosedPosition | None = None
-    ) -> bool:
-        return False
-
-    def has_delete_permission(
-        self, request: HttpRequest, obj: ClosedPosition | None = None
-    ) -> bool:
-        return False

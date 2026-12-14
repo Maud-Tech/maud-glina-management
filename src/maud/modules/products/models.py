@@ -211,9 +211,8 @@ class Policy(models.Model):
         return self.policy_number
 
 
-@append_only
 class PolicyPrice(models.Model):
-    """Versão imutável do preço de uma apólice em uma data-base."""
+    """Preço corrente da apólice em uma data-base; reprocessar substitui o dia."""
 
     class Status(models.TextChoices):
         PRELIMINARY = PolicyPriceStatus.PRELIMINARY.value, "Provisório"

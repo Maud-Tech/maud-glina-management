@@ -15,6 +15,23 @@ Modelo:
 
 ---
 
+## 2026-12-14 · positions · processamento e reprocessamento em período
+- **O que mudou:** a apólice pode processar vários úteis sequencialmente e reprocessar um intervalo
+  inclusivo com motivo. Cada dia confirma isoladamente; a primeira falha interrompe a execução e
+  preserva os resultados antigos ainda não reconstruídos. Posições usam FIFO, aportes e resgates
+  usam a cota de D-1 e todo fechamento nasce preliminar.
+- **Por quê:** permitir fechar e corrigir a série diária sem manter múltiplas versões concorrentes.
+- **Pendente / atenção:** custos, impostos, câmbio e calendários configuráveis continuam fora; nesta
+  entrega o calendário é BR ANBIMA. Models e fachadas de `positions`, `products` e `transactions`
+  mudaram: o responsável deve gerar/aplicar migrations e avisar o time.
+- **Autor:** Felipe (+ IA)
+
+## 2026-12-14 · assets, entities · ativo de caixa automático por moeda
+- **O que mudou:** criar ou editar uma moeda agora cria e sincroniza seu ativo de caixa; moedas antigas são preenchidas de forma idempotente após `migrate`. A família Caixa saiu da criação manual de ativos no front.
+- **Por quê:** Real, Euro, Dólar e demais moedas já devem estar disponíveis como caixa sem exigir um segundo cadastro operacional.
+- **Pendente / atenção:** sem migration. A fachada de `entities` mudou e o preenchimento automático escreve em `assets`; avisar o time.
+- **Autor:** Felipe (+ IA)
+
 ## 2026-12-14 · assets, accounts, transactions · preços de ativos e conta padrão em Contas
 - **O que mudou:** preços de ativos ganharam consulta com filtros, cadastro unitário e importação XLSX atômica para MKT, MD e CURVE. A conta padrão de aportes e resgates saiu de Boletas e passou para Produto → Contas.
 - **Por quê:** centralizar preços dos ativos no Management e manter configurações de conta no próprio menu de contas.

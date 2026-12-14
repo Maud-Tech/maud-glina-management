@@ -29,6 +29,9 @@ Depende de `products` para a apólice, `accounts` para as contas e `assets` para
 ## Fachada
 - `ticket_effects_on`: boletas com efeito exato de operação, cotização ou liquidação em uma data;
   nunca devolve cumulativamente os dias anteriores.
+- `replace_calculated_values`: substitui somente quantidades calculadas e cotas da apólice.
+- `lock_processing_policy` e `advance_processing_day`: serializam o escritor econômico e avançam
+  o único cursor operacional após um fechamento normal.
 
 ## Slices
 - `create_ticket`: registra boleta e pernas.
@@ -40,9 +43,8 @@ Depende de `products` para a apólice, `accounts` para as contas e `assets` para
 - `set_capital_movement_account`: configura a conta padrão por apólice e moeda.
 
 ## Telas
-- `/transactions/`: seleciona a apólice, mostra o dia corrente, filtra as boletas e permite abrir
-  ou fechar o processamento conforme a permissão; no mesmo cartão configura a conta ativa da
-  moeda-base usada em aportes e resgates automáticos.
+- `/transactions/`: seleciona a apólice, mostra o dia corrente e filtra as boletas; a conta padrão
+  de aportes e resgates é configurada na tela de Contas.
 - `/transactions/new/` e o detalhe da boleta: criam, consultam e editam pelo mesmo handler da API;
   dia fechado ou ausência da permissão de alteração deixa o formulário somente para leitura.
 

@@ -15,6 +15,8 @@ from maud.modules.products.domain.policy import PolicyPriceStatus
 from maud.modules.products.models import Policy, PolicyPrice
 from maud.shared.errors import DomainError, NotFoundError
 
+PRICE_QUANTUM = Decimal("0.000000000001")
+
 
 class PolicyPriceResponse(Schema):
     product_code: str
@@ -67,7 +69,7 @@ def execute(query: GetPolicyPriceQuery) -> PolicyPriceResponse:
     if not settings.ENABLE_DEFAULT_POLICY_PRICE:
         raise NotFoundError("Preço não disponível.", code="price_not_available")
     try:
-        default_price = Decimal(settings.DEFAULT_POLICY_PRICE)
+        default_price = Decimal(settings.DEFAULT_POLICY_PRICE).quantize(PRICE_QUANTUM)
     except InvalidOperation as error:
         raise RuntimeError("DEFAULT_POLICY_PRICE inválido") from error
     if not default_price.is_finite() or default_price <= 0:

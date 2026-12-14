@@ -33,7 +33,7 @@ def test_shareholder_reads_explicit_temporary_default_price(client: Client) -> N
     assert response.status_code == 200
     assert response.json() == {
         "product_code": "202612000001",
-        "unit_price": "10",
+        "unit_price": "10.000000000000",
         "currency": "USD",
         "reference_date": "2026-12-04",
         "version": None,

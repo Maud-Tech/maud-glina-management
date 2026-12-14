@@ -66,7 +66,7 @@ Os termos já implementados têm nome em inglês definido. Os demais permanecem 
 | Custódia | _a definir_ | De onde vêm extratos, posições e preços, e contra quem a posição é conferida. |
 | Extrato | _a definir_ | Ingerido pelo Worker. |
 | Fechamento | _a definir_ | Tem apólice, data, versão e status. |
-| Versão | _a definir_ | Reprocessar gera versão nova; a antiga fica gravada. |
+| Execução de processamento | `ProcessingRun` | Pedido normal ou histórico sobre um intervalo; registra avanço, motivo e falha, mas não cria versões paralelas do fechamento. |
 | Preliminar / oficial / retificado | _a definir_ | Status do fechamento. Preliminar tem pendências nomeadas; retificado é versão nova, com motivo e delta. |
 | Pendência | _a definir_ | Informação que falta num fechamento preliminar. Tem nome. |
 | Total conferido | _a definir_ | Total da apólice que bateu com a custódia. Só o que bateu conta. |
