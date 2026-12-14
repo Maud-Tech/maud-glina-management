@@ -16,7 +16,6 @@ from maud.modules.accounts.features.open_account.page import (
     FIELD_BY_CODE,
     TEMPLATE,
     AccountForm,
-    policy_note,
 )
 from maud.modules.accounts.features.update_account.handler import UpdateAccountCommand, execute
 from maud.modules.accounts.screens import account_or_404, product_head, product_or_404
@@ -55,9 +54,6 @@ def account_edit(request: HttpRequest, product_id: UUID, account_id: UUID) -> Ht
             "external_id",
             "executed_by",
             "order_channel",
-            "effective_from",
-            "effective_until",
-            "cash_account_id",
             "statement_source",
             "statement_frequency",
             "asset_identifier",
@@ -100,7 +96,6 @@ def account_edit(request: HttpRequest, product_id: UUID, account_id: UUID) -> Ht
             **product_head(product, request.user),
             "form": form,
             "policy": policy,
-            "policy_validity": policy_note(policy),
             "account": account,
             "editing": True,
             "locked": locked,

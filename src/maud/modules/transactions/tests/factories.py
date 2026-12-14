@@ -51,7 +51,6 @@ def create_setup() -> TransactionSetup:
             currency=usd,
             executed_by="CUSTODIAN",
             order_channel="API",
-            effective_from=TODAY,
             status="ACTIVE",
             statement_source="API",
             statement_frequency="DAILY",

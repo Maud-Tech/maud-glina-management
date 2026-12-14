@@ -20,10 +20,7 @@ class AccountResponse(Schema):
     currency: str
     executed_by: str
     order_channel: str
-    effective_from: date
-    effective_until: date | None
     status: str
-    cash_account_id: str
     statement_source: str
     statement_frequency: str
     asset_identifier: str
@@ -64,10 +61,7 @@ def account_response(account: PolicyAccount) -> AccountResponse:
         currency=account.currency_id,
         executed_by=account.executed_by,
         order_channel=account.order_channel,
-        effective_from=account.effective_from,
-        effective_until=account.effective_until,
         status=account.status,
-        cash_account_id=account.cash_account_id,
         statement_source=account.statement_source,
         statement_frequency=account.statement_frequency,
         asset_identifier=account.asset_identifier,

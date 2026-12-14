@@ -36,7 +36,6 @@ from maud.modules.accounts.features.list_account_history.handler import (
 from maud.modules.accounts.screens import account_or_404, product_or_404, provider_section
 from maud.modules.products.api import POLICY_ACTIVE, policy_view
 from maud.modules.providers.api import provider_names, provider_view
-from maud.shared.formatting import day
 
 TEMPLATE = "modules/accounts/features/get_account/page.html"
 STATUS_ACTIONS: dict[AccountStatus, dict[str, Any]] = {
@@ -121,13 +120,9 @@ def account_detail(request: HttpRequest, product_id: UUID, account_id: UUID) -> 
         "fee": fee,
         "fee_summary": fee_summary(fee) if fee else "",
         "fee_details": fee_details(fee) if fee else "",
-        "validity_until": day(account.effective_until)
-        if account.effective_until
-        else "até a apólice acabar",
         "operation": [
             ("Quem executa", detail.broker if account.executed_by == "BROKER" else "Custodiante"),
             ("Canal das ordens", CHANNELS.get(account.order_channel, account.order_channel)),
-            ("Conta de caixa", account.cash_account_id or "—"),
             ("BIC/SWIFT do custodiante", (custodian.swift_bic if custodian else "") or "—"),
             (
                 "Extrato",

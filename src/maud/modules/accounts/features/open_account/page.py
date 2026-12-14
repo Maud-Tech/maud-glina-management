@@ -18,16 +18,13 @@ from maud.modules.accounts.features.open_account.handler import OpenAccountComma
 from maud.modules.accounts.models import PolicyAccount
 from maud.modules.accounts.screens import product_head, product_or_404
 from maud.modules.entities.api import reference_queryset
-from maud.modules.products.api import PolicyView, policy_view
+from maud.modules.products.api import policy_view
 from maud.modules.providers.api import BROKER, CUSTODIAN, provider_choices
-from maud.shared.clock import get_clock
 from maud.shared.errors import DomainError
-from maud.shared.formatting import day
 from maud.shared.screens import (
     actor_id,
     add_domain_error,
     area_input,
-    date_field,
     select_input,
     set_choices,
     text_input,
@@ -39,8 +36,6 @@ FIELD_BY_CODE = {
     "account_external_id_too_long": "external_id",
     "account_external_id_taken": "external_id",
     "account_identity_locked": "external_id",
-    "account_dates_invalid": "effective_until",
-    "account_outside_policy_validity": "effective_from",
     "account_broker_required": "broker_id",
     "provider_role_missing": "custodian_id",
     "provider_archived": "custodian_id",
@@ -59,9 +54,6 @@ class AccountForm(forms.Form):
         coerce=UUID, required=False, empty_value=None, widget=select_input()
     )
     order_channel = forms.ChoiceField(choices=PolicyAccount.CHANNELS, widget=select_input())
-    effective_from = date_field(required=True)
-    effective_until = date_field()
-    cash_account_id = forms.CharField(max_length=100, required=False, widget=text_input())
     statement_source = forms.ChoiceField(choices=PolicyAccount.SOURCES, widget=select_input())
     statement_frequency = forms.ChoiceField(
         choices=PolicyAccount.FREQUENCIES, widget=select_input()
@@ -95,19 +87,11 @@ class AccountForm(forms.Form):
             external_id=data["external_id"],
             executed_by=data["executed_by"],
             order_channel=data["order_channel"],
-            effective_from=data["effective_from"],
-            effective_until=data["effective_until"],
-            cash_account_id=data["cash_account_id"],
             statement_source=data["statement_source"],
             statement_frequency=data["statement_frequency"],
             asset_identifier=data["asset_identifier"],
             notes=data["notes"],
         )
-
-
-def policy_note(policy: PolicyView) -> str:
-    until = day(policy.effective_until) if policy.effective_until else "sem data final"
-    return f"{day(policy.effective_from)} a {until}"
 
 
 @login_required
@@ -125,7 +109,6 @@ def account_new(request: HttpRequest, product_id: UUID) -> HttpResponse:
         "statement_source": "SWIFT_MT535",
         "statement_frequency": "DAILY",
         "asset_identifier": "ISIN",
-        "effective_from": max(policy.effective_from, get_clock().now().date()),
         "currency": policy.currency,
     }
     form = AccountForm(request.POST if request.method == "POST" else None, initial=initial)
@@ -153,7 +136,6 @@ def account_new(request: HttpRequest, product_id: UUID) -> HttpResponse:
             **product_head(product, request.user),
             "form": form,
             "policy": policy,
-            "policy_validity": policy_note(policy),
             "editing": False,
             "locked": False,
         },

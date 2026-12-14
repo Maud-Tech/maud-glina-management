@@ -1,6 +1,6 @@
 """PATCH /api/v1/accounts/{account_id}: alterar a conta (ADR 0013).
 
-Campo ausente (ou `null`) fica como está; `null` em `effective_until` e `broker_id` limpa.
+Campo ausente (ou `null`) fica como está; `null` em `broker_id` limpa.
 Custodiante, número e moeda só mudam no rascunho (regra da slice).
 """
 
@@ -19,7 +19,7 @@ from maud.modules.accounts.router import router
 from maud.shared.api_writes import run_api_write, write_status
 from maud.shared.http import WRITE_KEY, api_actor
 
-NULLABLE = ("effective_until", "broker_id")
+NULLABLE = ("broker_id",)
 
 
 @router.patch(
@@ -46,7 +46,9 @@ def patch_account(
                 name: value for name, value in sent.items() if value is not None or name in NULLABLE
             },
         }
-        terms = AccountTerms(**{name: merged[name] for name in AccountTerms.__dataclass_fields__})
+        terms = AccountTerms(
+            **{name: merged[name] for name in AccountTerms.__dataclass_fields__ if name in merged}
+        )
         return execute(
             UpdateAccountCommand(
                 actor_id=actor_id,

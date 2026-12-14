@@ -5,11 +5,12 @@ sem importar o model. Os status e escolhas têm a mesma fonte que as regras pura
 """
 
 import uuid
+from typing import Any
 
 from django.conf import settings
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db import models
-from django.db.models import F, Q
+from django.db.models import Q
 
 from maud.modules.accounts.domain.account import (
     AccountStatus,
@@ -82,10 +83,7 @@ class PolicyAccount(models.Model):
     )
     executed_by = models.CharField(max_length=20, choices=EXECUTORS)
     order_channel = models.CharField(max_length=20, choices=CHANNELS)
-    effective_from = models.DateField()
-    effective_until = models.DateField(null=True, blank=True)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.DRAFT)
-    cash_account_id = models.CharField(max_length=100, blank=True, default="")
     statement_source = models.CharField(max_length=20, choices=SOURCES)
     statement_frequency = models.CharField(max_length=20, choices=FREQUENCIES)
     asset_identifier = models.CharField(max_length=20, choices=IDENTIFIERS)
@@ -99,11 +97,6 @@ class PolicyAccount(models.Model):
                 fields=["custodian", "external_id"], name="uq_account_external_id_per_custodian"
             ),
             models.CheckConstraint(
-                condition=Q(effective_until__isnull=True)
-                | Q(effective_until__gt=F("effective_from")),
-                name="ck_account_effective_until_after_from",
-            ),
-            models.CheckConstraint(
                 condition=~Q(executed_by=Executor.BROKER.value) | Q(broker__isnull=False),
                 name="ck_account_broker_when_broker_executes",
             ),
@@ -111,6 +104,13 @@ class PolicyAccount(models.Model):
 
     def __str__(self) -> str:
         return self.external_id
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        # Compatibilidade temporária com cargas antigas durante a remoção das colunas.
+        kwargs.pop("effective_from", None)
+        kwargs.pop("effective_until", None)
+        kwargs.pop("cash_account_id", None)
+        super().__init__(*args, **kwargs)
 
 
 @append_only

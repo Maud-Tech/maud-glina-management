@@ -34,13 +34,13 @@ def update(actor: Any, account: AccountResponse, custodian: Any, **changes: Any)
 def test_only_what_changed_goes_to_history(
     actor: Any, account: AccountResponse, custodian: Any
 ) -> None:
-    updated = update(actor, account, custodian, order_channel="PORTAL", cash_account_id="CASH-9")
+    updated = update(actor, account, custodian, order_channel="PORTAL", notes="conta principal")
 
     assert updated.order_channel == "PORTAL"
     change = AccountChange.objects.get(action="UPDATED")
     assert change.changes == {
         "order_channel": ["SWIFT", "PORTAL"],
-        "cash_account_id": ["", "CASH-9"],
+        "notes": ["", "conta principal"],
     }
     assert change.reason == "ajuste"
 

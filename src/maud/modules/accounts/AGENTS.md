@@ -13,7 +13,8 @@ Depende de: `products` (apólice, pela fachada `policy_view`/`expired_policy_ids
 ## Invariantes
 - Uma apólice tem N contas. Conta nasce `DRAFT`, só em apólice `ACTIVE`; moeda escolhida entre
   as ativas do cadastro (padrão: a da apólice).
-- Vigência da conta cabe na da apólice; sem data final = até a apólice acabar.
+- A conta não tem vigência própria nem identificador separado de conta de caixa. Seu ciclo é
+  controlado pelo status e pelo ciclo da apólice; custos mantêm suas próprias vigências e versões.
 - Custodiante (papel `CUSTODIAN`) obrigatório; corretora principal (papel `BROKER`) obrigatória
   quando é ela quem executa. Número da conta único por custodiante.
 - Status: `DRAFT → ACTIVE | CLOSED`, `ACTIVE ↔ INACTIVE`, `ACTIVE | INACTIVE → CLOSED`; `CLOSED`
@@ -122,7 +123,8 @@ As demais sob `/products/<id>/accounts/`:
 - `history.py`, `responses.py`: histórico e formatos de saída.
 
 ## domain/
-- `account.py`: dados, status e transições, vigência dentro da apólice, corretora obrigatória.
+- `account.py`: dados, status e transições, corretora obrigatória; datas antigas são aceitas apenas
+  transitoriamente por chamadas internas e não são persistidas.
 - `pendencies.py`: o que falta no cadastro da apólice.
 - `placement.py`: onde cada papel fica (vínculo da apólice ou não; conta não recebe vínculo).
 - `fees.py`: termos do custo (com o dia da provisão mensal), versão nova depois da anterior e

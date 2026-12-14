@@ -2,7 +2,7 @@
 
 Passo a passo:
     1. valida os dados da conta (domain/account.py)
-    2. a apólice existe, está ativa e a vigência da conta cabe na dela
+    2. a apólice existe e está ativa; a conta não possui vigência própria
     3. custodiante e corretora são prestadores ativos com o papel certo; corretora obrigatória
        quando é ela quem executa
     4. número da conta único no custodiante; moeda escolhida (vazia = a da apólice)
@@ -56,8 +56,12 @@ def execute(command: OpenAccountCommand) -> AccountResponse:
     # 2. Apólice ativa; vigência dentro da dela
     policy = get_policy(command.policy_id)
     check_policy_active(policy.status == POLICY_ACTIVE)
+    effective_from = terms.effective_from or policy.effective_from
+    effective_until = (
+        terms.effective_until if terms.effective_from is not None else policy.effective_until
+    )
     check_within_policy(
-        terms.effective_from, terms.effective_until, policy.effective_from, policy.effective_until
+        effective_from, effective_until, policy.effective_from, policy.effective_until
     )
 
     # 3. Prestadores com o papel certo
@@ -88,9 +92,6 @@ def execute(command: OpenAccountCommand) -> AccountResponse:
             external_id=terms.external_id,
             executed_by=terms.executed_by,
             order_channel=terms.order_channel,
-            effective_from=terms.effective_from,
-            effective_until=terms.effective_until,
-            cash_account_id=terms.cash_account_id,
             statement_source=terms.statement_source,
             statement_frequency=terms.statement_frequency,
             asset_identifier=terms.asset_identifier,

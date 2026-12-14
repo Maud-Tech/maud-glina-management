@@ -5,7 +5,6 @@ hoje (vazia se não houver). Ordem: status (abertas primeiro) e número da conta
 """
 
 from dataclasses import dataclass
-from datetime import date
 from uuid import UUID
 
 from ninja import Schema
@@ -26,8 +25,6 @@ class AccountListItem(Schema):
     broker: str | None
     currency: str
     status: str
-    effective_from: date
-    effective_until: date | None
     fee_version: int | None
 
 
@@ -53,8 +50,6 @@ def execute(query: ListPolicyAccountsQuery) -> list[AccountListItem]:
                 broker=names.get(account.broker_id) if account.broker_id else None,
                 currency=account.currency_id,
                 status=account.status,
-                effective_from=account.effective_from,
-                effective_until=account.effective_until,
                 fee_version=fee.version if fee else None,
             )
         )

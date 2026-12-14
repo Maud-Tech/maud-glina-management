@@ -72,12 +72,12 @@ class AccountTerms:
     """O que a tela preenche na conta (custodiante e corretora vêm à parte)."""
 
     external_id: str
-    effective_from: date
+    # Compatibilidade temporária com chamadas internas antigas; não é persistido.
+    effective_from: date | None = None
     effective_until: date | None = None
     account_type: str = AccountType.CUSTODY.value
     executed_by: str = Executor.CUSTODIAN.value
     order_channel: str = OrderChannel.SWIFT.value
-    cash_account_id: str = ""
     statement_source: str = StatementSource.SWIFT_MT535.value
     statement_frequency: str = StatementFrequency.DAILY.value
     asset_identifier: str = AssetIdentifier.ISIN.value
@@ -112,14 +112,17 @@ def validate_account(terms: AccountTerms) -> AccountTerms:
             raise DomainError(
                 f"Opção desconhecida em {name}: {value}.", code="account_option_unknown"
             )
-    if terms.effective_until is not None and terms.effective_until <= terms.effective_from:
+    if (
+        terms.effective_from is not None
+        and terms.effective_until is not None
+        and terms.effective_until <= terms.effective_from
+    ):
         raise DomainError(
             "O fim da vigência da conta tem de ser depois do início.", code="account_dates_invalid"
         )
     return replace(
         terms,
         external_id=external_id,
-        cash_account_id=terms.cash_account_id.strip(),
         notes=terms.notes.strip(),
     )
 

@@ -58,7 +58,6 @@ def create_account(policy: Any, usd: Any, provider: Any, external_id: str) -> An
         currency=usd,
         executed_by="CUSTODIAN",
         order_channel="API",
-        effective_from=TODAY,
         status="ACTIVE",
         statement_source="API",
         statement_frequency="DAILY",

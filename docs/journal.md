@@ -15,6 +15,12 @@ Modelo:
 
 ---
 
+## 2026-12-14 · accounts · conta sem vigência nem conta de caixa separada
+- **O que mudou:** abrir e editar conta não pede mais datas nem “Conta de caixa”; as três colunas foram retiradas do modelo. O ciclo usa status e apólice, enquanto as versões de custo preservam suas vigências. Uma empresa pode acumular os papéis de seguradora e custodiante, mas precisa ter ambos marcados para aparecer nos dois contextos.
+- **Por quê:** a relação operacional entre conta e custodiante não precisa de um período independente da apólice.
+- **Pendente / atenção:** o responsável pelo ambiente deve gerar e aplicar a migration de `accounts`, que remove `effective_from`, `effective_until`, `cash_account_id` e a constraint de datas. Contrato, OpenAPI e telas de contas mudaram; avisar o time.
+- **Autor:** Felipe (+ IA)
+
 ## 2026-12-14 · transactions · aportes e resgates liquidados pelo Shareholder
 - **O que mudou:** o Management recebe liquidações idempotentes, preserva cada operação numa inbox e cria uma boleta de caixa com sinal positivo para aporte e negativo para resgate. A conta padrão é configurável por apólice e moeda.
 - **Por quê:** completar o fluxo Gateway → Shareholder → Management sem criar boleta antes da liquidação nem perder movimentos por falha operacional.

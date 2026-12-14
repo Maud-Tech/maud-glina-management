@@ -3,7 +3,6 @@
 Também usado pela criação completa (`onboarding`), pela fachada `accounts.api`.
 """
 
-from datetime import date
 from uuid import UUID
 
 from ninja import Schema
@@ -22,12 +21,9 @@ from maud.modules.accounts.domain.account import (
 
 class AccountTermsRequest(Schema):
     external_id: str = Field(description="Número da conta no custodiante (único por custodiante).")
-    effective_from: date
-    effective_until: date | None = None
     account_type: str = AccountType.CUSTODY.value
     executed_by: str = Executor.CUSTODIAN.value
     order_channel: str = OrderChannel.SWIFT.value
-    cash_account_id: str = ""
     statement_source: str = StatementSource.SWIFT_MT535.value
     statement_frequency: str = StatementFrequency.DAILY.value
     asset_identifier: str = AssetIdentifier.ISIN.value

@@ -23,12 +23,11 @@ from maud.modules.accounts.domain.account import (
     check_broker,
     check_editable,
     check_identity_change,
-    check_within_policy,
     validate_account,
 )
 from maud.modules.accounts.history import account_snapshot, changed_fields, record_change
 from maud.modules.accounts.models import AccountChange, PolicyAccount
-from maud.modules.accounts.queries import check_currency, get_account, get_policy
+from maud.modules.accounts.queries import check_currency, get_account
 from maud.modules.accounts.responses import AccountResponse, account_response
 from maud.modules.accounts.roles import check_broker_provider, check_custodian_provider
 from maud.shared.errors import ConflictError
@@ -64,13 +63,6 @@ def execute(command: UpdateAccountCommand) -> AccountResponse:
         )
 
         # 3. Apólice, prestadores e número
-        policy = get_policy(account.policy_id)
-        check_within_policy(
-            terms.effective_from,
-            terms.effective_until,
-            policy.effective_from,
-            policy.effective_until,
-        )
         if command.custodian_id != account.custodian_id:
             check_custodian_provider(command.custodian_id)
         if command.broker_id is not None and command.broker_id != account.broker_id:
@@ -97,9 +89,6 @@ def execute(command: UpdateAccountCommand) -> AccountResponse:
             "external_id",
             "executed_by",
             "order_channel",
-            "effective_from",
-            "effective_until",
-            "cash_account_id",
             "statement_source",
             "statement_frequency",
             "asset_identifier",

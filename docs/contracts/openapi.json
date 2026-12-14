@@ -4777,29 +4777,8 @@
             "title": "Order Channel",
             "type": "string"
           },
-          "effective_from": {
-            "format": "date",
-            "title": "Effective From",
-            "type": "string"
-          },
-          "effective_until": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Effective Until"
-          },
           "status": {
             "title": "Status",
-            "type": "string"
-          },
-          "cash_account_id": {
-            "title": "Cash Account Id",
             "type": "string"
           },
           "statement_source": {
@@ -4829,10 +4808,7 @@
           "currency",
           "executed_by",
           "order_channel",
-          "effective_from",
-          "effective_until",
           "status",
-          "cash_account_id",
           "statement_source",
           "statement_frequency",
           "asset_identifier",
@@ -5422,23 +5398,6 @@
             "title": "External Id",
             "type": "string"
           },
-          "effective_from": {
-            "format": "date",
-            "title": "Effective From",
-            "type": "string"
-          },
-          "effective_until": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Effective Until"
-          },
           "account_type": {
             "default": "CUSTODY",
             "title": "Account Type",
@@ -5452,11 +5411,6 @@
           "order_channel": {
             "default": "SWIFT",
             "title": "Order Channel",
-            "type": "string"
-          },
-          "cash_account_id": {
-            "default": "",
-            "title": "Cash Account Id",
             "type": "string"
           },
           "statement_source": {
@@ -5513,7 +5467,6 @@
         },
         "required": [
           "external_id",
-          "effective_from",
           "custodian_id"
         ],
         "title": "OpenAccountRequest",
@@ -5599,30 +5552,6 @@
             ],
             "title": "External Id"
           },
-          "effective_from": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Effective From"
-          },
-          "effective_until": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Effective Until"
-          },
           "account_type": {
             "anyOf": [
               {
@@ -5655,17 +5584,6 @@
               }
             ],
             "title": "Order Channel"
-          },
-          "cash_account_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Cash Account Id"
           },
           "statement_source": {
             "anyOf": [
@@ -5831,23 +5749,6 @@
             "title": "External Id",
             "type": "string"
           },
-          "effective_from": {
-            "format": "date",
-            "title": "Effective From",
-            "type": "string"
-          },
-          "effective_until": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Effective Until"
-          },
           "account_type": {
             "default": "CUSTODY",
             "title": "Account Type",
@@ -5861,11 +5762,6 @@
           "order_channel": {
             "default": "SWIFT",
             "title": "Order Channel",
-            "type": "string"
-          },
-          "cash_account_id": {
-            "default": "",
-            "title": "Cash Account Id",
             "type": "string"
           },
           "statement_source": {
@@ -5938,7 +5834,6 @@
         },
         "required": [
           "external_id",
-          "effective_from",
           "custodian_id"
         ],
         "title": "AccountSetupRequest",

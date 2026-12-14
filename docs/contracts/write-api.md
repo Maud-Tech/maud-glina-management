@@ -52,7 +52,6 @@ nada.** Se uma parte falhar, a resposta é o erro da slice e a mensagem começa 
     {
       "custodian_id": "<uuid do custodiante>",
       "external_id": "CUST-001",
-      "effective_from": "2026-12-01",
       "custodian_fee": {"effective_from": "2026-12-01", "variable_rate_pct": "0.050000"},
       "activate": true
     }

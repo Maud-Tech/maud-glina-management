@@ -20,14 +20,8 @@
       {% include "web/_field.html" with field=form.broker_id label="Corretora principal" help="Obrigatória quando quem executa é a corretora." only %}
       {% include "web/_field.html" with field=form.order_channel label="Canal das ordens" required=True only %}
     </div></section>
-  <section class="sec"><div><h2>Vigência</h2></div>
-    <div class="grid">
-      {% include "web/_field.html" with field=form.effective_from label="Início" required=True only %}
-      {% include "web/_field.html" with field=form.effective_until label="Fim" help="Opcional." only %}
-    </div></section>
   <section class="sec"><div><h2>Conciliação</h2></div>
     <div class="grid">
-      {% include "web/_field.html" with field=form.cash_account_id label="Conta de caixa" only %}
       {% include "web/_field.html" with field=form.statement_source label="Origem do extrato" required=True only %}
       {% include "web/_field.html" with field=form.statement_frequency label="Frequência do extrato" required=True only %}
       {% include "web/_field.html" with field=form.asset_identifier label="Identificador dos ativos" required=True only %}
@@ -41,7 +35,7 @@
 <aside class="aside"><div class="quote"><b>{% if editing %}{{ account.external_id }}{% else %}Conta nova{% endif %}</b><span>apólice {{ policy.policy_number }}{% if editing %} · {{ account.currency_id }}{% endif %}{% if not editing %} · rascunho{% endif %}</span></div>
   <ul class="checks">
     <li class="{% if policy.status == 'ACTIVE' %}ok{% else %}err{% endif %}"><i class="ti ti-{% if policy.status == 'ACTIVE' %}circle-check{% else %}alert-circle{% endif %}" aria-hidden="true"></i>Apólice {% if policy.status == 'ACTIVE' %}ativa{% else %}expirada{% endif %}</li>
-    <li><i class="ti ti-info-circle" aria-hidden="true"></i>Vigência da apólice: {{ policy_validity }}</li>
+    <li><i class="ti ti-info-circle" aria-hidden="true"></i>A conta acompanha o ciclo da apólice</li>
     <li><i class="ti ti-circle-dashed" aria-hidden="true"></i>Para ativar: custo do custodiante em vigor</li>
   </ul></aside>
 </div>

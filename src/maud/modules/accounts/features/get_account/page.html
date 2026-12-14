@@ -14,7 +14,7 @@
 <div class="stats">
   <div class="stat"><span class="kicker">Custodiante</span><b>{{ custodian }}</b><span>executa: {{ executor }}</span></div>
   <div class="stat"><span class="kicker">Custo do custodiante</span>{% if fee %}<b>v{{ fee.version }}</b><span>{{ fee_summary }}</span>{% else %}<b>—</b><span>nenhum: a conta não pode ser ativada</span>{% endif %}</div>
-  <div class="stat"><span class="kicker">Vigência</span><b>{{ account.effective_from|date:"d/m/Y" }}</b><span>{{ validity_until }}</span></div>
+  <div class="stat"><span class="kicker">Moeda</span><b>{{ account.currency_id }}</b><span>acompanha o ciclo da apólice</span></div>
 </div>
 
 {% include "modules/accounts/_providers.html" with providers_title="Prestadores e custos" %}

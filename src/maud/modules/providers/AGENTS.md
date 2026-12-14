@@ -11,6 +11,8 @@ Depende de: `entities` (empresa, pela fachada `reference_queryset`). Usado por `
 - Prestador é uma `Entity` jurídica (`entity_kind = COMPANY`); uma empresa, um prestador.
 - Pelo menos um papel: `INSURER`, `SECURITIZER`, `ASSET_MANAGER`, `STRUCTURER`, `CUSTODIAN`, `BROKER`,
   `ADMINISTRATOR`. Onde cada papel fica é regra do `accounts` (ADR 0014).
+- Os papéis são acumuláveis: a mesma empresa pode ser, por exemplo, seguradora e custodiante.
+  Ela só aparece em cada seletor quando possui explicitamente o papel correspondente.
 - Estruturadora (`STRUCTURER`) é a empresa dona da instalação: só um prestador ativo tem o papel
   (`409 provider_structurer_taken`).
 - BIC/SWIFT opcional, 8 ou 11 caracteres, em maiúsculas.
