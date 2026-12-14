@@ -30,5 +30,11 @@ Depende de `products` para a apólice, `accounts` para as contas e `assets` para
 - `get_ticket`: consulta uma boleta com suas pernas.
 - `change_processing_state`: abre ou fecha o dia corrente da apólice.
 
+## Telas
+- `/transactions/`: seleciona a apólice, mostra o dia corrente, filtra as boletas e permite abrir
+  ou fechar o processamento conforme a permissão.
+- `/transactions/new/` e o detalhe da boleta: criam, consultam e editam pelo mesmo handler da API;
+  dia fechado ou ausência da permissão de alteração deixa o formulário somente para leitura.
+
 ## domain/
 - `ticket.py`: tipos, formatos e validações puras de boletas e transições do processamento.

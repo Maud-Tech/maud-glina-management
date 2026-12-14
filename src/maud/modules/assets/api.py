@@ -27,6 +27,13 @@ class AssetView:
     identifiers: tuple[AssetIdentifierView, ...]
 
 
+def asset_options() -> tuple[AssetView, ...]:
+    """Ativos ativos, ordenados para seletores operacionais de outros módulos."""
+    asset_ids = set(Asset.objects.filter(status=Asset.Status.ACTIVE).values_list("id", flat=True))
+    views = asset_views(asset_ids)
+    return tuple(sorted(views.values(), key=lambda item: (item.short_name, item.name)))
+
+
 def asset_views(asset_ids: set[UUID]) -> dict[UUID, AssetView]:
     """Cadastros dos ativos pedidos, indexados por ID e sem expor ORM."""
     assets = Asset.objects.filter(id__in=asset_ids).prefetch_related("identifiers")

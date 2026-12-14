@@ -32,6 +32,18 @@ class MenuGroup:
 MENU = (
     MenuGroup("Carteira", (MenuItem("Painel", "dashboard"),), icon="layout-dashboard"),
     MenuGroup(
+        "Operação",
+        (
+            MenuItem(
+                "Boletas",
+                "transactions_list",
+                "transactions.view_transactionticket",
+                covers=("transactions_",),
+            ),
+        ),
+        icon="arrows-transfer-up",
+    ),
+    MenuGroup(
         "Produtos",
         (
             MenuItem(

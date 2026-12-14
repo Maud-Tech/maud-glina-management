@@ -9,6 +9,7 @@ from maud.modules.transactions.models import TransactionTicket
 @dataclass(frozen=True)
 class ListTicketsQuery:
     policy_id: UUID | None = None
+    account_id: UUID | None = None
     transaction_type: str | None = None
     date_from: date | None = None
     date_to: date | None = None
@@ -20,6 +21,8 @@ def execute(query: ListTicketsQuery) -> list[TicketResponse]:
     )
     if query.policy_id is not None:
         tickets = tickets.filter(policy_id=query.policy_id)
+    if query.account_id is not None:
+        tickets = tickets.filter(legs__account_id=query.account_id).distinct()
     if query.transaction_type:
         tickets = tickets.filter(transaction_type=query.transaction_type)
     if query.date_from is not None:

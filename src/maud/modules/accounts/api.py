@@ -4,6 +4,7 @@ Funções recebem e devolvem tipos simples (nunca models do ORM).
 Mudar uma assinatura deste arquivo é mudança de contrato entre frentes: combine antes.
 """
 
+from dataclasses import dataclass
 from datetime import date
 from uuid import UUID
 
@@ -53,13 +54,37 @@ __all__ = [
     "Option",
     "PanelFilters",
     "PanelPolicy",
+    "PolicyAccountOption",
     "TargetRange",
     "change_account_status",
     "create_fee_schedule",
     "open_account",
     "operations_panel",
     "policy_account_ids",
+    "policy_account_options",
 ]
+
+
+@dataclass(frozen=True)
+class PolicyAccountOption:
+    id: UUID
+    external_id: str
+    currency: str
+    status: str
+
+
+def policy_account_options(policy_id: UUID) -> tuple[PolicyAccountOption, ...]:
+    """Contas da apólice para seletores operacionais, sem expor ORM."""
+    accounts = PolicyAccount.objects.filter(policy_id=policy_id).order_by("external_id")
+    return tuple(
+        PolicyAccountOption(
+            id=account.id,
+            external_id=account.external_id,
+            currency=account.currency_id,
+            status=account.status,
+        )
+        for account in accounts
+    )
 
 
 def operations_panel(filters: PanelFilters | None = None) -> OperationsPanel:

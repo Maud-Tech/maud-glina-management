@@ -1,0 +1,20 @@
+{% extends "web/base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block crumb %}Operação / <a href="{{ cancel_url }}">Boletas</a> / <span>{{ title }}</span>{% endblock %}
+{% block content %}
+<div class="head"><div><h1>{{ title }} da <mark>apólice.</mark></h1><p class="lead">{{ policy.policy_number }} · {{ policy.product_code }} · {{ policy.currency }}</p></div>{% if state %}<span class="tag {% if state.status == 'OPEN' %}active{% else %}closed{% endif %}">{{ state.get_status_display }} · {{ state.processing_date|date:"d/m/Y" }}</span>{% endif %}</div>
+{% if read_only %}<p class="check warn">Esta boleta está em um dia fechado ou você possui acesso somente para consulta.</p>{% endif %}
+<form method="post" class="registration-form">{% csrf_token %}
+  {{ form.non_field_errors }}
+  <section class="sec"><div><h2>Operação</h2></div><div class="grid">
+    {% for field in form %}{% if field.name == "transaction_type" or field.name == "operation_date" or field.name == "settlement_date" or field.name == "policy_share_quantity" or field.name == "observation" or field.name == "source_provider" or field.name == "source_locator" %}<div class="f{% if field.errors %} bad{% endif %}{% if field.name == 'observation' %} full{% endif %}">{{ field.label_tag }}{{ field }}{% for error in field.errors %}<div class="msg err">{{ error }}</div>{% endfor %}</div>{% endif %}{% endfor %}
+  </div></section>
+  <section class="sec"><div><h2>Primeira perna</h2></div><div class="grid">
+    {% for field in form %}{% if field.name|slice:":6" == "leg_1_" %}<div class="f{% if field.errors %} bad{% endif %}">{{ field.label_tag }}{{ field }}{% for error in field.errors %}<div class="msg err">{{ error }}</div>{% endfor %}</div>{% endif %}{% endfor %}
+  </div></section>
+  <section class="sec"><div><h2>Segunda perna</h2></div><div class="grid">
+    {% for field in form %}{% if field.name|slice:":6" == "leg_2_" %}<div class="f{% if field.errors %} bad{% endif %}">{{ field.label_tag }}{{ field }}{% for error in field.errors %}<div class="msg err">{{ error }}</div>{% endfor %}</div>{% endif %}{% endfor %}
+  </div><p class="msg">Compra, venda e transferência usam duas pernas. Aporte e resgate usam apenas a primeira.</p></section>
+  <div class="bar"><a class="btn" href="{{ cancel_url }}">Voltar</a><span class="grow"></span>{% if not read_only %}<button class="btn primary" type="submit">Salvar boleta</button>{% endif %}</div>
+</form>
+{% endblock %}

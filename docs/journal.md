@@ -15,6 +15,12 @@ Modelo:
 
 ---
 
+## 2026-12-14 · transactions · operação de boletas pela tela
+- **O que mudou:** a gestão ganhou listagem e filtros por apólice, criação, consulta e edição de boletas, além dos comandos para fechar o dia e abrir o próximo. Permissões e o estado do processamento controlam as ações disponíveis.
+- **Por quê:** permitir que a operação use as boletas já disponíveis na API diretamente pelo sistema de gestão.
+- **Pendente / atenção:** as fachadas de `products`, `accounts` e `assets` ganharam opções de leitura para os seletores; avisar o time. O fechamento ainda muda apenas a janela de edição, pois o motor econômico será uma entrega posterior.
+- **Autor:** Felipe (+ IA)
+
 ## 2026-12-11 · transactions · boletas e janela diária de edição
 - **O que mudou:** o Management ganhou boletas de compra, venda, transferência, aporte e resgate com pernas explícitas de ativo ou caixa. Uma linha por apólice controla `OPEN X → CLOSED X → OPEN X+1`; boletas são editáveis diretamente apenas enquanto a data ainda está aberta.
 - **Por quê:** registrar os movimentos que futuramente projetarão posições, preservando caixa como `CashAsset` e mantendo compra/venda secundária de cotas fora do Management.

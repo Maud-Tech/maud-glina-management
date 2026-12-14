@@ -16,4 +16,11 @@ def get_tickets(
     date_from: date | None = None,
     date_to: date | None = None,
 ) -> list[TicketResponse]:
-    return execute(ListTicketsQuery(policy_id, transaction_type, date_from, date_to))
+    return execute(
+        ListTicketsQuery(
+            policy_id=policy_id,
+            transaction_type=transaction_type,
+            date_from=date_from,
+            date_to=date_to,
+        )
+    )

@@ -67,6 +67,30 @@ class PolicyView:
     effective_until: date | None
 
 
+@dataclass(frozen=True)
+class PolicyOption:
+    id: UUID
+    policy_number: str
+    product_name: str
+    currency: str
+    status: str
+
+
+def policy_options() -> tuple[PolicyOption, ...]:
+    """Apólices registradas para seletores operacionais, sem expor ORM."""
+    policies = Policy.objects.select_related("product").order_by("policy_number")
+    return tuple(
+        PolicyOption(
+            id=policy.id,
+            policy_number=policy.policy_number,
+            product_name=policy.product.name,
+            currency=policy.currency_id,
+            status=policy.status,
+        )
+        for policy in policies
+    )
+
+
 def policy_view(policy_id: UUID) -> PolicyView | None:
     """A apólice como os outros módulos a veem; None se não existe."""
     try:
@@ -296,6 +320,7 @@ __all__ = [
     "ExposureLimitRequest",
     "MandateResponse",
     "MandateTermsRequest",
+    "PolicyOption",
     "PolicyOverview",
     "PolicyReadiness",
     "PolicyResponse",
@@ -307,6 +332,7 @@ __all__ = [
     "change_product_status",
     "create_product",
     "expired_policy_ids",
+    "policy_options",
     "policy_overviews",
     "policy_view",
     "policy_view_by_product_code",

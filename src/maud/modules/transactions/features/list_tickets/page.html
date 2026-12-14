@@ -1,0 +1,48 @@
+{% extends "web/base.html" %}
+{% block title %}Boletas{% endblock %}
+{% block crumb %}Operação / <span>Boletas</span>{% endblock %}
+{% block content %}
+<div class="head">
+  <div><h1>Boletas da <mark>apólice.</mark></h1><p class="lead">Movimentos de ativos, caixa, aportes e resgates.</p></div>
+  <div class="actions">{% if can_add and state.status == "OPEN" %}<a class="btn primary" href="{% url 'transactions_new' %}?policy={{ policy_id }}">Nova boleta</a>{% endif %}</div>
+</div>
+
+{% if selected_policy %}
+<section class="sec">
+  <div class="sec-head"><h2>Processamento</h2><span>{{ selected_policy.policy_number }} · {{ selected_policy.product_name }}</span><span class="grow"></span>
+    {% if state %}<span class="tag {% if state.status == 'OPEN' %}active{% else %}closed{% endif %}">{{ state.get_status_display }}</span>{% endif %}
+  </div>
+  {% if state %}
+    <p>Dia corrente: <strong>{{ state.processing_date|date:"d/m/Y" }}</strong>. {% if state.status == "OPEN" %}Boletas desta data e posteriores podem ser alteradas.{% else %}O dia está fechado e não aceita alterações.{% endif %}</p>
+    {% if can_change_state %}<form method="post" action="{% url 'transactions_processing_state' selected_policy.id %}" class="registration-toolbar">{% csrf_token %}
+      <input type="hidden" name="action" value="{% if state.status == 'OPEN' %}close{% else %}open{% endif %}">
+      <button class="btn{% if state.status == 'OPEN' %} danger{% else %} primary{% endif %}" type="submit">{% if state.status == "OPEN" %}Fechar o dia{% else %}Abrir o próximo dia{% endif %}</button>
+    </form>{% endif %}
+  {% else %}
+    <p>Nenhum dia de processamento foi aberto para esta apólice.</p>
+    {% if can_change_state %}<form method="post" action="{% url 'transactions_processing_state' selected_policy.id %}" class="registration-toolbar">{% csrf_token %}
+      <input type="hidden" name="action" value="open"><div class="f"><label for="processing-date">Primeiro dia</label><input class="in" id="processing-date" type="date" name="processing_date" required></div><button class="btn primary" type="submit">Abrir processamento</button>
+    </form>{% endif %}
+  {% endif %}
+</section>
+{% endif %}
+
+<form method="get" class="registration-toolbar">
+  <div class="f"><label for="policy">Apólice</label><select class="in" id="policy" name="policy">{% for policy in policies %}<option value="{{ policy.id }}"{% if policy.id == policy_id %} selected{% endif %}>{{ policy.policy_number }} · {{ policy.product_name }}</option>{% endfor %}</select></div>
+  <div class="f"><label for="search">Buscar</label><input class="in" id="search" name="q" value="{{ search }}" placeholder="Ativo, conta ou identificador"></div>
+  <div class="f"><label for="type">Tipo</label><select class="in" id="type" name="type"><option value="">Todos</option>{% for value, label in transaction_types %}<option value="{{ value }}"{% if transaction_type == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+  <div class="f"><label for="account">Conta</label><select class="in" id="account" name="account"><option value="">Todas</option>{% for account in accounts %}<option value="{{ account.id }}"{% if account.id == account_id %} selected{% endif %}>{{ account.external_id }}</option>{% endfor %}</select></div>
+  <div class="f"><label for="from">De</label><input class="in" id="from" name="from" type="date" value="{{ date_from|date:'Y-m-d' }}"></div>
+  <div class="f"><label for="to">Até</label><input class="in" id="to" name="to" type="date" value="{{ date_to|date:'Y-m-d' }}"></div>
+  <button class="btn" type="submit">Filtrar</button>
+</form>
+
+<div class="registration-table-wrap"><table class="registration-table">
+  <thead><tr><th>Operação</th><th>Tipo</th><th>Movimento</th><th>Liquidação</th><th>Ação</th></tr></thead>
+  <tbody>{% for row in rows %}<tr>
+    <td>{{ row.operation_date }}</td><td>{{ row.type }}</td><td>{{ row.movement }}<small>{{ row.accounts }}</small></td><td>{{ row.settlement_date }}</td>
+    <td><a class="link" href="{% url 'transactions_detail' row.item.policy_id row.item.id %}">{% if state.status == 'OPEN' and row.item.operation_date >= state.processing_date %}Abrir{% else %}Ver{% endif %} <span aria-hidden="true">→</span></a></td>
+  </tr>{% empty %}<tr><td colspan="5">Nenhuma boleta encontrada para os filtros informados.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% if page %}<nav class="registration-toolbar" aria-label="Paginação"><span class="msg">{{ page.paginator.count }} registros · Página {{ page.number }} de {{ page.paginator.num_pages }}</span><span class="grow"></span>{% if page.has_previous %}<a class="btn" href="?{{ page_query }}&amp;page={{ page.previous_page_number }}">Anterior</a>{% endif %}{% if page.has_next %}<a class="btn" href="?{{ page_query }}&amp;page={{ page.next_page_number }}">Próxima</a>{% endif %}</nav>{% endif %}
+{% endblock %}
