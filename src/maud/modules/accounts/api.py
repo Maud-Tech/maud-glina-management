@@ -38,6 +38,10 @@ from maud.modules.accounts.features.open_account.handler import execute as _open
 from maud.modules.accounts.features.open_account.schemas import OpenAccountRequest
 from maud.modules.accounts.models import PolicyAccount
 from maud.modules.accounts.responses import AccountResponse, FeeScheduleResponse
+from maud.modules.accounts.screen_extensions import (
+    PolicyAccountsPanel,
+    register_policy_accounts_panel,
+)
 
 ACCOUNT_ACTIVE = AccountStatus.ACTIVE.value
 
@@ -55,6 +59,7 @@ __all__ = [
     "PanelFilters",
     "PanelPolicy",
     "PolicyAccountOption",
+    "PolicyAccountsPanel",
     "TargetRange",
     "change_account_status",
     "create_fee_schedule",
@@ -63,6 +68,7 @@ __all__ = [
     "policy_account_ids",
     "policy_account_options",
     "policy_account_options_by_id",
+    "register_policy_accounts_panel",
 ]
 
 

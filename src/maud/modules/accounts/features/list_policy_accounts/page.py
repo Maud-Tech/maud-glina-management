@@ -19,6 +19,7 @@ from maud.modules.accounts.features.list_policy_accounts.handler import (
 )
 from maud.modules.accounts.models import PolicyAccount
 from maud.modules.accounts.queries import fee_in_force
+from maud.modules.accounts.screen_extensions import policy_accounts_panels
 from maud.modules.accounts.screens import product_head, product_or_404, provider_section
 from maud.modules.products.api import POLICY_ACTIVE, policy_view
 from maud.shared.clock import get_clock
@@ -63,5 +64,6 @@ def accounts_product(request: HttpRequest, product_id: UUID) -> HttpResponse:
             insurer_fee_now=insurer,
             can_open=request.user.has_perm("accounts.add_policyaccount")
             and policy.status == POLICY_ACTIVE,
+            account_panels=policy_accounts_panels(policy.id, policy.currency, request.user),
         )
     return render(request, TEMPLATE, context)

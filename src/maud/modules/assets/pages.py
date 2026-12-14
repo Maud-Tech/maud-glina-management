@@ -2,12 +2,39 @@
 
 from django.urls import path
 
+from maud.modules.assets.features.list_asset_prices.page import (
+    price_import,
+    price_list,
+    price_template,
+)
 from maud.modules.assets.features.list_registrations.page import registration_list
 from maud.modules.assets.features.save_registration.page import registration_edit
 from maud.modules.assets.registrations import REGISTRY
 
-urlpatterns = []
+urlpatterns = [
+    path("assets/prices/", price_list, name="assets_prices_list"),
+    path("assets/prices/import/", price_import, name="assets_prices_import"),
+    path("assets/prices/template/", price_template, name="assets_prices_template"),
+]
 for resource in REGISTRY:
+    if resource == "prices":
+        urlpatterns.extend(
+            [
+                path(
+                    "assets/prices/new/",
+                    registration_edit,
+                    {"resource": resource},
+                    name="assets_prices_new",
+                ),
+                path(
+                    "assets/prices/<str:pk>/",
+                    registration_edit,
+                    {"resource": resource},
+                    name="assets_prices_edit",
+                ),
+            ]
+        )
+        continue
     prefix = "assets/" + resource + "/"
     urlpatterns.extend(
         [

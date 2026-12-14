@@ -15,6 +15,12 @@ Modelo:
 
 ---
 
+## 2026-12-14 · assets, accounts, transactions · preços de ativos e conta padrão em Contas
+- **O que mudou:** preços de ativos ganharam consulta com filtros, cadastro unitário e importação XLSX atômica para MKT, MD e CURVE. A conta padrão de aportes e resgates saiu de Boletas e passou para Produto → Contas.
+- **Por quê:** centralizar preços dos ativos no Management e manter configurações de conta no próprio menu de contas.
+- **Pendente / atenção:** o lote rejeita o arquivo inteiro quando uma linha falha e nunca sobrescreve preço existente. Não há migration; telas, dependências e modelo XLSX mudaram, avisar o time.
+- **Autor:** Felipe (+ IA)
+
 ## 2026-12-14 · transactions · conta padrão de aportes e resgates na tela
 - **O que mudou:** a tela de Boletas passou a mostrar e permitir alterar a conta padrão usada nas liquidações automáticas do Shareholder, limitada às contas ativas da moeda-base da apólice.
 - **Por quê:** a configuração necessária para transformar aportes e resgates recebidos em boletas não deve depender de API ou shell.

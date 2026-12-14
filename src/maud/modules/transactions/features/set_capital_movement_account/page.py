@@ -18,7 +18,10 @@ from maud.shared.errors import DomainError, NotFoundError
 
 
 def _list_url(policy_id: UUID) -> str:
-    return f"{reverse('transactions_list')}?policy={policy_id}"
+    policy = policy_view(policy_id)
+    if policy:
+        return reverse("accounts_product", args=[policy.product_id])
+    return reverse("transactions_list")
 
 
 @login_required

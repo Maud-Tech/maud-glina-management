@@ -141,10 +141,12 @@ def test_ticket_page_shows_only_active_accounts_of_policy_currency_for_default(
     setup.second_account.status = "INACTIVE"
     setup.second_account.save(update_fields=["status", "updated_at"])
 
-    response = admin_client.get(list_url(setup))
+    response = admin_client.get(f"/products/{setup.policy.product_id}/accounts/")
 
-    assert [item.id for item in response.context["capital_accounts"]] == [setup.account.id]
+    panel = response.context["account_panels"][0]
+    assert [item.id for item in panel["accounts"]] == [setup.account.id]
     assert "Conta padrão em USD" in response.content.decode()
+    assert "Conta padrão em USD" not in admin_client.get(list_url(setup)).content.decode()
 
 
 def test_ticket_create_page_requires_add_permission(client: Client, django_user_model: Any) -> None:

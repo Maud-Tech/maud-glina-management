@@ -1,0 +1,24 @@
+{% extends "web/base.html" %}
+{% block title %}Preços de ativos{% endblock %}
+{% block crumb %}Cadastros / <span>Preços de ativos</span>{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Preços de <mark>ativos.</mark></h1><p class="lead">Consulte preços de mercado, última cotação disponível e curva.</p></div>{% if can_add %}<div class="actions"><a class="btn primary" href="{% url 'assets_prices_new' %}">Novo preço</a></div>{% endif %}</div>
+{% if can_add %}<section class="sec"><div><h2>Importar XLSX</h2></div><div>
+  <p>O lote é atômico: se uma linha falhar, nenhum preço será gravado. Duplicidades não substituem registros existentes.</p>
+  <form class="inline-form" method="post" action="{% url 'assets_prices_import' %}" enctype="multipart/form-data">{% csrf_token %}<div class="registration-toolbar">
+    <div class="f grow"><label class="drop"><input type="file" name="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required><i class="ti ti-upload" aria-hidden="true"></i><div>Escolha o arquivo XLSX<br><small>até 5 MB e 10.000 preços</small></div></label></div>
+    <a class="btn" href="{% url 'assets_prices_template' %}">Baixar modelo XLSX</a><button class="btn primary" type="submit">Importar preços</button>
+  </div></form>
+</div></section>{% endif %}
+<form method="get" class="registration-toolbar">
+  <div class="f grow"><label for="search">Ativo ou identificador</label><input class="in" id="search" name="q" value="{{ search }}" placeholder="Nome, ISIN, CUSIP, FIGI..."></div>
+  <div class="f"><label for="type">Tipo</label><select class="in" id="type" name="type"><option value="">Todos</option>{% for value, label in price_types %}<option value="{{ value }}"{% if price_type == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+  <div class="f"><label for="from">De</label><input class="in" id="from" name="from" type="date" value="{{ date_from|date:'Y-m-d' }}"></div>
+  <div class="f"><label for="to">Até</label><input class="in" id="to" name="to" type="date" value="{{ date_to|date:'Y-m-d' }}"></div>
+  <button class="btn" type="submit">Filtrar</button>
+</form>
+<div class="registration-table-wrap"><table class="registration-table"><thead><tr><th>Data</th><th>Ativo</th><th>Identificador</th><th>Tipo</th><th>Preço</th><th>Moeda</th><th>Ação</th></tr></thead><tbody>
+{% for row in rows %}<tr><td>{{ row.item.price_date|date:"d/m/Y" }}</td><td>{{ row.item.asset.name }}<small>{{ row.item.asset.short_name }}</small></td><td>{% if row.identifier %}{{ row.identifier.value }}<small>{{ row.identifier.get_identifier_type_display }}</small>{% else %}—{% endif %}</td><td>{{ row.item.get_price_type_display }}</td><td>{{ row.item.price }}</td><td>{{ row.item.currency_id }}</td><td>{% if can_change %}<a class="link" href="{% url 'assets_prices_edit' row.item.id %}">Abrir →</a>{% else %}—{% endif %}</td></tr>{% empty %}<tr><td colspan="7">Nenhum preço encontrado para os filtros informados.</td></tr>{% endfor %}
+</tbody></table></div>
+<nav class="registration-toolbar" aria-label="Paginação"><span class="msg">{{ page.paginator.count }} registros · Página {{ page.number }} de {{ page.paginator.num_pages }}</span><span class="grow"></span>{% if page.has_previous %}<a class="btn" href="?{{ page_query }}&amp;page={{ page.previous_page_number }}">Anterior</a>{% endif %}{% if page.has_next %}<a class="btn" href="?{{ page_query }}&amp;page={{ page.next_page_number }}">Próxima</a>{% endif %}</nav>
+{% endblock %}

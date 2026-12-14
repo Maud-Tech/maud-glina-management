@@ -12,6 +12,7 @@
   <div class="stat"><span class="kicker">Custo da seguradora</span>{% if insurer_fee_now.item.fee_in_force %}<b>v{{ insurer_fee_now.item.fee_in_force.version }}</b><span>{{ insurer_fee_now.fee_summary }}</span>{% else %}<b>—</b><span>nenhuma versão em vigor</span>{% endif %}</div>
   <div class="stat"><span class="kicker">Seguradora</span><b>{{ insurer }}</b><span>apólice {{ policy.policy_number }}{% if policy.status != "ACTIVE" %} · expirada{% endif %}</span></div>
 </div>
+{% for panel in account_panels %}{% include panel.template with panel=panel %}{% endfor %}
 <section class="sec"><div><h2>Contas</h2></div><div>
   <div class="registration-table-wrap"><table class="registration-table">
     <thead><tr><th scope="col">Conta</th><th scope="col">Custodiante</th><th scope="col">Status</th><th scope="col">Custo do custodiante</th><th scope="col">Ação</th></tr></thead>

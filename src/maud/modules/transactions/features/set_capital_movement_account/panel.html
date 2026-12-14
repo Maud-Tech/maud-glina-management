@@ -1,0 +1,11 @@
+<section class="sec"><div><h2>Conta padrão para aportes e resgates</h2></div><div>
+  <p>Conta usada nas liquidações recebidas do Shareholder na moeda-base {{ panel.currency }}.</p>
+  {% if panel.can_change %}
+    {% if panel.accounts %}<form method="post" action="{% url 'transactions_capital_movement_account' panel.policy_id %}" class="registration-toolbar">{% csrf_token %}
+      <div class="f grow"><label for="capital-account">Conta padrão em {{ panel.currency }}</label><select class="in" id="capital-account" name="account_id" required>{% for account in panel.accounts %}<option value="{{ account.id }}"{% if account.id == panel.account_id %} selected{% endif %}>{{ account.external_id }} · {{ account.currency }}</option>{% endfor %}</select></div>
+      <button class="btn primary" type="submit">Salvar conta padrão</button>
+    </form>{% else %}<p class="msg err">Nenhuma conta ativa em {{ panel.currency }}. Abra e ative uma conta nessa moeda.</p>{% endif %}
+  {% elif panel.account_id %}
+    {% for account in panel.accounts %}{% if account.id == panel.account_id %}<strong>{{ account.external_id }} · {{ account.currency }}</strong>{% endif %}{% endfor %}
+  {% else %}<p class="msg">Conta padrão não configurada.</p>{% endif %}
+</div></section>

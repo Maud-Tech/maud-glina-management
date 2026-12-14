@@ -24,27 +24,6 @@
       <input type="hidden" name="action" value="open"><div class="f"><label for="processing-date">Primeiro dia</label><input class="in" id="processing-date" type="date" name="processing_date" required></div><button class="btn primary" type="submit">Abrir processamento</button>
     </form>{% endif %}
   {% endif %}
-  <div class="registration-toolbar">
-    <div>
-      <strong>Aportes e resgates automáticos</strong>
-      <div class="msg">Conta usada nas liquidações recebidas do Shareholder · moeda-base {{ selected_policy.currency }}</div>
-    </div>
-    <span class="grow"></span>
-    {% if can_change_capital_account %}
-      {% if capital_accounts %}
-        <form method="post" action="{% url 'transactions_capital_movement_account' selected_policy.id %}" class="registration-toolbar">{% csrf_token %}
-          <div class="f"><label for="capital-account">Conta padrão em {{ selected_policy.currency }}</label><select class="in" id="capital-account" name="account_id" required>{% for account in capital_accounts %}<option value="{{ account.id }}"{% if account.id == capital_account_id %} selected{% endif %}>{{ account.external_id }} · {{ account.currency }}</option>{% endfor %}</select></div>
-          <button class="btn primary" type="submit">Salvar conta padrão</button>
-        </form>
-      {% else %}
-        <span class="msg err">Nenhuma conta ativa em {{ selected_policy.currency }}.</span>
-      {% endif %}
-    {% elif capital_account_id %}
-      {% for account in capital_accounts %}{% if account.id == capital_account_id %}<strong>{{ account.external_id }} · {{ account.currency }}</strong>{% endif %}{% endfor %}
-    {% else %}
-      <span class="msg">Conta padrão não configurada.</span>
-    {% endif %}
-  </div>
 </section>
 {% endif %}
 
