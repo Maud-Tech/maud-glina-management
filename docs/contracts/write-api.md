@@ -75,10 +75,10 @@ nada.** Se uma parte falhar, a resposta é o erro da slice e a mensagem começa 
 |---|---|
 | `POST /api/v1/products` | Produto em rascunho. Mínimo: `code`, `name`, `base_currency`. Sem `launch_date`, vale a data do envio. `409 product_code_taken` |
 | `PATCH /api/v1/products/{product_id}` | Altera nome, descrição, moeda-base, datas |
-| `POST /api/v1/products/{product_id}/status` | `ACTIVE`, `INACTIVE` ou `CLOSED` |
+| `POST /api/v1/products/{product_id}/status` | `ACTIVE`, `INACTIVE` ou `CLOSED`. Inativar e encerrar: `409 product_has_open_items` se o passivo tem algo em aberto; `422 open_items_unavailable` se não respondeu (ver abaixo) |
 | `POST /api/v1/products/{product_id}/policy` | Cadastra a apólice do produto (uma por produto) |
 | `PATCH /api/v1/products/{product_id}/policy` | Altera a apólice. `404 policy_not_found` se não há |
-| `POST /api/v1/products/{product_id}/policy/expire` | Expira a apólice |
+| `POST /api/v1/products/{product_id}/policy/expire` | Expira a apólice. Produto ativo ou inativo: mesma checagem do passivo |
 | `POST /api/v1/products/{product_id}/mandates` | Abre o rascunho da próxima versão do regulamento |
 | `PUT /api/v1/products/{product_id}/mandates/{mandate_id}` | Termos e lista inteira de limites do rascunho |
 | `POST /api/v1/products/{product_id}/mandates/{mandate_id}/publish` | Publica (versão publicada nunca muda) |
@@ -109,6 +109,17 @@ nada.** Se uma parte falhar, a resposta é o erro da slice e a mensagem começa 
 - Caixa nunca usa ativo nulo; a moeda é o `CashAsset` cadastrado.
 - A liquidação externa é idempotente por `operation_id`. Sem conta padrão ativa, `CashAsset` ou
   janela compatível, responde `PENDING` com a causa e mantém a inbox para tratamento posterior.
+
+Inativar, encerrar ou expirar com algo em aberto no passivo ([ADR 0015](../adr/0015-suspension-checks-shareholder-open-items.md)):
+a recusa cita tudo de uma vez, na `message` e em `open_items`.
+
+```json
+{
+  "code": "product_has_open_items",
+  "message": "Não é possível inativar o produto 202612000001: 2 operações aguardando liquidação; 3 clientes com posição (150,00000000); estoque da Glina de 700,00000000.",
+  "open_items": ["pending_operations", "customer_positions", "glina_inventory"]
+}
+```
 
 Onde cada papel fica ([ADR 0014](../adr/0014-providers-by-place.md)):
 - Vínculo da apólice: `SECURITIZER`, `ASSET_MANAGER` (gestora de recursos), `STRUCTURER` e

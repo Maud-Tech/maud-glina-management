@@ -23,6 +23,10 @@ from maud.shared.http import WRITE_KEY, api_actor
     "/{product_id}/policy/expire",
     response={200: PolicyResponse},
     summary="Expirar apólice do produto",
+    description=(
+        "Com o produto ativo ou inativo, pergunta antes ao app de passivo o que está em aberto "
+        "(ADR 0015): `409 product_has_open_items` ou `422 open_items_unavailable`."
+    ),
     auth=WRITE_KEY,
 )
 def post_policy_expiration(

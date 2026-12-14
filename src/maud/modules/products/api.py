@@ -14,6 +14,7 @@ from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db.models import Count, Q
 
+from maud.modules.products.domain.open_items import ProductOpenItems
 from maud.modules.products.domain.policy import PolicyStatus
 from maud.modules.products.domain.product import ProductStatus
 from maud.modules.products.features.change_product_status.handler import (
@@ -392,6 +393,12 @@ def change_product_status(
     )
 
 
+from maud.modules.products.ports import (  # noqa: E402
+    OpenItemsReader,
+    OpenItemsReadError,
+    configure_open_items_reader,
+)
+
 __all__ = [
     "POLICY_ACTIVE",
     "POLICY_EXPIRED",
@@ -400,16 +407,20 @@ __all__ = [
     "ExposureLimitRequest",
     "MandateResponse",
     "MandateTermsRequest",
+    "OpenItemsReadError",
+    "OpenItemsReader",
     "PolicyOption",
     "PolicyOverview",
     "PolicyReadiness",
     "PolicyResponse",
     "PolicyView",
+    "ProductOpenItems",
     "ProductResponse",
     "ProductView",
     "RegisterPolicyRequest",
     "UpdateMandateDraftRequest",
     "change_product_status",
+    "configure_open_items_reader",
     "create_product",
     "expired_policy_ids",
     "policy_options",

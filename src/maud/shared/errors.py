@@ -9,9 +9,13 @@ class DomainError(Exception):
 
     code: str = "domain_error"
 
-    def __init__(self, message: str, *, code: str | None = None) -> None:
+    def __init__(
+        self, message: str, *, code: str | None = None, details: dict[str, object] | None = None
+    ) -> None:
         super().__init__(message)
         self.message = message
+        # Campos extras da resposta, ao lado de `code` e `message` (ex.: `open_items`).
+        self.details = details or {}
         if code is not None:
             self.code = code
 

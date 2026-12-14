@@ -23,6 +23,12 @@ from maud.shared.http import WRITE_KEY, api_actor
     "/{product_id}/status",
     response={200: ProductResponse},
     summary="Mudar status do produto",
+    description=(
+        "Inativar ou encerrar pergunta ao app de passivo o que está em aberto (ADR 0015). Com "
+        "operação aguardando liquidação, cliente com posição ou estoque da Glina: "
+        "`409 product_has_open_items`, citando tudo na `message` e em `open_items`. Passivo sem "
+        "resposta: `422 open_items_unavailable`."
+    ),
     auth=WRITE_KEY,
 )
 def post_product_status(

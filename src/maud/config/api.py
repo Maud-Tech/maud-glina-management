@@ -6,12 +6,14 @@ from ninja import NinjaAPI
 from ninja.errors import ValidationError
 from ninja.operation import Operation
 
+from maud.integration.readers import build_open_items_reader
 from maud.modules.accounts import routes as accounts_routes
 from maud.modules.assets import routes as assets_routes
 from maud.modules.example import routes as example_routes
 from maud.modules.onboarding import routes as onboarding_routes
 from maud.modules.positions import routes as positions_routes
 from maud.modules.products import routes as products_routes
+from maud.modules.products.api import configure_open_items_reader
 from maud.modules.transactions import routes as transactions_routes
 from maud.shared.errors import ConflictError, DomainError, ForbiddenError, NotFoundError
 from maud.shared.http import ApiKey
@@ -55,9 +57,13 @@ api.add_router("", transactions_routes.router)
 api.add_router("", accounts_routes.router)
 api.add_router("/product-setups", onboarding_routes.router)
 
+# Inativar, encerrar e expirar perguntam ao passivo o que está em aberto (ADR 0015).
+configure_open_items_reader(build_open_items_reader())
+
 
 def _error(request: HttpRequest, exc: DomainError, status: int) -> HttpResponse:
-    return api.create_response(request, {"code": exc.code, "message": exc.message}, status=status)
+    body = {**exc.details, "code": exc.code, "message": exc.message}
+    return api.create_response(request, body, status=status)
 
 
 @api.exception_handler(NotFoundError)

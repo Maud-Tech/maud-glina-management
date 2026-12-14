@@ -75,10 +75,10 @@ com o papel de seguradora (`providers.api.ensure_insurer_role`).
 ## Slices
 - `create_product`: cadastra em rascunho (USD por padrão).
 - `update_product`: altera dados; código e moeda só no rascunho.
-- `change_product_status`: ativa, inativa ou encerra.
+- `change_product_status`: ativa, inativa ou encerra. Inativar e encerrar (fora do rascunho) perguntam ao passivo o que está em aberto e recusam citando tudo (`open_items.py`, ADR 0015).
 - `register_policy`: cadastra a apólice (seguradora jurídica, moeda do produto).
 - `update_policy`: altera número, seguradora e vigência.
-- `expire_policy`: expira a apólice e, com ela, o produto ativo ou inativo.
+- `expire_policy`: expira a apólice e, com ela, o produto ativo ou inativo; com produto ativo ou inativo, mesma checagem do passivo (ADR 0015).
 - `start_mandate_draft`: abre o rascunho da versão seguinte, copiando a última publicada.
 - `update_mandate_draft`: grava termos e limites do rascunho (diferença no histórico).
 - `publish_mandate`: publica o rascunho com data de vigência (e motivo, da v2 em diante).
@@ -122,3 +122,11 @@ Rotas em `pages.py`; cada tela é `page.py` + `page.html` na slice e grava só p
 - `policy.py`: número e vigência; apólice vigente num dia.
 - `mandate.py`: termos e limites do regulamento, o que falta para publicar, vigência e motivo.
 - `changes.py`: diferença entre dois retratos (antes e depois por campo).
+
+## Passivo: o que está em aberto (ADR 0015)
+- Única leitura externa do módulo: `ports.py` (`OpenItemsReader`), ligada em `config/api.py`.
+- `open_items.ensure_no_open_items` recusa com `409 product_has_open_items` (todos os itens na
+  `message` e em `open_items`) ou `422 open_items_unavailable` (passivo sem resposta). Nunca cache.
+- Testes: a fixture autouse `shareholder_open_items` (conftest da raiz) responde "nada em aberto";
+  cadastre itens em `shareholder_open_items.items[<código>]` ou use `.unavailable = True`.
+- Pendente: vencimento pela data de fim não passa por essa checagem.

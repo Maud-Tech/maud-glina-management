@@ -19,6 +19,7 @@ SAÍDA    <módulo> ──► shared.outbox (mesma transação) ──Worker─�
 ```
 integration/
 ├── adapters/                    # um subpacote por parceiro
+│   ├── shareholder/             # ✅ existe: lê no passivo o que está em aberto (ADR 0015)
 │   └── webhook/                 # ✅ existe: webhook de saída genérico
 │       ├── client.py            #    HTTP: só transporte (+ assinatura HMAC)
 │       ├── mapping.py           #    nosso evento → envelope do contrato
@@ -26,7 +27,8 @@ integration/
 │       └── tests/               #    cliente real contra servidor HTTP local
 ├── features/
 │   └── dispatch_outbox/         # ✅ existe: job claim_batch → adapter webhook → mark_sent/failed
-└── jobs.py                      # ✅ expõe dispatch_outbox para maud/jobs/schedule.py
+├── jobs.py                      # ✅ expõe dispatch_outbox para maud/jobs/schedule.py
+└── readers.py                   # ✅ monta os leitores externos para config/ (passivo)
 ```
 
 **Referência:** `adapters/webhook/` + `features/dispatch_outbox/` mostram o padrão completo. Um adapter novo (`adapters/<parceiro>/`) copia essa forma: `client.py`, `mapping.py`, `fake.py`, `tests/`.

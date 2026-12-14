@@ -7,7 +7,7 @@ Contexto de negócio: `docs/context.md` · Arquitetura: `docs/architecture.md` �
 
 Três repositórios: `maud-glina-api` (porteiro, AWS), `maud-glina-shareholder` (app de passivo) e `maud-glina-management` (este). Este roda na Maud, dentro de casa.
 
-- **Pode ser vendido sozinho.** Por isso **não sabe que o app de passivo existe**: nunca chama o passivo, e nenhum nome, endereço ou tabela dele aparece no código daqui.
+- **Pode ser vendido sozinho**, com uma exceção: antes de inativar, encerrar ou expirar, lê no passivo o que está em aberto e recusa se houver algo ([ADR 0015](docs/adr/0015-suspension-checks-shareholder-open-items.md)). Fora isso, nunca chama o passivo, e nenhuma tabela dele aparece aqui.
 - **Não conhece cliente.** Nada de cliente, pedaço, reserva ou venda neste repositório.
 - **Banco próprio.** Nenhuma tabela em comum com outro app. Nenhum banco tem rota de fora.
 - **A API é interna:** leitura (fechamento por apólice, data e versão; total conferido; pendências) e cadastro de produto, apólice, regulamento, contas e custos pelas mesmas slices da tela, com chave de escrita ([ADR 0013](docs/adr/0013-write-api-for-registration.md)).

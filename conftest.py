@@ -32,3 +32,21 @@ def django_db_setup(django_db_setup: None, django_db_blocker: Any) -> None:
         name = connection.ops.quote_name(connection.settings_dict["NAME"])
         cursor.execute(f"ALTER DATABASE {name} SET {TEST_TRUNCATE_SETTING} = 'on'")
         cursor.execute(f"SET {TEST_TRUNCATE_SETTING} = 'on'")
+
+
+@pytest.fixture(autouse=True)
+def shareholder_open_items() -> Iterator[Any]:
+    """Inativar, encerrar e expirar perguntam ao passivo; nos testes, sem rede e nada em aberto.
+
+    Cenários com algo em aberto cadastram em `shareholder_open_items.items[<código>]`.
+    """
+    from maud.modules.products.api import configure_open_items_reader
+    from maud.modules.products.ports import get_open_items_reader
+    from maud.modules.products.testing import FakeOpenItemsReader
+
+    __import__("maud.config.api")
+    previous = get_open_items_reader()
+    fake = FakeOpenItemsReader()
+    configure_open_items_reader(fake)
+    yield fake
+    configure_open_items_reader(previous)

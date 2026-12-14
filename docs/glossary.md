@@ -15,6 +15,7 @@ Os termos já implementados têm nome em inglês definido. Os demais permanecem 
 | Apólice | `Policy` | Seguro feito com a seguradora para um produto (1:1 por enquanto). Tem vigência, status (`ACTIVE`, `EXPIRED`) e, mais adiante, fechamento por data e versão e um total conferido. |
 | Seguradora | `insurer_entity` | Papel de uma `Entity` jurídica (`entity_kind = COMPANY`) na apólice. Aponta para `Entity`, nunca para `EntityCompany`. |
 | Vigência | `effective_from` / `effective_until` | Período em que a apólice (ou a versão do regulamento) vale. O fim é opcional e inclusivo. |
+| Itens em aberto | `open_items` (`pending_operations`, `customer_positions`, `glina_inventory`) | O que o passivo ainda tem num produto: operações aguardando liquidação, clientes com posição e estoque da Glina. Com qualquer um, não se inativa, encerra nem expira (ADR 0015). |
 | Produto | `Product` | O que a Glina mostra na vitrine. Tem código, moeda-base (USD por padrão) e status. |
 | Status do produto | `DRAFT` · `ACTIVE` · `INACTIVE` · `EXPIRED` · `CLOSED` | Rascunho, ativo, inativo (não recebe entradas), expirado (junto com a apólice) e encerrado (final). |
 | Regulamento (apelido: mandato) | `Mandate` | Regras do produto, como um IPS: nível de risco, retorno-alvo, liquidez, prazo médio máximo, classes elegíveis, entrada e saída. Tem versões; versão publicada nunca muda e vale para todos, inclusive quem já comprou. |

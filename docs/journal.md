@@ -57,6 +57,16 @@ Modelo:
 - **Pendente / atenção:** a interface aguarda aprovação do protótipo `docs/ui/transaction-tickets-preview.png`; o processamento de posições e custos permanece fora desta entrega. O responsável pelo ambiente deve gerar e aplicar a migration de `transactions`.
 - **Autor:** Felipe (+ IA)
 
+## 2026-12-11 · products · não suspender com algo em aberto no passivo
+- **O que mudou:** inativar ou encerrar o produto, e expirar a apólice de produto ativo ou inativo, passam a perguntar ao app de passivo o que está em aberto. Havendo operação aguardando liquidação, cliente com posição ou estoque da Glina, recusa com `409 product_has_open_items` citando tudo de uma vez (tela e API). Passivo sem resposta: `422 open_items_unavailable`.
+- **Por quê:** decisão do Walter: não pode suspender, encerrar nem vencer apólice com posição ou operação em aberto ([ADR 0015](adr/0015-suspension-checks-shareholder-open-items.md)).
+- **Pendente / atenção:**
+  - Novas variáveis no `.env`: `SHAREHOLDER_API_URL` e `SHAREHOLDER_API_KEY` (uma das `MAUD_API_KEYS` do passivo). Sem elas, inativar, encerrar e expirar ficam recusados.
+  - Muda o princípio "vendido sozinho" (ver ADR 0015); `shared/errors.py` ganhou `details` (campos extras na resposta de erro); contrato de escrita mudou. Avisar o time.
+  - Publicar o passivo (rota `open-items`) antes da gestão.
+  - **Tratar no futuro:** vencimento pela data de fim não passa por essa checagem.
+- **Autor:** Walter (+ IA)
+
 ## 2026-12-10 · products · regulamento e seguradora na lista de produtos
 - **O que mudou:** a leitura de produtos ganhou filtro por código exato e passou a incluir todos os termos e limites do regulamento vigente, além dos dados já disponíveis da apólice e seguradora.
 - **Por quê:** fornecer ao Gateway uma visão completa do produto usado nas operações da Glina.

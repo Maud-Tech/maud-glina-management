@@ -41,7 +41,7 @@ Como trata o reprocessamento:
 E também:
 - A gestão confere a posição de cada apólice com a custódia e publica o total conferido. Só o que bateu conta.
 - Versão publicada nunca é editada.
-- Este app não conhece cliente e não sabe que o app de passivo existe.
+- Este app não conhece cliente. Do app de passivo, só lê o que está em aberto antes de inativar, encerrar ou expirar (ADR 0015).
 - Banco separado, nenhuma tabela em comum. Nenhum banco tem rota de fora.
 
 Elas viram testes em `tests/acceptance/` e `tests/properties/`.

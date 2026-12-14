@@ -62,6 +62,12 @@ if DEBUG and not MAUD_API_KEYS:
 ENABLE_DEFAULT_POLICY_PRICE = _env_bool("ENABLE_DEFAULT_POLICY_PRICE", default=True)
 DEFAULT_POLICY_PRICE = _env("DEFAULT_POLICY_PRICE", "10")
 
+# App de passivo: só a leitura do que está em aberto, antes de inativar, encerrar ou expirar
+# (ADR 0015). Sem URL ou chave, essas três ações são recusadas (open_items_unavailable).
+SHAREHOLDER_API_URL = _env("SHAREHOLDER_API_URL")
+SHAREHOLDER_API_KEY = _env("SHAREHOLDER_API_KEY")
+SHAREHOLDER_API_TIMEOUT_SECONDS = int(_env("SHAREHOLDER_API_TIMEOUT_SECONDS", "5"))
+
 # Webhook de saída (avisos do outbox). Sem URL, os avisos ficam na fila até configurar.
 WEBHOOK_URL = _env("WEBHOOK_URL")
 WEBHOOK_SECRET = _env("WEBHOOK_SECRET")
