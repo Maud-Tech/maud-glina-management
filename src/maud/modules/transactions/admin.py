@@ -2,6 +2,8 @@ from django.contrib import admin
 from django.http import HttpRequest
 
 from maud.modules.transactions.models import (
+    CapitalMovementAccount,
+    CapitalMovementInbox,
     PolicyProcessingState,
     TransactionLeg,
     TransactionTicket,
@@ -22,6 +24,17 @@ class ReadOnlyAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
 @admin.register(PolicyProcessingState)
 class PolicyProcessingStateAdmin(ReadOnlyAdmin):
     list_display = ("policy", "processing_date", "status", "updated_at")
+
+
+@admin.register(CapitalMovementAccount)
+class CapitalMovementAccountAdmin(ReadOnlyAdmin):
+    list_display = ("policy", "currency", "account", "updated_at")
+
+
+@admin.register(CapitalMovementInbox)
+class CapitalMovementInboxAdmin(ReadOnlyAdmin):
+    list_display = ("operation_id", "product_code", "operation_type", "status", "ticket")
+    list_filter = ("status", "operation_type", "currency")
 
 
 @admin.register(TransactionTicket)

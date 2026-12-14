@@ -21,6 +21,9 @@ Depende de `products` para a apólice, `accounts` para as contas e `assets` para
 - Boleta só é criada ou editada com processamento aberto e data igual ou posterior ao dia corrente.
 - Boletas são editadas diretamente nesta fase; não há tabela de revisão.
 - Escritas externas são idempotentes e publicam evento no outbox.
+- Liquidações do Shareholder são preservadas numa inbox por `operation_id`; falta de conta, caixa
+  ou janela aberta deixa o movimento pendente, nunca descartado.
+- Cada apólice tem no máximo uma conta padrão por moeda para aportes e resgates automáticos.
 
 ## Fachada
 - `ticket_effects_on`: boletas com efeito exato de operação, cotização ou liquidação em uma data;
@@ -32,6 +35,8 @@ Depende de `products` para a apólice, `accounts` para as contas e `assets` para
 - `list_tickets`: lista e filtra boletas.
 - `get_ticket`: consulta uma boleta com suas pernas.
 - `change_processing_state`: abre ou fecha o dia corrente da apólice.
+- `receive_capital_movement`: recebe aporte ou resgate liquidado do Shareholder e cria a boleta de caixa, ou preserva a pendência com a causa real.
+- `set_capital_movement_account`: configura a conta padrão por apólice e moeda.
 
 ## Telas
 - `/transactions/`: seleciona a apólice, mostra o dia corrente, filtra as boletas e permite abrir

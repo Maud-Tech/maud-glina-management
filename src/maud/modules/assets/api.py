@@ -11,7 +11,7 @@ from uuid import UUID
 
 from django.db.models import Case, IntegerField, Value, When
 
-from maud.modules.assets.models import Asset, AssetClassification, AssetPrice, Fund
+from maud.modules.assets.models import Asset, AssetClassification, AssetPrice, CashAsset, Fund
 
 
 @dataclass(frozen=True)
@@ -114,3 +114,8 @@ def latest_asset_prices(asset_ids: set[UUID], on: date) -> dict[UUID, AssetPrice
                 currency=price.currency_id,
             )
     return selected
+
+
+def cash_asset_id(currency: str) -> UUID | None:
+    """Ativo de caixa cadastrado para a moeda, sem expor o ORM."""
+    return CashAsset.objects.filter(currency_id=currency).values_list("asset_id", flat=True).first()

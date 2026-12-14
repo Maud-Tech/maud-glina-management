@@ -92,6 +92,8 @@ nada.** Se uma parte falhar, a resposta é o erro da slice e a mensagem começa 
 | `POST /api/v1/policies/{policy_id}/processing-state` | Abre ou fecha o dia corrente: `OPEN X → CLOSED X → OPEN X+1`, sem pular datas |
 | `POST /api/v1/transaction-tickets` | Registra boleta de compra, venda, transferência, aporte ou resgate com suas pernas |
 | `PATCH /api/v1/transaction-tickets/{ticket_id}` | Edita diretamente uma boleta enquanto sua data ainda estiver aberta |
+| `PUT /api/v1/policies/{policy_id}/capital-movement-accounts/{currency}` | Define a conta padrão de aportes e resgates automáticos |
+| `POST /api/v1/capital-movements/settled` | Preserva a liquidação do Shareholder e cria a boleta quando a apólice estiver pronta |
 
 ### Boletas
 
@@ -105,6 +107,8 @@ nada.** Se uma parte falhar, a resposta é o erro da slice e a mensagem começa 
 - Sem processamento `OPEN`: `422 processing_not_open`. Data anterior ao dia aberto:
   `422 ticket_date_closed`.
 - Caixa nunca usa ativo nulo; a moeda é o `CashAsset` cadastrado.
+- A liquidação externa é idempotente por `operation_id`. Sem conta padrão ativa, `CashAsset` ou
+  janela compatível, responde `PENDING` com a causa e mantém a inbox para tratamento posterior.
 
 Onde cada papel fica ([ADR 0014](../adr/0014-providers-by-place.md)):
 - Vínculo da apólice: `SECURITIZER`, `ASSET_MANAGER` (gestora de recursos), `STRUCTURER` e

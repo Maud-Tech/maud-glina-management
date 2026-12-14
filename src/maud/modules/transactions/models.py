@@ -36,6 +36,81 @@ class PolicyProcessingState(models.Model):
         return f"{self.policy_id}:{self.processing_date}:{self.status}"
 
 
+class CapitalMovementAccount(models.Model):
+    """Conta padrão de caixa usada em aportes e resgates de uma apólice e moeda."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    policy = models.ForeignKey(
+        "products.Policy", on_delete=models.PROTECT, related_name="capital_movement_accounts"
+    )
+    currency = models.ForeignKey(
+        "entities.Currency", on_delete=models.PROTECT, related_name="capital_movement_accounts"
+    )
+    account = models.ForeignKey(
+        "accounts.PolicyAccount",
+        on_delete=models.PROTECT,
+        related_name="capital_movement_defaults",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["policy", "currency"], name="uq_capital_account_policy_currency"
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.policy_id}:{self.currency_id}:{self.account_id}"
+
+
+class CapitalMovementInbox(models.Model):
+    """Liquidação recebida do Shareholder, preservada até virar boleta."""
+
+    class Status(models.TextChoices):
+        PENDING = "PENDING", "Pendente"
+        BOOKED = "BOOKED", "Boletada"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    operation_id = models.UUIDField(unique=True)
+    product_code = models.CharField(max_length=12)
+    operation_type = models.CharField(max_length=20)
+    paid_amount = models.DecimalField(max_digits=20, decimal_places=2)
+    currency = models.CharField(max_length=3)
+    paid_at = models.DateTimeField()
+    payment_reference = models.CharField(max_length=200, blank=True, default="")
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
+    pending_reason = models.CharField(max_length=500, blank=True, default="")
+    ticket = models.OneToOneField(
+        "transactions.TransactionTicket",
+        on_delete=models.PROTECT,
+        related_name="capital_movement_source",
+        null=True,
+        blank=True,
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(operation_type__in=["CONTRIBUTION", "REDEMPTION"]),
+                name="ck_capital_inbox_type_valid",
+            ),
+            models.CheckConstraint(
+                condition=Q(paid_amount__gt=0), name="ck_capital_inbox_amount_positive"
+            ),
+            models.CheckConstraint(
+                condition=Q(status__in=["PENDING", "BOOKED"]),
+                name="ck_capital_inbox_status_valid",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.operation_id}:{self.status}"
+
+
 class TransactionTicket(models.Model):
     """Movimento editável enquanto sua data ainda estiver aberta para processamento."""
 

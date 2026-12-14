@@ -1525,6 +1525,139 @@
         ]
       }
     },
+    "/api/v1/capital-movements/settled": {
+      "post": {
+        "operationId": "transactions_post_settled_capital_movement",
+        "summary": "Receber aporte ou resgate liquidado",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "title": "Idempotency-Key",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CapitalMovementResponse"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CapitalMovementResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "transactions"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CapitalMovementRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
+    "/api/v1/policies/{policy_id}/capital-movement-accounts/{currency}": {
+      "put": {
+        "operationId": "transactions_put_capital_movement_account",
+        "summary": "Configurar conta padrão de aportes e resgates",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "policy_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Policy Id",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "currency",
+            "schema": {
+              "title": "Currency",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "title": "Idempotency-Key",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CapitalMovementAccountResponse"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CapitalMovementAccountResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "transactions"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CapitalMovementAccountRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
     "/api/v1/accounts/{account_id}/status": {
       "post": {
         "operationId": "accounts_post_account_status",
@@ -4451,6 +4584,146 @@
           "asset_id"
         ],
         "title": "TransactionLegRequest",
+        "type": "object"
+      },
+      "CapitalMovementResponse": {
+        "properties": {
+          "operation_id": {
+            "format": "uuid",
+            "title": "Operation Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "PENDING",
+              "BOOKED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "ticket_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ticket Id"
+          },
+          "pending_reason": {
+            "default": "",
+            "title": "Pending Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "operation_id",
+          "status"
+        ],
+        "title": "CapitalMovementResponse",
+        "type": "object"
+      },
+      "CapitalMovementRequest": {
+        "properties": {
+          "operation_id": {
+            "format": "uuid",
+            "title": "Operation Id",
+            "type": "string"
+          },
+          "product_code": {
+            "pattern": "^\\d{12}$",
+            "title": "Product Code",
+            "type": "string"
+          },
+          "operation_type": {
+            "enum": [
+              "CONTRIBUTION",
+              "REDEMPTION"
+            ],
+            "title": "Operation Type",
+            "type": "string"
+          },
+          "paid_amount": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Paid Amount"
+          },
+          "currency": {
+            "pattern": "^[A-Z]{3}$",
+            "title": "Currency",
+            "type": "string"
+          },
+          "paid_at": {
+            "format": "date-time",
+            "title": "Paid At",
+            "type": "string"
+          },
+          "payment_reference": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Payment Reference",
+            "type": "string"
+          }
+        },
+        "required": [
+          "operation_id",
+          "product_code",
+          "operation_type",
+          "paid_amount",
+          "currency",
+          "paid_at"
+        ],
+        "title": "CapitalMovementRequest",
+        "type": "object"
+      },
+      "CapitalMovementAccountResponse": {
+        "properties": {
+          "policy_id": {
+            "format": "uuid",
+            "title": "Policy Id",
+            "type": "string"
+          },
+          "currency": {
+            "pattern": "^[A-Z]{3}$",
+            "title": "Currency",
+            "type": "string"
+          },
+          "account_id": {
+            "format": "uuid",
+            "title": "Account Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "policy_id",
+          "currency",
+          "account_id"
+        ],
+        "title": "CapitalMovementAccountResponse",
+        "type": "object"
+      },
+      "CapitalMovementAccountRequest": {
+        "properties": {
+          "account_id": {
+            "format": "uuid",
+            "title": "Account Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "account_id"
+        ],
+        "title": "CapitalMovementAccountRequest",
         "type": "object"
       },
       "AccountResponse": {

@@ -15,6 +15,12 @@ Modelo:
 
 ---
 
+## 2026-12-14 · transactions · aportes e resgates liquidados pelo Shareholder
+- **O que mudou:** o Management recebe liquidações idempotentes, preserva cada operação numa inbox e cria uma boleta de caixa com sinal positivo para aporte e negativo para resgate. A conta padrão é configurável por apólice e moeda.
+- **Por quê:** completar o fluxo Gateway → Shareholder → Management sem criar boleta antes da liquidação nem perder movimentos por falha operacional.
+- **Pendente / atenção:** pendências por dia fechado aguardam a futura rotina de reprocessamento; o responsável pelo ambiente deve gerar e aplicar a migration de `transactions`. Contrato, OpenAPI, models e rotas mudaram; avisar o time.
+- **Autor:** Felipe (+ IA)
+
 ## 2026-12-14 · positions · fila escalável de processamento por apólice
 - **O que mudou:** Processamento abre numa fila paginada no servidor, com busca, filtros de estado e moeda e indicadores de boletas, operações, cotações, liquidações, avisos e bloqueios. O detalhe mantém os quatro cards e volta preservando os filtros.
 - **Por quê:** operar muitas apólices sem carregar todas no navegador nem depender de um seletor unitário, aproveitando os acertos da tela do MCore sem repetir suas limitações.
