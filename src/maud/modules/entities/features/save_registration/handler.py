@@ -6,6 +6,7 @@ from typing import Any
 from django.core.exceptions import ValidationError
 from pydantic import BaseModel
 
+from maud.modules.entities.events import notify_currency_saved
 from maud.modules.entities.registrations import RegistrationForms
 from maud.shared.idempotency import run_idempotent
 
@@ -33,6 +34,8 @@ def execute(command: SaveRegistrationCommand) -> RegistrationResponse:
             bundle.spec.model.objects.select_for_update().get(pk=bundle.identity)
         # 2. Persiste identidade e detalhe numa única transação (run_idempotent).
         record = bundle.main.save()
+        if bundle.resource == "currencies":
+            notify_currency_saved(str(record.pk))
         if bundle.detail is not None:
             detail = bundle.detail.save(commit=False)
             setattr(detail, bundle.spec.detail_parent, record)

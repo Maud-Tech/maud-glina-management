@@ -11,7 +11,8 @@ Depende de: `entities` para moedas, países e entidades que exercem papéis no c
 - Todo ativo possui moeda, tipo de mercado e exatamente um detalhe compatível com sua família.
 - Papéis como emissor, gestor e custodiante apontam para `Entity`; a slice valida a natureza.
 - Um ticker pertence a uma `AssetListing` e é único dentro da casa de negociação.
-- Uma moeda possui no máximo um `CashAsset`; seu ativo usa a mesma moeda.
+- Cada moeda possui exatamente um `CashAsset` após a sincronização; seu ativo usa a mesma
+  moeda e acompanha nome e situação do cadastro da moeda.
 - Identificadores externos são únicos pela combinação de tipo e valor.
 - Instrumento não perpétuo possui vencimento posterior à emissão; lote mínimo, quando informado, é positivo.
 - Cálculos de accrual usam o padrão fixo de 252 dias úteis; não há convenção configurável por ativo.
@@ -32,6 +33,8 @@ Depende de: `entities` para moedas, países e entidades que exercem papéis no c
   retorna à lista do próprio cadastro. Natureza/família fixa após a criação.
   O formulário de ativo inclui identificadores opcionais, com inclusão, edição e remoção
   conforme permissões próprias, gravados na mesma transação do ativo.
+- `synchronize_currency_cash_assets`: cria ou atualiza o ativo de caixa ao gravar uma moeda
+  e preenche moedas antigas de forma idempotente após `migrate`.
 
 ## Telas
 `pages.py` expõe lista, novo e detalhe/edição por cadastro, com permissões Django
@@ -40,6 +43,7 @@ Nenhuma tela faz exclusão física.
 Identificadores não aparecem como cadastro independente no menu nem como link de
 lista no detalhe do ativo. As rotas anteriores são mantidas por compatibilidade.
 Remoção explícita de identificador dentro do ativo exige `delete_assetidentifier`.
+Caixa não é oferecido como família na criação manual: nasce pelo cadastro de moedas.
 
 ## domain/
 _(vazio até a primeira slice; as regras puras serão centralizadas aqui)_

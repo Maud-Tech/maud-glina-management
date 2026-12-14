@@ -4,7 +4,10 @@ from typing import Any, cast
 
 from django.db.models import QuerySet
 
+from maud.modules.entities.events import CurrencySavedHandler, register_currency_saved_handler
 from maud.modules.entities.models import Country, Currency, Entity
+
+__all__ = ["CurrencySavedHandler", "reference_queryset", "register_currency_saved_handler"]
 
 
 def reference_queryset(kind: str) -> QuerySet[Any]:

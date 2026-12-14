@@ -42,6 +42,8 @@ def registration_edit(request: HttpRequest, resource: str, pk: str | None = None
         if request.method == "POST"
         else request.GET.get("variant", "")
     )
+    if request.method == "GET" and resource == "assets" and variant == "CASH":
+        variant = ""
     bundle = registration_forms(
         resource,
         data=request.POST if request.method == "POST" else None,
@@ -53,6 +55,11 @@ def registration_edit(request: HttpRequest, resource: str, pk: str | None = None
             for action in ("view", "add", "change", "delete")
         },
     )
+    if request.method == "GET" and resource == "assets" and instance is None:
+        family_field = bundle.main.fields[spec.variant_field]
+        family_field.choices = tuple(
+            (value, label) for value, label in family_field.choices if value != "CASH"
+        )
     list_url = reverse("assets_" + resource + "_list")
     key = request.POST.get("request_key", "") if request.method == "POST" else str(uuid.uuid4())
     if request.method == "POST":
@@ -112,6 +119,13 @@ def registration_edit(request: HttpRequest, resource: str, pk: str | None = None
                     }
                 )
     selected = bundle.main.fields[spec.variant_field].initial if spec.variant_field else ""
+    variant_choices = (
+        spec.model._meta.get_field(spec.variant_field).choices if spec.variant_field else ()
+    )
+    if resource == "assets" and instance is None:
+        variant_choices = tuple(
+            (value, label) for value, label in variant_choices if value != "CASH"
+        )
     return render(
         request,
         "modules/assets/features/save_registration/page.html",
@@ -123,9 +137,7 @@ def registration_edit(request: HttpRequest, resource: str, pk: str | None = None
             "editing": instance is not None,
             "can_edit": can_edit,
             "variant": selected,
-            "variant_choices": spec.model._meta.get_field(spec.variant_field).choices
-            if spec.variant_field
-            else (),
+            "variant_choices": variant_choices,
             "related_links": related_links,
             "summary": str(instance) if instance else "Novo cadastro",
             "current_menu": "assets_" + resource + "_list",
