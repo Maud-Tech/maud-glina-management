@@ -22,7 +22,7 @@ from maud.modules.transactions.models import (
     CapitalMovementInbox,
     PolicyProcessingState,
 )
-from maud.shared.errors import NotFoundError
+from maud.shared.errors import ConflictError, NotFoundError
 
 
 @dataclass(frozen=True)
@@ -81,7 +81,10 @@ def execute(command: ReceiveCapitalMovementCommand) -> CapitalMovementResponse:
                 or item.paid_at != command.paid_at
                 or item.payment_reference != command.payment_reference
             ):
-                return _pending(item, "A repetição da operação chegou com dados diferentes.")
+                raise ConflictError(
+                    "A repetição da operação chegou com dados diferentes.",
+                    code="capital_movement_payload_conflict",
+                )
             if item.status == CapitalMovementInbox.Status.BOOKED:
                 return _response(item)
 

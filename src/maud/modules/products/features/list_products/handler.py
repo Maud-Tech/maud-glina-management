@@ -23,7 +23,12 @@ from maud.modules.products.domain.operations import operation_blockers
 from maud.modules.products.domain.policy import PolicyStatus
 from maud.modules.products.domain.product import ProductStatus, normalize_text
 from maud.modules.products.models import Mandate, Policy, Product
-from maud.modules.products.readiness import NOT_READY, readiness
+from maud.modules.products.readiness import (
+    NOT_READY,
+    CapitalMovementReadiness,
+    capital_movement_readiness,
+    readiness,
+)
 from maud.shared.clock import get_clock
 
 
@@ -138,6 +143,9 @@ def execute(query: ListProductsQuery) -> list[ProductListItem]:
     ready = readiness(
         [(policy.id, policy.insurer_entity_id) for policy in policies.values()], today
     )
+    capital_ready = capital_movement_readiness(
+        [(policy.id, policy.currency_id) for policy in policies.values()]
+    )
 
     items = []
     for product in rows:
@@ -153,6 +161,14 @@ def execute(query: ListProductsQuery) -> list[ProductListItem]:
             has_active_account=policy is not None
             and ready.get(policy.id, NOT_READY).has_active_account,
             has_insurer_fee=policy is not None and ready.get(policy.id, NOT_READY).has_insurer_fee,
+            has_capital_movement_account=(
+                policy is not None
+                and capital_ready.get(
+                    policy.id, CapitalMovementReadiness(False, False)
+                ).has_default_account
+            ),
+            has_cash_asset=policy is not None
+            and capital_ready.get(policy.id, CapitalMovementReadiness(False, False)).has_cash_asset,
         )
         moments = [product.updated_at, *([policy.updated_at] if policy else [])]
         if product.id in published:

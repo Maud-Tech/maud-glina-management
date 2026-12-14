@@ -12,13 +12,16 @@ from maud.modules.transactions.features.receive_capital_movement.schemas import 
     CapitalMovementResponse,
 )
 from maud.modules.transactions.router import router
-from maud.shared.api_writes import run_api_write, write_status
 from maud.shared.http import WRITE_KEY, api_actor
 
 
 @router.post(
     "/capital-movements/settled",
-    response={200: CapitalMovementResponse, 201: CapitalMovementResponse},
+    response={
+        200: CapitalMovementResponse,
+        201: CapitalMovementResponse,
+        202: CapitalMovementResponse,
+    },
     summary="Receber aporte ou resgate liquidado",
     auth=WRITE_KEY,
 )
@@ -27,14 +30,11 @@ def post_settled_capital_movement(
     body: CapitalMovementRequest,
     idempotency_key: Annotated[str, Header(alias="Idempotency-Key")],
 ) -> Status[CapitalMovementResponse]:
-    result = run_api_write(
-        request,
-        operation_name="transactions_post_settled_capital_movement",
-        idempotency_key=idempotency_key,
-        payload=body.model_dump(mode="json"),
-        response_model=CapitalMovementResponse,
-        operation=lambda: execute(
-            ReceiveCapitalMovementCommand(actor_id=api_actor(request), **body.model_dump())
-        ),
+    # A inbox, identificada por operation_id, é a idempotência deste fluxo. Não usamos o cache
+    # genérico aqui porque uma resposta PENDING precisa ser reavaliada nas tentativas seguintes.
+    result = execute(
+        ReceiveCapitalMovementCommand(actor_id=api_actor(request), **body.model_dump())
     )
-    return Status(write_status(False), result)
+    if result.status == "PENDING":
+        return Status(202, result)
+    return Status(201 if result.ticket_id else 200, result)

@@ -62,6 +62,7 @@ __all__ = [
     "operations_panel",
     "policy_account_ids",
     "policy_account_options",
+    "policy_account_options_by_id",
 ]
 
 
@@ -85,6 +86,19 @@ def policy_account_options(policy_id: UUID) -> tuple[PolicyAccountOption, ...]:
         )
         for account in accounts
     )
+
+
+def policy_account_options_by_id(account_ids: list[UUID]) -> dict[UUID, PolicyAccountOption]:
+    """Contas operacionais em lote, para validações sem uma consulta por apólice."""
+    return {
+        account.id: PolicyAccountOption(
+            id=account.id,
+            external_id=account.external_id,
+            currency=account.currency_id,
+            status=account.status,
+        )
+        for account in PolicyAccount.objects.filter(id__in=account_ids)
+    }
 
 
 def operations_panel(filters: PanelFilters | None = None) -> OperationsPanel:

@@ -22,7 +22,8 @@ Depende de `products` para a apólice, `accounts` para as contas e `assets` para
 - Boletas são editadas diretamente nesta fase; não há tabela de revisão.
 - Escritas externas são idempotentes e publicam evento no outbox.
 - Liquidações do Shareholder são preservadas numa inbox por `operation_id`; falta de conta, caixa
-  ou janela aberta deixa o movimento pendente, nunca descartado.
+  ou janela aberta deixa o movimento pendente, nunca descartado. Uma nova entrega reavalia a
+  pendência e só responde `BOOKED` depois de criar a boleta.
 - Cada apólice tem no máximo uma conta padrão por moeda para aportes e resgates automáticos.
 
 ## Fachada

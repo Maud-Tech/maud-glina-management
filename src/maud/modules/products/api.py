@@ -49,7 +49,14 @@ from maud.modules.products.features.update_mandate_draft.schemas import (
     UpdateMandateDraftRequest,
 )
 from maud.modules.products.models import Policy, Product, ProductDocument
-from maud.modules.products.readiness import PolicyReadiness, ReadinessReader, register
+from maud.modules.products.readiness import (
+    CapitalMovementReadiness,
+    CapitalMovementReadinessReader,
+    PolicyReadiness,
+    ReadinessReader,
+    register,
+    register_capital_movement,
+)
 from maud.modules.products.responses import MandateResponse, PolicyResponse, ProductResponse
 
 POLICY_ACTIVE = PolicyStatus.ACTIVE.value
@@ -337,6 +344,10 @@ def register_policy_readiness(reader: ReadinessReader) -> None:
     register(reader)
 
 
+def register_capital_movement_readiness(reader: CapitalMovementReadinessReader) -> None:
+    register_capital_movement(reader)
+
+
 # --- Escrita (ADR 0013): as mesmas slices da tela, para a criação completa (`onboarding`). ---
 PRODUCT_ACTIVE = ProductStatus.ACTIVE.value
 
@@ -403,6 +414,7 @@ __all__ = [
     "POLICY_ACTIVE",
     "POLICY_EXPIRED",
     "PRODUCT_ACTIVE",
+    "CapitalMovementReadiness",
     "CreateProductRequest",
     "ExposureLimitRequest",
     "MandateResponse",
@@ -430,6 +442,7 @@ __all__ = [
     "product_status_counts",
     "product_status_labels",
     "product_view",
+    "register_capital_movement_readiness",
     "register_policy",
     "register_policy_readiness",
     "set_up_mandate",

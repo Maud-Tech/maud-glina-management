@@ -55,7 +55,13 @@ def test_policy_shows_product_currency_situation_and_pendencies(
     assert body["insurer"]["name"] == "Seguradora Exemplo"
     assert (body["accepts_operations"], body["operation_blockers"]) == (
         False,
-        ["mandate_not_in_force", "active_account_missing", "insurer_fee_missing"],
+        [
+            "mandate_not_in_force",
+            "active_account_missing",
+            "insurer_fee_missing",
+            "capital_movement_account_missing",
+            "cash_asset_missing",
+        ],
     )
     assert codes(body) == [
         "policy_contract_missing",
@@ -134,4 +140,8 @@ def test_active_account_and_zero_insurer_fee_clear_the_operation_blockers(
 
     body = client.get(f"{URL}/{policy.id}", headers=KEY).json()
 
-    assert body["operation_blockers"] == ["mandate_not_in_force"]
+    assert body["operation_blockers"] == [
+        "mandate_not_in_force",
+        "capital_movement_account_missing",
+        "cash_asset_missing",
+    ]

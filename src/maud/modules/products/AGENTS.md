@@ -33,7 +33,8 @@ Depende de: `entities` (moeda, país, seguradora e emissor, pela fachada `refere
   apólice `ACTIVE` e vigente no dia, regulamento vigente, pelo menos uma conta ativa e custo da
   seguradora em vigor (zero vale); senão diz os bloqueios (`product_not_active`, `policy_missing`,
   `policy_expired`, `policy_not_in_force`, `mandate_not_in_force`, `active_account_missing`,
-  `insurer_fee_missing`). Conta e custo vêm do `accounts` pelo leitor registrado
+  `insurer_fee_missing`, `capital_movement_account_missing`, `cash_asset_missing`). Conta e custo
+  vêm do `accounts`; conta padrão e ativo de caixa vêm do `transactions`, por leitores registrados
   (`readiness.py`, ADR 0012). Inativo é pausa; expirado e encerrado não voltam; vigência vencida
   volta a aceitar quando estendida (expirar segue manual). Este app não registra operação.
 

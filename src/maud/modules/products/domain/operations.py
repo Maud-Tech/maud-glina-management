@@ -25,6 +25,8 @@ class OperationBlocker(StrEnum):
     MANDATE_NOT_IN_FORCE = "mandate_not_in_force"
     ACTIVE_ACCOUNT_MISSING = "active_account_missing"
     INSURER_FEE_MISSING = "insurer_fee_missing"
+    CAPITAL_MOVEMENT_ACCOUNT_MISSING = "capital_movement_account_missing"
+    CASH_ASSET_MISSING = "cash_asset_missing"
 
 
 BLOCKER_TEXT = {
@@ -35,6 +37,10 @@ BLOCKER_TEXT = {
     OperationBlocker.MANDATE_NOT_IN_FORCE: "sem regulamento vigente",
     OperationBlocker.ACTIVE_ACCOUNT_MISSING: "sem conta ativa",
     OperationBlocker.INSURER_FEE_MISSING: "sem custo da seguradora",
+    OperationBlocker.CAPITAL_MOVEMENT_ACCOUNT_MISSING: (
+        "sem conta padrão para aportes e resgates na moeda-base"
+    ),
+    OperationBlocker.CASH_ASSET_MISSING: "sem ativo de caixa na moeda-base",
 }
 
 
@@ -48,6 +54,8 @@ def operation_blockers(
     on: date,
     has_active_account: bool = False,
     has_insurer_fee: bool = False,
+    has_capital_movement_account: bool = True,
+    has_cash_asset: bool = True,
 ) -> tuple[OperationBlocker, ...]:
     """Tudo o que impede operação no dia `on`; vazio = aceita."""
     found = []
@@ -66,4 +74,8 @@ def operation_blockers(
             found.append(OperationBlocker.ACTIVE_ACCOUNT_MISSING)
         if not has_insurer_fee:
             found.append(OperationBlocker.INSURER_FEE_MISSING)
+        if not has_capital_movement_account:
+            found.append(OperationBlocker.CAPITAL_MOVEMENT_ACCOUNT_MISSING)
+        if not has_cash_asset:
+            found.append(OperationBlocker.CASH_ASSET_MISSING)
     return tuple(found)

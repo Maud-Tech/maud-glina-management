@@ -22,7 +22,19 @@ NOT_READY = PolicyReadiness(has_active_account=False, has_insurer_fee=False)
 # (apólice, empresa seguradora) de cada apólice e o dia -> o que vale para cada apólice
 ReadinessReader = Callable[[list[tuple[UUID, UUID]], date], dict[UUID, PolicyReadiness]]
 
+
+@dataclass(frozen=True)
+class CapitalMovementReadiness:
+    has_default_account: bool
+    has_cash_asset: bool
+
+
+CapitalMovementReadinessReader = Callable[
+    [list[tuple[UUID, str]]], dict[UUID, CapitalMovementReadiness]
+]
+
 _reader: ReadinessReader | None = None
+_capital_movement_reader: CapitalMovementReadinessReader | None = None
 
 
 def register(reader: ReadinessReader) -> None:
@@ -30,7 +42,20 @@ def register(reader: ReadinessReader) -> None:
     _reader = reader
 
 
+def register_capital_movement(reader: CapitalMovementReadinessReader) -> None:
+    global _capital_movement_reader
+    _capital_movement_reader = reader
+
+
 def readiness(policies: list[tuple[UUID, UUID]], on: date) -> dict[UUID, PolicyReadiness]:
     if _reader is None or not policies:
         return {}
     return _reader(policies, on)
+
+
+def capital_movement_readiness(
+    policies: list[tuple[UUID, str]],
+) -> dict[UUID, CapitalMovementReadiness]:
+    if _capital_movement_reader is None or not policies:
+        return {}
+    return _capital_movement_reader(policies)
