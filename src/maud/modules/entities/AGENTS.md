@@ -16,14 +16,17 @@ estrutura societária, documentos ou arquivos cadastrais.
 ## Fachada (api.py)
 - `reference_queryset(kind)`: consulta pública de moedas, países e identidades de
   entidades para seleção nos formulários de ativos; não expõe detalhes de pessoa/empresa.
+- `register_currency_saved_handler(handler)`: permite que módulos superiores reajam ao
+  cadastro de moeda sem o `entities` importar esses módulos.
 
 ## Slices
 - `list_registrations`: consulta autenticada, busca, filtros e paginação por cadastro.
 - `save_registration`: criação/edição transacional e idempotente; formulário separado
   retorna à lista do próprio cadastro. Natureza/família fixa após a criação.
   Pessoa inclui formsets opcionais de endereços/contatos, com permissões próprias;
-  itens preenchidos são validados e gravados na mesma transação. PJ usa os 12
-  setores definidos em `COMPANY_SECTORS`; moeda omite casas decimais e usa o default 2.
+  itens preenchidos são validados e gravados na mesma transação. PJ usa os 13
+  setores definidos em `COMPANY_SECTORS`; moeda omite casas decimais, usa o default 2
+  e notifica os consumidores após ser gravada.
 
 ## Telas
 `pages.py` expõe lista, novo e detalhe/edição por cadastro, com permissões Django

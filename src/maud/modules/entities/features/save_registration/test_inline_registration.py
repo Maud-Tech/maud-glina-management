@@ -125,6 +125,14 @@ def test_company_sector_contains_only_approved_choices(operator: Client) -> None
     assert list(choices) == [("", "Selecione (opcional)"), *COMPANY_SECTORS]
 
 
+def test_insurance_company_sector_is_accepted(operator: Client) -> None:
+    fields = payload("COMPANY")
+    fields["detail-sector"] = "insurance"
+    response = operator.post(reverse("entities_people_new"), fields)
+    assert response.status_code == 302
+    assert EntityCompany.objects.get().sector == "insurance"
+
+
 def test_currency_decimal_places_is_not_editable_from_form(operator: Client) -> None:
     url = reverse("entities_currencies_new")
     response = operator.get(url)

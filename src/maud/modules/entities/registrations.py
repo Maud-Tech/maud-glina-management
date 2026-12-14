@@ -136,6 +136,7 @@ COMPANY_SECTORS = (
     ("consumer_discretionary", "Consumo Discricionário"),
     ("energy", "Energia"),
     ("financials", "Financeiro"),
+    ("insurance", "Seguros"),
     ("real_estate", "Imóveis"),
     ("industrials", "Industriais"),
     ("materials", "Materiais"),
