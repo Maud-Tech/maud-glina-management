@@ -15,6 +15,12 @@ Modelo:
 
 ---
 
+## 2026-12-14 · web · navegação operacional simplificada
+- **O que mudou:** Painel virou acesso direto no menu, sem o agrupamento redundante Carteira; Casas de negociação e Listagens passaram para Operação junto de Boletas e Processamento.
+- **Por quê:** aproximar no menu as telas usadas no mesmo fluxo operacional e reduzir um nível desnecessário para o painel.
+- **Pendente / atenção:** `navigation.py`, a barra lateral e o CSS da casca mudaram; avisar o time.
+- **Autor:** Felipe (+ IA)
+
 ## 2026-12-14 · positions · conferência diária antes do processamento
 - **O que mudou:** nova tela de Processamento seleciona a apólice e mostra o dia aberto, efeitos de operação, cotização e liquidação, preços necessários, bloqueios e avisos de preço antigo.
 - **Por quê:** permitir que a operação confira entradas reais antes de executar o futuro motor econômico, sem misturar processamento e fechamento do dia.

@@ -27,10 +27,16 @@ class MenuGroup:
     label: str
     items: tuple[MenuItem, ...]
     icon: str = "point"  # nome do ícone Tabler (ti-<icon>)
+    direct: bool = False
 
 
 MENU = (
-    MenuGroup("Carteira", (MenuItem("Painel", "dashboard"),), icon="layout-dashboard"),
+    MenuGroup(
+        "Painel",
+        (MenuItem("Painel", "dashboard"),),
+        icon="layout-dashboard",
+        direct=True,
+    ),
     MenuGroup(
         "Operação",
         (
@@ -46,6 +52,8 @@ MENU = (
                 "positions.view_closedposition",
                 covers=("positions_daily_processing",),
             ),
+            MenuItem("Casas de negociação", "assets_venues_list", "assets.view_tradingvenue"),
+            MenuItem("Listagens", "assets_listings_list", "assets.view_assetlisting"),
         ),
         icon="arrows-transfer-up",
     ),
@@ -91,14 +99,6 @@ MENU = (
         icon="chart-pie",
     ),
     MenuGroup(
-        "Negociação",
-        (
-            MenuItem("Casas de negociação", "assets_venues_list", "assets.view_tradingvenue"),
-            MenuItem("Listagens", "assets_listings_list", "assets.view_assetlisting"),
-        ),
-        icon="arrows-exchange",
-    ),
-    MenuGroup(
         "Administração",
         (MenuItem("Personalização", "branding_settings", "branding.change_branding"),),
         icon="settings",
@@ -118,6 +118,7 @@ class VisibleGroup:
     label: str
     items: tuple[VisibleItem, ...]
     icon: str = "point"
+    direct: bool = False
 
     @property
     def active(self) -> bool:
@@ -137,5 +138,5 @@ def menu_for(request: HttpRequest) -> tuple[VisibleGroup, ...]:
             if item.permission is None or user.has_perm(item.permission)
         )
         if items:
-            groups.append(VisibleGroup(group.label, items, group.icon))
+            groups.append(VisibleGroup(group.label, items, group.icon, group.direct))
     return tuple(groups)

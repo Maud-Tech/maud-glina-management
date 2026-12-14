@@ -598,6 +598,9 @@ dialog.panel-dialog h2 { margin: 0; font-size: 20px; font-weight: 600; }
 .nav-label { flex: 1; min-width: 0; }
 .nav-chevron { transition: transform .2s ease; opacity: .6; }
 .nav-group .nav { gap: 2px; margin: 2px 0 8px; padding-left: 24px; }
+.nav-direct { gap: 2px; margin: 0 0 8px; padding-right: 0; }
+.nav-direct a { display: flex; align-items: center; gap: 10px; padding: 9px 10px; font-weight: 600; }
+.nav-direct a.on::before { display: none; }
 .nav a { position: relative; display: block; padding: 7px 12px; border: 0; border-radius: 9px; font-size: 14.5px; color: var(--muted); opacity: 1; line-height: 1.35; transition: background .15s, color .15s; }
 .nav a:hover { background: color-mix(in srgb, var(--text) 5%, transparent); color: var(--text); }
 .nav a.on { background: color-mix(in srgb, var(--brand) 14%, transparent); color: var(--text); font-weight: 600; border-left: 0; }
