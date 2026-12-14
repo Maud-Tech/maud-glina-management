@@ -2,12 +2,10 @@
 {% block title %}Processamento diário{% endblock %}
 {% block crumb %}Operação / <span>Processamento</span>{% endblock %}
 {% block content %}
-<div class="head"><div><h1>Processamento <mark>diário.</mark></h1><p class="lead">Confira as entradas e pendências de uma apólice antes de processar.</p></div>{% if policy_id %}<a class="btn" href="{% url 'transactions_list' %}?policy={{ policy_id }}">Ver boletas do dia</a>{% endif %}</div>
-
-<form method="get" class="registration-toolbar"><div class="f"><label for="policy">Apólice</label><select class="in" id="policy" name="policy" data-autosubmit>{% for policy in policies %}<option value="{{ policy.id }}"{% if policy.id == policy_id %} selected{% endif %}>{{ policy.policy_number }} · {{ policy.product_name }}</option>{% endfor %}</select></div><button class="btn" type="submit">Atualizar conferência</button></form>
-
 {% if preview %}
-<section class="sec"><div class="sec-head"><h2>Dia corrente</h2><span>{{ selected_policy.policy_number }} · {{ selected_policy.product_name }}</span><span class="grow"></span><span class="tag {% if preview.status == 'OPEN' %}active{% else %}closed{% endif %}">{% if preview.status == "OPEN" %}Aberto{% elif preview.status == "CLOSED" %}Fechado{% else %}Não iniciado{% endif %}</span></div>{% if preview.processing_date %}<p>Data do processamento: <strong>{{ preview.processing_date|date:"d/m/Y" }}</strong></p>{% else %}<p>Nenhum dia foi aberto para esta apólice. Abra o primeiro dia na tela de boletas.</p>{% endif %}</section>
+<div class="head"><div><a class="link" href="{% url 'positions_daily_processing' %}{% if queue_query %}?{{ queue_query }}{% endif %}">← Voltar à fila</a><h1>Processamento <mark>diário.</mark></h1><p class="lead">{{ selected_policy.policy_number }} · {{ selected_policy.product_name }}</p></div><a class="btn" href="{% url 'transactions_list' %}?policy={{ policy_id }}">Ver boletas do dia</a></div>
+
+<section class="sec"><div class="sec-head"><h2>Dia corrente</h2><span>{{ selected_policy.currency }}</span><span class="grow"></span><span class="tag {% if preview.status == 'OPEN' %}active{% else %}closed{% endif %}">{% if preview.status == "OPEN" %}Aberto{% elif preview.status == "CLOSED" %}Fechado{% else %}Não iniciado{% endif %}</span></div>{% if preview.processing_date %}<p>Data do processamento: <strong>{{ preview.processing_date|date:"d/m/Y" }}</strong></p>{% else %}<p>Nenhum dia foi aberto para esta apólice. Abra o primeiro dia na tela de boletas.</p>{% endif %}</section>
 
 {% if preview.processing_date %}
 <div class="stats four"><div class="stat"><span>Boletas com efeito</span><b>{{ preview.effects|length }}</b><span>pernas nas etapas do dia</span></div><div class="stat"><span>Operações</span><b>{{ preview.operation_count }}</b><span>reconhecimentos</span></div><div class="stat"><span>Cotações</span><b>{{ preview.quotation_count }}</b><span>quantidades a calcular</span></div><div class="stat"><span>Liquidações</span><b>{{ preview.settlement_count }}</b><span>movimentos financeiros</span></div></div>
@@ -20,5 +18,19 @@
 
 <section class="sec"><div class="sec-head"><h2>Execução econômica</h2></div><p>A conferência já usa os dados reais. A gravação de posições, obrigações e versão preliminar será habilitada com o motor de processamento.</p><div class="actions"><button class="btn primary" type="button" disabled>Processar o dia</button></div></section>
 {% endif %}
-{% else %}<section class="sec"><p>Nenhuma apólice cadastrada.</p></section>{% endif %}
+
+{% else %}
+<div class="head"><div><h1>Processamento <mark>diário.</mark></h1><p class="lead">Encontre as apólices que precisam de ação e abra a conferência do dia.</p></div></div>
+
+<form method="get" class="registration-toolbar">
+  <div class="f"><label for="q">Buscar</label><input class="in" id="q" name="q" value="{{ search }}" placeholder="Apólice, produto ou código"></div>
+  <div class="f"><label for="status">Estado</label><select class="in" id="status" name="status"><option value="">Todos</option><option value="OPEN"{% if status == "OPEN" %} selected{% endif %}>Aberto</option><option value="CLOSED"{% if status == "CLOSED" %} selected{% endif %}>Fechado</option><option value="NOT_STARTED"{% if status == "NOT_STARTED" %} selected{% endif %}>Não iniciado</option></select></div>
+  <div class="f"><label for="currency">Moeda</label><select class="in" id="currency" name="currency"><option value="">Todas</option>{% for item in currencies %}<option value="{{ item }}"{% if currency == item %} selected{% endif %}>{{ item }}</option>{% endfor %}</select></div>
+  <button class="btn primary" type="submit">Filtrar</button>{% if search or status or currency %}<a class="btn" href="{% url 'positions_daily_processing' %}">Limpar</a>{% endif %}
+</form>
+
+<section class="sec"><div class="sec-head"><h2>Fila de apólices</h2><span>{{ queue.total }} apólice{{ queue.total|pluralize }}</span></div><div class="registration-table-wrap"><table class="registration-table"><thead><tr><th>Apólice</th><th>Dia</th><th>Estado</th><th>Boletas</th><th>Operações</th><th>Cotações</th><th>Liquidações</th><th>Avisos</th><th>Bloqueios</th><th>Ação</th></tr></thead><tbody>{% for row in queue.rows %}<tr><td><strong>{{ row.policy_number }}</strong><small>{{ row.product_name }} · {{ row.currency }}</small></td><td>{{ row.processing_date|date:"d/m/Y"|default:"—" }}</td><td><span class="tag {% if row.status == 'OPEN' %}active{% elif row.status == 'CLOSED' %}closed{% else %}draft{% endif %}">{{ row.status_label }}</span></td><td>{{ row.ticket_count }}</td><td>{{ row.operation_count }}</td><td>{{ row.quotation_count }}</td><td>{{ row.settlement_count }}</td><td>{% if row.warning_count %}<span class="tag draft">{{ row.warning_count }}</span>{% else %}—{% endif %}</td><td>{% if row.blocker_count %}<span class="tag closed">{{ row.blocker_count }}</span>{% else %}—{% endif %}</td><td><a class="link" href="?{% if queue_query %}{{ queue_query }}&amp;{% endif %}policy={{ row.policy_id }}">Abrir →</a></td></tr>{% empty %}<tr><td colspan="10">Nenhuma apólice encontrada para os filtros informados.</td></tr>{% endfor %}</tbody></table></div></section>
+
+{% if queue.pages > 1 %}<nav class="registration-toolbar" aria-label="Paginação"><span class="msg">Página {{ queue.number }} de {{ queue.pages }}</span><span class="grow"></span>{% if queue.has_previous %}<a class="btn" href="?{% if queue_query %}{{ queue_query }}&amp;{% endif %}page={{ queue.number|add:'-1' }}">Anterior</a>{% endif %}{% if queue.has_next %}<a class="btn" href="?{% if queue_query %}{{ queue_query }}&amp;{% endif %}page={{ queue.number|add:'1' }}">Próxima</a>{% endif %}</nav>{% endif %}
+{% endif %}
 {% endblock %}

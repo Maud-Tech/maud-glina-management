@@ -7,8 +7,13 @@ from uuid import UUID
 
 from maud.modules.accounts.api import policy_account_options
 from maud.modules.assets.api import asset_views, latest_asset_prices
-from maud.modules.products.api import policy_view
-from maud.modules.transactions.api import processing_state, ticket_effects_on
+from maud.modules.products.api import paged_policy_options, policy_view
+from maud.modules.transactions.api import (
+    processing_policy_ids,
+    processing_queue_snapshots,
+    processing_state,
+    ticket_effects_on,
+)
 from maud.shared.errors import NotFoundError
 
 
@@ -56,6 +61,128 @@ class DailyProcessingPreview:
 @dataclass(frozen=True)
 class PreviewDailyProcessingQuery:
     policy_id: UUID
+
+
+@dataclass(frozen=True)
+class ProcessingQueueRow:
+    policy_id: UUID
+    policy_number: str
+    product_name: str
+    currency: str
+    processing_date: date | None
+    status: str
+    status_label: str
+    ticket_count: int
+    operation_count: int
+    quotation_count: int
+    settlement_count: int
+    warning_count: int
+    blocker_count: int
+
+
+@dataclass(frozen=True)
+class DailyProcessingQueue:
+    rows: tuple[ProcessingQueueRow, ...]
+    number: int
+    pages: int
+    total: int
+
+    @property
+    def has_previous(self) -> bool:
+        return self.number > 1
+
+    @property
+    def has_next(self) -> bool:
+        return self.number < self.pages
+
+
+@dataclass(frozen=True)
+class ListDailyProcessingQueueQuery:
+    search: str = ""
+    status: str = ""
+    currency: str = ""
+    page: int = 1
+    page_size: int = 50
+
+
+def list_queue(query: ListDailyProcessingQueueQuery) -> DailyProcessingQueue:
+    """Fila paginada; calcula indicadores somente para a página visível."""
+    known_ids = processing_policy_ids()
+    include_ids = (
+        processing_policy_ids(query.status) if query.status in {"OPEN", "CLOSED"} else None
+    )
+    exclude_ids = known_ids if query.status == "NOT_STARTED" else frozenset()
+    policies = paged_policy_options(
+        search=query.search,
+        currency=query.currency,
+        include_ids=include_ids,
+        exclude_ids=exclude_ids,
+        page=query.page,
+        page_size=query.page_size,
+    )
+    policy_ids = tuple(item.id for item in policies.items)
+    snapshots = processing_queue_snapshots(policy_ids)
+    all_asset_ids = (
+        set().union(*(snapshots[item].asset_ids for item in policy_ids)) if policy_ids else set()
+    )
+    assets = asset_views(all_asset_ids)
+    price_groups: dict[date, set[UUID]] = {}
+    for snapshot in snapshots.values():
+        if snapshot.processing_date is None:
+            continue
+        required = {
+            asset_id for asset_id in snapshot.asset_ids if assets[asset_id].family != "CASH"
+        }
+        price_groups.setdefault(snapshot.processing_date, set()).update(required)
+    prices_by_date = {
+        processing_date: latest_asset_prices(asset_ids, processing_date)
+        for processing_date, asset_ids in price_groups.items()
+    }
+    labels = {"OPEN": "Aberto", "CLOSED": "Fechado", "NOT_STARTED": "Não iniciado"}
+    rows: list[ProcessingQueueRow] = []
+    for policy in policies.items:
+        snapshot = snapshots[policy.id]
+        blockers = 0
+        warnings = 0
+        if snapshot.processing_date is not None:
+            prices = prices_by_date.get(snapshot.processing_date, {})
+            for asset_id in snapshot.asset_ids:
+                if assets[asset_id].family == "CASH":
+                    continue
+                price = prices.get(asset_id)
+                if price is None or (
+                    asset_id in snapshot.exact_price_asset_ids
+                    and price.price_date != snapshot.processing_date
+                ):
+                    blockers += 1
+                elif price.price_date < snapshot.processing_date:
+                    warnings += 1
+        rows.append(
+            ProcessingQueueRow(
+                policy_id=policy.id,
+                policy_number=policy.policy_number,
+                product_name=policy.product_name,
+                currency=policy.currency,
+                processing_date=snapshot.processing_date,
+                status=snapshot.status,
+                status_label=labels[snapshot.status],
+                ticket_count=snapshot.ticket_count,
+                operation_count=snapshot.operation_count,
+                quotation_count=snapshot.quotation_count,
+                settlement_count=snapshot.settlement_count,
+                warning_count=warnings,
+                blocker_count=blockers,
+            )
+        )
+    rows.sort(
+        key=lambda row: (
+            0 if row.blocker_count else 1,
+            0 if row.status == "OPEN" else 1,
+            row.processing_date or date.max,
+            row.policy_number,
+        )
+    )
+    return DailyProcessingQueue(tuple(rows), policies.number, policies.pages, policies.total)
 
 
 def execute(query: PreviewDailyProcessingQuery) -> DailyProcessingPreview:

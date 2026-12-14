@@ -11,7 +11,8 @@ from decimal import Decimal
 from uuid import UUID
 
 from django.core.exceptions import ValidationError
-from django.db.models import Count
+from django.core.paginator import Paginator
+from django.db.models import Count, Q
 
 from maud.modules.products.domain.policy import PolicyStatus
 from maud.modules.products.domain.product import ProductStatus
@@ -76,6 +77,22 @@ class PolicyOption:
     status: str
 
 
+@dataclass(frozen=True)
+class PolicyOptionPage:
+    items: tuple[PolicyOption, ...]
+    number: int
+    pages: int
+    total: int
+
+    @property
+    def has_previous(self) -> bool:
+        return self.number > 1
+
+    @property
+    def has_next(self) -> bool:
+        return self.number < self.pages
+
+
 def policy_options() -> tuple[PolicyOption, ...]:
     """Apólices registradas para seletores operacionais, sem expor ORM."""
     policies = Policy.objects.select_related("product").order_by("policy_number")
@@ -88,6 +105,69 @@ def policy_options() -> tuple[PolicyOption, ...]:
             status=policy.status,
         )
         for policy in policies
+    )
+
+
+def policy_option(policy_id: UUID) -> PolicyOption | None:
+    """Uma apólice pronta para cabeçalhos e seletores operacionais."""
+    policy = Policy.objects.select_related("product").filter(pk=policy_id).first()
+    if policy is None:
+        return None
+    return PolicyOption(
+        id=policy.id,
+        policy_number=policy.policy_number,
+        product_name=policy.product.name,
+        currency=policy.currency_id,
+        status=policy.status,
+    )
+
+
+def paged_policy_options(
+    *,
+    search: str = "",
+    currency: str = "",
+    include_ids: frozenset[UUID] | None = None,
+    exclude_ids: frozenset[UUID] = frozenset(),
+    page: int = 1,
+    page_size: int = 50,
+) -> PolicyOptionPage:
+    """Página de apólices para filas operacionais, filtrada no banco."""
+    policies = Policy.objects.select_related("product").order_by("policy_number", "id")
+    if search.strip():
+        term = search.strip()
+        policies = policies.filter(
+            Q(policy_number__icontains=term)
+            | Q(product__code__icontains=term)
+            | Q(product__name__icontains=term)
+        )
+    if currency:
+        policies = policies.filter(currency_id=currency)
+    if include_ids is not None:
+        policies = policies.filter(id__in=include_ids)
+    if exclude_ids:
+        policies = policies.exclude(id__in=exclude_ids)
+    result = Paginator(policies, page_size).get_page(page)
+    return PolicyOptionPage(
+        items=tuple(
+            PolicyOption(
+                id=policy.id,
+                policy_number=policy.policy_number,
+                product_name=policy.product.name,
+                currency=policy.currency_id,
+                status=policy.status,
+            )
+            for policy in result.object_list
+        ),
+        number=result.number,
+        pages=result.paginator.num_pages,
+        total=result.paginator.count,
+    )
+
+
+def policy_currency_options() -> tuple[str, ...]:
+    """Moedas usadas por apólices, para filtros operacionais."""
+    return tuple(
+        Policy.objects.order_by("currency_id").values_list("currency_id", flat=True).distinct()
     )
 
 

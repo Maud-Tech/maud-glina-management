@@ -22,11 +22,13 @@ _(vazia até outro módulo precisar consultar posições)_
 
 ## Slices
 - `list_policy_positions`: consulta os lotes de uma apólice em uma data exata, sem consolidação.
-- `preview_daily_processing`: confere o dia aberto, os efeitos das boletas e os preços necessários;
-  não grava posições enquanto o motor econômico não existir.
+- `preview_daily_processing`: lista apólices numa fila paginada e, no detalhe, confere o dia aberto,
+  os efeitos das boletas e os preços necessários; não grava posições enquanto o motor econômico
+  não existir.
 
 ## Telas
-- `/processing/`: seleciona a apólice e mostra a conferência real do dia corrente antes da execução.
+- `/processing/`: fila de apólices com busca, estado, moeda, paginação e indicadores; abrir uma linha
+  mostra a conferência real do dia corrente e preserva os filtros ao voltar.
 
 ## domain/
 _(vazio até a implementação do processamento)_

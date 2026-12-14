@@ -15,6 +15,12 @@ Modelo:
 
 ---
 
+## 2026-12-14 · positions · fila escalável de processamento por apólice
+- **O que mudou:** Processamento abre numa fila paginada no servidor, com busca, filtros de estado e moeda e indicadores de boletas, operações, cotações, liquidações, avisos e bloqueios. O detalhe mantém os quatro cards e volta preservando os filtros.
+- **Por quê:** operar muitas apólices sem carregar todas no navegador nem depender de um seletor unitário, aproveitando os acertos da tela do MCore sem repetir suas limitações.
+- **Pendente / atenção:** `products.api` e `transactions.api` ganharam consultas em lote; avisar o time. Ações em lote só serão habilitadas junto do motor assíncrono, com isolamento e persistência de cada execução.
+- **Autor:** Felipe (+ IA)
+
 ## 2026-12-14 · web · navegação operacional simplificada
 - **O que mudou:** Painel virou acesso direto no menu, sem o agrupamento redundante Carteira; Casas de negociação e Listagens passaram para Operação junto de Boletas e Processamento.
 - **Por quê:** aproximar no menu as telas usadas no mesmo fluxo operacional e reduzir um nível desnecessário para o painel.
