@@ -1,11 +1,25 @@
 """Fachada pública do módulo transactions."""
 
+from dataclasses import dataclass
 from datetime import date
 from uuid import UUID
 
 from django.db import models
 
-from maud.modules.transactions.models import TransactionTicket
+from maud.modules.transactions.models import PolicyProcessingState, TransactionTicket
+
+
+@dataclass(frozen=True)
+class ProcessingStateView:
+    processing_date: date
+    status: str
+
+
+def processing_state(policy_id: UUID) -> ProcessingStateView | None:
+    state = PolicyProcessingState.objects.filter(policy_id=policy_id).first()
+    if state is None:
+        return None
+    return ProcessingStateView(processing_date=state.processing_date, status=state.status)
 
 
 def ticket_effects_on(policy_id: UUID, on: date) -> tuple[dict[str, object], ...]:
@@ -51,4 +65,4 @@ def ticket_effects_on(policy_id: UUID, on: date) -> tuple[dict[str, object], ...
     )
 
 
-__all__ = ["ticket_effects_on"]
+__all__ = ["ProcessingStateView", "processing_state", "ticket_effects_on"]

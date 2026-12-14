@@ -5,9 +5,13 @@ Mudar uma assinatura deste arquivo é mudança de contrato entre frentes: combin
 """
 
 from dataclasses import dataclass
+from datetime import date
+from decimal import Decimal
 from uuid import UUID
 
-from maud.modules.assets.models import Asset, AssetClassification, Fund
+from django.db.models import Case, IntegerField, Value, When
+
+from maud.modules.assets.models import Asset, AssetClassification, AssetPrice, Fund
 
 
 @dataclass(frozen=True)
@@ -26,6 +30,15 @@ class AssetView:
     currency: str
     is_open_ended_fund: bool
     identifiers: tuple[AssetIdentifierView, ...]
+
+
+@dataclass(frozen=True)
+class AssetPriceView:
+    asset_id: UUID
+    price: Decimal
+    price_date: date
+    price_type: str
+    currency: str
 
 
 def asset_options() -> tuple[AssetView, ...]:
@@ -74,3 +87,30 @@ def asset_class_codes() -> frozenset[str]:
 def asset_class_choices() -> tuple[tuple[str, str], ...]:
     """Classes de ativo com o rótulo das telas (ex.: ("EQUITY", "Renda variável")), na ordem."""
     return tuple((str(code), str(label)) for code, label in AssetClassification.AssetClass.choices)
+
+
+def latest_asset_prices(asset_ids: set[UUID], on: date) -> dict[UUID, AssetPriceView]:
+    """Último preço positivo até a data, preferindo MKT, MD e CURVE na mesma data."""
+    prices = (
+        AssetPrice.objects.filter(asset_id__in=asset_ids, price_date__lte=on, price__gt=0)
+        .annotate(
+            type_priority=Case(
+                When(price_type=AssetPrice.Type.MKT, then=Value(1)),
+                When(price_type=AssetPrice.Type.MD, then=Value(2)),
+                default=Value(3),
+                output_field=IntegerField(),
+            )
+        )
+        .order_by("asset_id", "-price_date", "type_priority", "id")
+    )
+    selected: dict[UUID, AssetPriceView] = {}
+    for price in prices:
+        if price.asset_id not in selected:
+            selected[price.asset_id] = AssetPriceView(
+                asset_id=price.asset_id,
+                price=price.price,
+                price_date=price.price_date,
+                price_type=price.price_type,
+                currency=price.currency_id,
+            )
+    return selected

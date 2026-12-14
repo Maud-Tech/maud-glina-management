@@ -40,6 +40,12 @@ MENU = (
                 "transactions.view_transactionticket",
                 covers=("transactions_",),
             ),
+            MenuItem(
+                "Processamento",
+                "positions_daily_processing",
+                "positions.view_closedposition",
+                covers=("positions_daily_processing",),
+            ),
         ),
         icon="arrows-transfer-up",
     ),

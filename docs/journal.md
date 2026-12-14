@@ -15,6 +15,12 @@ Modelo:
 
 ---
 
+## 2026-12-14 · positions · conferência diária antes do processamento
+- **O que mudou:** nova tela de Processamento seleciona a apólice e mostra o dia aberto, efeitos de operação, cotização e liquidação, preços necessários, bloqueios e avisos de preço antigo.
+- **Por quê:** permitir que a operação confira entradas reais antes de executar o futuro motor econômico, sem misturar processamento e fechamento do dia.
+- **Pendente / atenção:** `assets.api` e `transactions.api` ganharam consultas usadas pela tela; avisar o time. O botão de execução permanece desabilitado até a slice que grava posições, obrigações e versão preliminar existir.
+- **Autor:** Felipe (+ IA)
+
 ## 2026-12-14 · transactions · boletas preparadas para fundos com cotização futura
 - **O que mudou:** boletas de fundos abertos ganharam data de cotização e permitem quantidade pendente, identificada como informada ou calculada. A leitura para o futuro motor agora separa operação, cotização e liquidação por data exata.
 - **Por quê:** suportar aplicações e resgates com cotização futura sem duplicar efeitos no fechamento diário.
