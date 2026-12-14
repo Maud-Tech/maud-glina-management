@@ -10,11 +10,11 @@ from django.http import HttpRequest, HttpResponse
 from django.shortcuts import render
 from django.views.decorators.http import require_GET
 
-from maud.modules.accounts.api import policy_account_options
+from maud.modules.accounts.api import ACCOUNT_ACTIVE, policy_account_options
 from maud.modules.assets.api import asset_views
 from maud.modules.products.api import policy_options
 from maud.modules.transactions.features.list_tickets.handler import ListTicketsQuery, execute
-from maud.modules.transactions.models import PolicyProcessingState
+from maud.modules.transactions.models import CapitalMovementAccount, PolicyProcessingState
 from maud.modules.transactions.screens import TICKET_TYPES
 from maud.shared.formatting import day, number
 
@@ -97,6 +97,24 @@ def ticket_list(request: HttpRequest) -> HttpResponse:
     parameters.pop("page", None)
     state = PolicyProcessingState.objects.filter(policy_id=policy_id).first() if policy_id else None
     selected_policy = next((item for item in policies if item.id == policy_id), None)
+    capital_accounts = (
+        tuple(
+            item
+            for item in accounts
+            if item.status == ACCOUNT_ACTIVE and item.currency == selected_policy.currency
+        )
+        if selected_policy
+        else ()
+    )
+    capital_account_id = (
+        CapitalMovementAccount.objects.filter(
+            policy_id=selected_policy.id, currency_id=selected_policy.currency
+        )
+        .values_list("account_id", flat=True)
+        .first()
+        if selected_policy
+        else None
+    )
     return render(
         request,
         TEMPLATE,
@@ -117,5 +135,10 @@ def ticket_list(request: HttpRequest) -> HttpResponse:
             "page_query": urlencode(parameters),
             "can_add": request.user.has_perm("transactions.add_transactionticket"),
             "can_change_state": request.user.has_perm("transactions.change_policyprocessingstate"),
+            "capital_accounts": capital_accounts,
+            "capital_account_id": capital_account_id,
+            "can_change_capital_account": request.user.has_perm(
+                "transactions.change_capitalmovementaccount"
+            ),
         },
     )

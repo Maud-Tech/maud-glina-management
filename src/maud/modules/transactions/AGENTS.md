@@ -41,7 +41,8 @@ Depende de `products` para a apólice, `accounts` para as contas e `assets` para
 
 ## Telas
 - `/transactions/`: seleciona a apólice, mostra o dia corrente, filtra as boletas e permite abrir
-  ou fechar o processamento conforme a permissão.
+  ou fechar o processamento conforme a permissão; no mesmo cartão configura a conta ativa da
+  moeda-base usada em aportes e resgates automáticos.
 - `/transactions/new/` e o detalhe da boleta: criam, consultam e editam pelo mesmo handler da API;
   dia fechado ou ausência da permissão de alteração deixa o formulário somente para leitura.
 

@@ -10,7 +10,11 @@ from django.test import Client
 from maud.modules.transactions.domain.ticket import LegData
 from maud.modules.transactions.features.create_ticket.handler import CreateTicketCommand
 from maud.modules.transactions.features.create_ticket.handler import execute as create_ticket
-from maud.modules.transactions.models import PolicyProcessingState, TransactionTicket
+from maud.modules.transactions.models import (
+    CapitalMovementAccount,
+    PolicyProcessingState,
+    TransactionTicket,
+)
 from maud.modules.transactions.tests.factories import TODAY, create_setup
 
 pytestmark = pytest.mark.django_db
@@ -26,6 +30,10 @@ def new_url(setup: Any) -> str:
 
 def detail_url(setup: Any, ticket: Any) -> str:
     return f"/transactions/policies/{setup.policy.id}/tickets/{ticket.id}/"
+
+
+def capital_account_url(setup: Any) -> str:
+    return f"/transactions/policies/{setup.policy.id}/capital-movement-account/"
 
 
 def open_processing(setup: Any) -> PolicyProcessingState:
@@ -109,6 +117,34 @@ def test_ticket_page_filters_tickets_by_date_type_and_account(admin_client: Clie
 
     assert response.status_code == 200
     assert "Aporte" in response.content.decode()
+
+
+def test_ticket_page_configures_default_capital_movement_account(
+    admin_client: Client,
+) -> None:
+    setup = create_setup()
+
+    response = admin_client.post(
+        capital_account_url(setup),
+        {"currency": "EUR", "account_id": str(setup.second_account.id)},
+    )
+
+    configured = CapitalMovementAccount.objects.get(policy=setup.policy, currency_id="USD")
+    assert response.status_code == 302
+    assert configured.account_id == setup.second_account.id
+
+
+def test_ticket_page_shows_only_active_accounts_of_policy_currency_for_default(
+    admin_client: Client,
+) -> None:
+    setup = create_setup()
+    setup.second_account.status = "INACTIVE"
+    setup.second_account.save(update_fields=["status", "updated_at"])
+
+    response = admin_client.get(list_url(setup))
+
+    assert [item.id for item in response.context["capital_accounts"]] == [setup.account.id]
+    assert "Conta padrão em USD" in response.content.decode()
 
 
 def test_ticket_create_page_requires_add_permission(client: Client, django_user_model: Any) -> None:

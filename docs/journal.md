@@ -15,6 +15,12 @@ Modelo:
 
 ---
 
+## 2026-12-14 · transactions · conta padrão de aportes e resgates na tela
+- **O que mudou:** a tela de Boletas passou a mostrar e permitir alterar a conta padrão usada nas liquidações automáticas do Shareholder, limitada às contas ativas da moeda-base da apólice.
+- **Por quê:** a configuração necessária para transformar aportes e resgates recebidos em boletas não deve depender de API ou shell.
+- **Pendente / atenção:** sem migration; a ação exige a permissão de alteração de `CapitalMovementAccount`. Tela, rota web e documentação visual mudaram; avisar o time.
+- **Autor:** Felipe (+ IA)
+
 ## 2026-12-14 · transactions, products · confirmação e reavaliação de boleta externa
 - **O que mudou:** recebimentos sem pré-requisito retornam `202/PENDING` e são reavaliados na repetição; somente a criação da boleta retorna `BOOKED`. Produtos expõem também a ausência de conta padrão e ativo de caixa como bloqueios operacionais.
 - **Por quê:** impedir falso sucesso e bloquear novas operações enquanto a apólice não consegue transformar a liquidação em boleta.

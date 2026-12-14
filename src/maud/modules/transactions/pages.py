@@ -5,6 +5,9 @@ from django.urls import path
 from maud.modules.transactions.features.change_processing_state.page import processing_state
 from maud.modules.transactions.features.create_ticket.page import ticket_new
 from maud.modules.transactions.features.list_tickets.page import ticket_list
+from maud.modules.transactions.features.set_capital_movement_account.page import (
+    capital_movement_account,
+)
 from maud.modules.transactions.features.update_ticket.page import ticket_detail
 
 urlpatterns = [
@@ -19,5 +22,10 @@ urlpatterns = [
         "transactions/policies/<uuid:policy_id>/processing-state/",
         processing_state,
         name="transactions_processing_state",
+    ),
+    path(
+        "transactions/policies/<uuid:policy_id>/capital-movement-account/",
+        capital_movement_account,
+        name="transactions_capital_movement_account",
     ),
 ]
