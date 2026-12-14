@@ -47,7 +47,7 @@ def test_buy_ticket_is_created_for_policy_account() -> None:
     ("transaction_type", "cash_quantity"),
     [("CONTRIBUTION", Decimal("10000")), ("REDEMPTION", Decimal("-10000"))],
 )
-def test_capital_ticket_records_cash_and_issued_shares(
+def test_capital_ticket_leaves_policy_shares_for_processing(
     transaction_type: str, cash_quantity: Decimal
 ) -> None:
     setup = create_setup()
@@ -60,12 +60,11 @@ def test_capital_ticket_records_cash_and_issued_shares(
             transaction_type=transaction_type,
             operation_date=TODAY,
             settlement_date=TODAY,
-            policy_share_quantity=Decimal("1000"),
             legs=(LegData(setup.account.id, setup.cash_asset.id, cash_quantity),),
         )
     )
 
-    assert result.policy_share_quantity == Decimal("1000")
+    assert result.policy_share_quantity is None
     assert result.legs[0].quantity == cash_quantity
 
 
@@ -80,7 +79,6 @@ def test_account_from_another_policy_is_rejected() -> None:
                 transaction_type="CONTRIBUTION",
                 operation_date=TODAY,
                 settlement_date=TODAY,
-                policy_share_quantity=Decimal("1000"),
                 legs=(LegData(uuid4(), setup.cash_asset.id, Decimal("10000")),),
             )
         )

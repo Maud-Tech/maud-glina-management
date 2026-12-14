@@ -15,6 +15,12 @@ Modelo:
 
 ---
 
+## 2026-12-14 · transactions · boletas preparadas para fundos com cotização futura
+- **O que mudou:** boletas de fundos abertos ganharam data de cotização e permitem quantidade pendente, identificada como informada ou calculada. A leitura para o futuro motor agora separa operação, cotização e liquidação por data exata.
+- **Por quê:** suportar aplicações e resgates com cotização futura sem duplicar efeitos no fechamento diário.
+- **Pendente / atenção:** `assets.api`, os models e o contrato de escrita mudaram; avisar o time. O responsável pelo ambiente deve gerar e aplicar as migrations de `transactions`. Calendários, cálculo da quantidade e motor econômico continuam na entrega de processamento.
+- **Autor:** Felipe (+ IA)
+
 ## 2026-12-14 · transactions · operação de boletas pela tela
 - **O que mudou:** a gestão ganhou listagem e filtros por apólice, criação, consulta e edição de boletas, além dos comandos para fechar o dia e abrir o próximo. Permissões e o estado do processamento controlam as ações disponíveis.
 - **Por quê:** permitir que a operação use as boletas já disponíveis na API diretamente pelo sistema de gestão.

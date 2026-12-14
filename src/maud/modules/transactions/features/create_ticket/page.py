@@ -10,7 +10,7 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 
 from maud.modules.products.api import policy_view
-from maud.modules.transactions.domain.ticket import LegData
+from maud.modules.transactions.domain.ticket import LegData, QuantityOrigin
 from maud.modules.transactions.features.create_ticket.handler import CreateTicketCommand, execute
 from maud.modules.transactions.models import PolicyProcessingState
 from maud.modules.transactions.screens import FIELD_BY_CODE, TicketForm
@@ -46,9 +46,14 @@ def command_from_form(
             quantity=data["leg_1_quantity"],
             unit_price=data["leg_1_unit_price"],
             financial_amount=data["leg_1_financial_amount"],
+            quantity_origin=(
+                QuantityOrigin.CALCULATED
+                if data["leg_1_quantity"] is None
+                else QuantityOrigin.INFORMED
+            ),
         )
     ]
-    if data.get("leg_2_account") and data.get("leg_2_asset") and data.get("leg_2_quantity"):
+    if data.get("leg_2_account") and data.get("leg_2_asset"):
         legs.append(
             LegData(
                 account_id=UUID(data["leg_2_account"]),
@@ -56,6 +61,11 @@ def command_from_form(
                 quantity=data["leg_2_quantity"],
                 unit_price=data["leg_2_unit_price"],
                 financial_amount=data["leg_2_financial_amount"],
+                quantity_origin=(
+                    QuantityOrigin.CALCULATED
+                    if data["leg_2_quantity"] is None
+                    else QuantityOrigin.INFORMED
+                ),
             )
         )
     return CreateTicketCommand(
@@ -63,6 +73,7 @@ def command_from_form(
         policy_id=policy_id,
         transaction_type=data["transaction_type"],
         operation_date=data["operation_date"],
+        quotation_date=data["quotation_date"],
         settlement_date=data["settlement_date"],
         policy_share_quantity=data["policy_share_quantity"],
         legs=tuple(legs),

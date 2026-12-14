@@ -4,7 +4,7 @@ from uuid import UUID
 from django.http import HttpRequest
 from ninja import Header, Status
 
-from maud.modules.transactions.domain.ticket import LegData
+from maud.modules.transactions.domain.ticket import LegData, QuantityOrigin
 from maud.modules.transactions.features.schemas import TicketRequest, TicketResponse
 from maud.modules.transactions.features.update_ticket.handler import UpdateTicketCommand, execute
 from maud.modules.transactions.router import router
@@ -31,9 +31,18 @@ def patch_ticket(
         policy_id=body.policy_id,
         transaction_type=body.transaction_type,
         operation_date=body.operation_date,
+        quotation_date=body.quotation_date,
         settlement_date=body.settlement_date,
         policy_share_quantity=body.policy_share_quantity,
-        legs=tuple(LegData(**leg.model_dump()) for leg in body.legs),
+        legs=tuple(
+            LegData(
+                **leg.model_dump(),
+                quantity_origin=(
+                    QuantityOrigin.CALCULATED if leg.quantity is None else QuantityOrigin.INFORMED
+                ),
+            )
+            for leg in body.legs
+        ),
         observation=body.observation,
         source_provider=body.source_provider,
         source_locator=body.source_locator,

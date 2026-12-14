@@ -10,7 +10,7 @@ from maud.modules.transactions.models import PolicyProcessingState, TransactionT
 class TransactionLegRequest(Schema):
     account_id: UUID
     asset_id: UUID
-    quantity: Decimal
+    quantity: Decimal | None = None
     unit_price: Decimal | None = None
     financial_amount: Decimal | None = None
 
@@ -19,6 +19,7 @@ class TicketRequest(Schema):
     policy_id: UUID
     transaction_type: str
     operation_date: date
+    quotation_date: date | None = None
     settlement_date: date
     policy_share_quantity: Decimal | None = None
     legs: list[TransactionLegRequest]
@@ -31,7 +32,8 @@ class TransactionLegResponse(Schema):
     id: UUID
     account_id: UUID
     asset_id: UUID
-    quantity: Decimal
+    quantity: Decimal | None
+    quantity_origin: str
     unit_price: Decimal | None
     financial_amount: Decimal | None
 
@@ -41,6 +43,7 @@ class TicketResponse(Schema):
     policy_id: UUID
     transaction_type: str
     operation_date: date
+    quotation_date: date | None
     settlement_date: date
     policy_share_quantity: Decimal | None
     observation: str
@@ -69,6 +72,7 @@ def ticket_response(ticket: TransactionTicket) -> TicketResponse:
         policy_id=ticket.policy_id,
         transaction_type=ticket.transaction_type,
         operation_date=ticket.operation_date,
+        quotation_date=ticket.quotation_date,
         settlement_date=ticket.settlement_date,
         policy_share_quantity=ticket.policy_share_quantity,
         observation=ticket.observation,

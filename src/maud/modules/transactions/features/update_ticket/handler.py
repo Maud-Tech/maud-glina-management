@@ -24,6 +24,7 @@ class UpdateTicketCommand:
     operation_date: date
     settlement_date: date
     legs: tuple[LegData, ...]
+    quotation_date: date | None = None
     policy_share_quantity: Decimal | None = None
     observation: str = ""
     source_provider: str = ""
@@ -40,6 +41,7 @@ def execute(command: UpdateTicketCommand) -> TicketResponse:
     data = ticket_data(
         transaction_type=command.transaction_type,
         operation_date=command.operation_date,
+        quotation_date=command.quotation_date,
         settlement_date=command.settlement_date,
         policy_share_quantity=command.policy_share_quantity,
         legs=command.legs,
@@ -47,6 +49,7 @@ def execute(command: UpdateTicketCommand) -> TicketResponse:
     validate_for_policy(command.policy_id, data)
     ticket.transaction_type = command.transaction_type
     ticket.operation_date = command.operation_date
+    ticket.quotation_date = command.quotation_date
     ticket.settlement_date = command.settlement_date
     ticket.policy_share_quantity = command.policy_share_quantity
     ticket.observation = command.observation.strip()
@@ -62,6 +65,7 @@ def execute(command: UpdateTicketCommand) -> TicketResponse:
                 account_id=leg.account_id,
                 asset_id=leg.asset_id,
                 quantity=leg.quantity,
+                quantity_origin=leg.quantity_origin,
                 unit_price=leg.unit_price,
                 financial_amount=leg.financial_amount,
             )

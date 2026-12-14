@@ -7,7 +7,7 @@
 <form method="post" class="registration-form">{% csrf_token %}
   {{ form.non_field_errors }}
   <section class="sec"><div><h2>Operação</h2></div><div class="grid">
-    {% for field in form %}{% if field.name == "transaction_type" or field.name == "operation_date" or field.name == "settlement_date" or field.name == "policy_share_quantity" or field.name == "observation" or field.name == "source_provider" or field.name == "source_locator" %}<div class="f{% if field.errors %} bad{% endif %}{% if field.name == 'observation' %} full{% endif %}">{{ field.label_tag }}{{ field }}{% for error in field.errors %}<div class="msg err">{{ error }}</div>{% endfor %}</div>{% endif %}{% endfor %}
+    {% for field in form %}{% if field.name == "transaction_type" or field.name == "operation_date" or field.name == "quotation_date" or field.name == "settlement_date" or field.name == "policy_share_quantity" or field.name == "observation" or field.name == "source_provider" or field.name == "source_locator" %}<div class="f{% if field.errors %} bad{% endif %}{% if field.name == 'observation' %} full{% endif %}">{{ field.label_tag }}{{ field }}{% for error in field.errors %}<div class="msg err">{{ error }}</div>{% endfor %}</div>{% endif %}{% endfor %}
   </div></section>
   <section class="sec"><div><h2>Primeira perna</h2></div><div class="grid">
     {% for field in form %}{% if field.name|slice:":6" == "leg_1_" %}<div class="f{% if field.errors %} bad{% endif %}">{{ field.label_tag }}{{ field }}{% for error in field.errors %}<div class="msg err">{{ error }}</div>{% endfor %}</div>{% endif %}{% endfor %}

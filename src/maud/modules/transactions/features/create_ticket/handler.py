@@ -22,6 +22,7 @@ class CreateTicketCommand:
     operation_date: date
     settlement_date: date
     legs: tuple[LegData, ...]
+    quotation_date: date | None = None
     policy_share_quantity: Decimal | None = None
     observation: str = ""
     source_provider: str = ""
@@ -33,6 +34,7 @@ def execute(command: CreateTicketCommand) -> TicketResponse:
     data = ticket_data(
         transaction_type=command.transaction_type,
         operation_date=command.operation_date,
+        quotation_date=command.quotation_date,
         settlement_date=command.settlement_date,
         policy_share_quantity=command.policy_share_quantity,
         legs=command.legs,
@@ -42,6 +44,7 @@ def execute(command: CreateTicketCommand) -> TicketResponse:
         policy_id=command.policy_id,
         transaction_type=command.transaction_type,
         operation_date=command.operation_date,
+        quotation_date=command.quotation_date,
         settlement_date=command.settlement_date,
         policy_share_quantity=command.policy_share_quantity,
         observation=command.observation.strip(),
@@ -57,6 +60,7 @@ def execute(command: CreateTicketCommand) -> TicketResponse:
                 account_id=leg.account_id,
                 asset_id=leg.asset_id,
                 quantity=leg.quantity,
+                quantity_origin=leg.quantity_origin,
                 unit_price=leg.unit_price,
                 financial_amount=leg.financial_amount,
             )

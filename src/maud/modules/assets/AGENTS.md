@@ -21,7 +21,8 @@ Depende de: `entities` para moedas, países e entidades que exercem papéis no c
 - Escrita será feita pelas slices; o admin é somente leitura.
 
 ## Fachada (api.py)
-_(vazia até outro módulo precisar consultar ativos)_
+- `asset_views`: dados simples dos ativos pedidos, incluindo se o ativo é um fundo aberto, para
+  validações de boletas sem expor o ORM.
 
 ## Slices
 - `list_asset_prices`: consulta autenticada por data exata, UUID e ISIN; com tipo explícito é

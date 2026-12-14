@@ -10,7 +10,7 @@ from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
 
 from maud.modules.products.api import policy_view
-from maud.modules.transactions.domain.ticket import LegData
+from maud.modules.transactions.domain.ticket import LegData, QuantityOrigin
 from maud.modules.transactions.features.create_ticket.page import (
     TEMPLATE,
     actor_id,
@@ -37,6 +37,7 @@ def _initial(ticket: Any) -> dict[str, Any]:
     initial = {
         "transaction_type": ticket.transaction_type,
         "operation_date": ticket.operation_date,
+        "quotation_date": ticket.quotation_date,
         "settlement_date": ticket.settlement_date,
         "policy_share_quantity": ticket.policy_share_quantity,
         "observation": ticket.observation,
@@ -65,9 +66,12 @@ def _command(form: TicketForm, request: HttpRequest, ticket: Any) -> UpdateTicke
             data["leg_1_quantity"],
             data["leg_1_unit_price"],
             data["leg_1_financial_amount"],
+            QuantityOrigin.CALCULATED
+            if data["leg_1_quantity"] is None
+            else QuantityOrigin.INFORMED,
         )
     ]
-    if data.get("leg_2_account") and data.get("leg_2_asset") and data.get("leg_2_quantity"):
+    if data.get("leg_2_account") and data.get("leg_2_asset"):
         legs.append(
             LegData(
                 UUID(data["leg_2_account"]),
@@ -75,6 +79,9 @@ def _command(form: TicketForm, request: HttpRequest, ticket: Any) -> UpdateTicke
                 data["leg_2_quantity"],
                 data["leg_2_unit_price"],
                 data["leg_2_financial_amount"],
+                QuantityOrigin.CALCULATED
+                if data["leg_2_quantity"] is None
+                else QuantityOrigin.INFORMED,
             )
         )
     return UpdateTicketCommand(
@@ -83,6 +90,7 @@ def _command(form: TicketForm, request: HttpRequest, ticket: Any) -> UpdateTicke
         policy_id=ticket.policy_id,
         transaction_type=data["transaction_type"],
         operation_date=data["operation_date"],
+        quotation_date=data["quotation_date"],
         settlement_date=data["settlement_date"],
         policy_share_quantity=data["policy_share_quantity"],
         legs=tuple(legs),

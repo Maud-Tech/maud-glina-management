@@ -4168,6 +4168,18 @@
             "title": "Operation Date",
             "type": "string"
           },
+          "quotation_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quotation Date"
+          },
           "settlement_date": {
             "format": "date",
             "title": "Settlement Date",
@@ -4219,6 +4231,7 @@
           "policy_id",
           "transaction_type",
           "operation_date",
+          "quotation_date",
           "settlement_date",
           "policy_share_quantity",
           "observation",
@@ -4249,7 +4262,18 @@
             "type": "string"
           },
           "quantity": {
-            "title": "Quantity",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "quantity_origin": {
+            "title": "Quantity Origin",
             "type": "string"
           },
           "unit_price": {
@@ -4280,6 +4304,7 @@
           "account_id",
           "asset_id",
           "quantity",
+          "quantity_origin",
           "unit_price",
           "financial_amount"
         ],
@@ -4301,6 +4326,18 @@
             "format": "date",
             "title": "Operation Date",
             "type": "string"
+          },
+          "quotation_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quotation Date"
           },
           "settlement_date": {
             "format": "date",
@@ -4373,6 +4410,9 @@
               },
               {
                 "type": "string"
+              },
+              {
+                "type": "null"
               }
             ],
             "title": "Quantity"
@@ -4408,8 +4448,7 @@
         },
         "required": [
           "account_id",
-          "asset_id",
-          "quantity"
+          "asset_id"
         ],
         "title": "TransactionLegRequest",
         "type": "object"

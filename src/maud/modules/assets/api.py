@@ -7,7 +7,7 @@ Mudar uma assinatura deste arquivo é mudança de contrato entre frentes: combin
 from dataclasses import dataclass
 from uuid import UUID
 
-from maud.modules.assets.models import Asset, AssetClassification
+from maud.modules.assets.models import Asset, AssetClassification, Fund
 
 
 @dataclass(frozen=True)
@@ -24,6 +24,7 @@ class AssetView:
     short_name: str
     family: str
     currency: str
+    is_open_ended_fund: bool
     identifiers: tuple[AssetIdentifierView, ...]
 
 
@@ -37,6 +38,11 @@ def asset_options() -> tuple[AssetView, ...]:
 def asset_views(asset_ids: set[UUID]) -> dict[UUID, AssetView]:
     """Cadastros dos ativos pedidos, indexados por ID e sem expor ORM."""
     assets = Asset.objects.filter(id__in=asset_ids).prefetch_related("identifiers")
+    open_ended_fund_ids = set(
+        Fund.objects.filter(asset_id__in=asset_ids, open_ended=True).values_list(
+            "asset_id", flat=True
+        )
+    )
     return {
         asset.id: AssetView(
             id=asset.id,
@@ -44,6 +50,7 @@ def asset_views(asset_ids: set[UUID]) -> dict[UUID, AssetView]:
             short_name=asset.short_name,
             family=asset.asset_family,
             currency=asset.currency_id,
+            is_open_ended_fund=asset.id in open_ended_fund_ids,
             identifiers=tuple(
                 AssetIdentifierView(
                     type=identifier.identifier_type,

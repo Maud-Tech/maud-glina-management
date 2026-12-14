@@ -22,7 +22,6 @@ def contribution(setup: object) -> object:
             transaction_type="CONTRIBUTION",
             operation_date=TODAY,
             settlement_date=TODAY,
-            policy_share_quantity=Decimal("1000"),
             legs=(
                 LegData(
                     setup.account.id,  # type: ignore[attr-defined]
@@ -49,12 +48,11 @@ def test_ticket_on_open_processing_date_can_be_updated() -> None:
             transaction_type="CONTRIBUTION",
             operation_date=TODAY,
             settlement_date=TODAY,
-            policy_share_quantity=Decimal("1200"),
             legs=(LegData(setup.account.id, setup.cash_asset.id, Decimal("12000")),),
         )
     )
 
-    assert result.policy_share_quantity == Decimal("1200")
+    assert result.policy_share_quantity is None
     assert result.legs[0].quantity == Decimal("12000")
 
 
@@ -76,7 +74,6 @@ def test_ticket_on_closed_processing_date_is_rejected() -> None:
                 transaction_type="CONTRIBUTION",
                 operation_date=TODAY,
                 settlement_date=TODAY,
-                policy_share_quantity=Decimal("1200"),
                 legs=(LegData(setup.account.id, setup.cash_asset.id, Decimal("12000")),),
             )
         )

@@ -23,6 +23,9 @@ def validate_for_policy(policy_id: UUID, data: TicketData) -> None:
         processing_status=state.status,
         policy_account_ids=frozenset(policy_account_ids(policy_id)),
         asset_families={asset_id: asset.family for asset_id, asset in assets.items()},
+        open_ended_fund_ids=frozenset(
+            asset_id for asset_id, asset in assets.items() if asset.is_open_ended_fund
+        ),
     )
 
 
@@ -30,6 +33,7 @@ def ticket_data(
     *,
     transaction_type: str,
     operation_date: date,
+    quotation_date: date | None,
     settlement_date: date,
     policy_share_quantity: Decimal | None,
     legs: tuple[LegData, ...],
@@ -37,6 +41,7 @@ def ticket_data(
     return TicketData(
         transaction_type=transaction_type,
         operation_date=operation_date,
+        quotation_date=quotation_date,
         settlement_date=settlement_date,
         policy_share_quantity=policy_share_quantity,
         legs=legs,

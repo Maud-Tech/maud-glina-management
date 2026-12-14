@@ -49,6 +49,7 @@ class TicketForm(forms.Form):
         choices=TICKET_TYPES.items(), widget=select_input(), label="Tipo"
     )
     operation_date = date_field(required=True)
+    quotation_date = date_field(required=False)
     settlement_date = date_field(required=True)
     policy_share_quantity = forms.DecimalField(
         required=False,
@@ -68,7 +69,11 @@ class TicketForm(forms.Form):
     leg_1_account = forms.ChoiceField(widget=select_input(), label="Conta")
     leg_1_asset = forms.ChoiceField(widget=select_input(), label="Ativo")
     leg_1_quantity = forms.DecimalField(
-        max_digits=30, decimal_places=12, widget=decimal_input(), label="Quantidade"
+        required=False,
+        max_digits=30,
+        decimal_places=12,
+        widget=decimal_input(),
+        label="Quantidade",
     )
     leg_1_unit_price = forms.DecimalField(
         required=False,
@@ -140,15 +145,11 @@ class TicketForm(forms.Form):
 
     def clean(self) -> dict[str, Any]:
         cleaned = super().clean() or {}
-        second = [
-            cleaned.get("leg_2_account"),
-            cleaned.get("leg_2_asset"),
-            cleaned.get("leg_2_quantity"),
-        ]
+        second = [cleaned.get("leg_2_account"), cleaned.get("leg_2_asset")]
         if any(value not in (None, "") for value in second) and not all(
             value not in (None, "") for value in second
         ):
-            self.add_error("leg_2_account", "Preencha conta, ativo e quantidade da segunda perna.")
+            self.add_error("leg_2_account", "Preencha conta e ativo da segunda perna.")
         return cleaned
 
 
@@ -156,11 +157,17 @@ FIELD_BY_CODE = {
     "ticket_type_invalid": "transaction_type",
     "ticket_date_closed": "operation_date",
     "ticket_dates_invalid": "settlement_date",
-    "ticket_policy_shares_required": "policy_share_quantity",
+    "ticket_fund_dates_invalid": "quotation_date",
+    "ticket_quotation_date_required": "quotation_date",
+    "ticket_quotation_date_not_allowed": "quotation_date",
+    "ticket_policy_shares_invalid": "policy_share_quantity",
     "ticket_policy_shares_not_allowed": "policy_share_quantity",
     "ticket_account_wrong_policy": "leg_1_account",
     "ticket_asset_not_found": "leg_1_asset",
     "ticket_quantity_zero": "leg_1_quantity",
+    "ticket_quantity_required": "leg_1_quantity",
+    "ticket_fund_amount_required": "leg_1_financial_amount",
+    "ticket_quantity_origin_invalid": "leg_1_quantity",
     "ticket_price_invalid": "leg_1_unit_price",
     "ticket_financial_invalid": "leg_1_financial_amount",
     "processing_not_open": "operation_date",

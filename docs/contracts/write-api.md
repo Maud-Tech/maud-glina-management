@@ -95,9 +95,12 @@ nada.** Se uma parte falhar, a resposta é o erro da slice e a mensagem começa 
 
 ### Boletas
 
-- Compra e venda: duas pernas, uma de ativo e uma de `CashAsset`, com sinais opostos.
+  - Compra e venda: duas pernas, uma de ativo e uma de `CashAsset`, com sinais opostos.
+    Fundo aberto informa `quotation_date`; a quantidade ainda desconhecida pode ser nula e sai
+    como `quantity_origin=CALCULATED` na resposta.
 - Transferência: mesmo ativo, contas diferentes da mesma apólice e quantidades opostas.
-- Aporte e resgate: uma perna de caixa e `policy_share_quantity` positiva; o tipo define o sinal.
+  - Aporte e resgate: uma perna de caixa; o tipo define o sinal. `policy_share_quantity` pode ser
+    enviado por compatibilidade, mas não é definitivo: o processamento o substitui pela cota de D-1.
 - Todas as contas pertencem à apólice. `settlement_date` não antecede `operation_date`.
 - Sem processamento `OPEN`: `422 processing_not_open`. Data anterior ao dia aberto:
   `422 ticket_date_closed`.

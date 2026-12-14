@@ -13,15 +13,18 @@ Depende de `products` para a apólice, `accounts` para as contas e `assets` para
 - Caixa é um `CashAsset`, nunca ativo nulo.
 - Compra e venda têm uma perna de ativo e uma de caixa; transferência tem o mesmo ativo em contas
   diferentes e quantidades opostas.
-- Aporte e resgate são tipos da boleta: uma perna de caixa e `policy_share_quantity` positiva; o
-  tipo define se caixa e cotas aumentam ou diminuem.
+- Aporte e resgate são tipos da boleta: uma perna de caixa; `policy_share_quantity` pode chegar
+  preenchida por compatibilidade, mas o processamento recalcula e substitui o valor pela cota de D-1.
+- Fundo aberto usa `quotation_date`. A aplicação pode aguardar quantidade e o resgate pode aguardar
+  o financeiro; a perna marca a quantidade como `INFORMED` ou `CALCULATED`.
 - Uma única `PolicyProcessingState` por apólice segue `OPEN X → CLOSED X → OPEN X+1`.
 - Boleta só é criada ou editada com processamento aberto e data igual ou posterior ao dia corrente.
 - Boletas são editadas diretamente nesta fase; não há tabela de revisão.
 - Escritas externas são idempotentes e publicam evento no outbox.
 
 ## Fachada
-- `posted_legs_through`: pernas liquidadas até uma data para o futuro processamento de posições.
+- `ticket_effects_on`: boletas com efeito exato de operação, cotização ou liquidação em uma data;
+  nunca devolve cumulativamente os dias anteriores.
 
 ## Slices
 - `create_ticket`: registra boleta e pernas.

@@ -54,6 +54,8 @@ Os termos já implementados têm nome em inglês definido. Os demais permanecem 
 | Ativo | `Asset` | Identidade central de qualquer ativo offshore. |
 | Boleta | `TransactionTicket` | Movimento da apólice: compra, venda, transferência, aporte ou resgate, com datas e pernas de ativo ou caixa. Editável enquanto o dia estiver aberto. |
 | Perna da boleta | `TransactionLeg` | Efeito assinado da boleta sobre um ativo numa conta; moeda é um `CashAsset`. |
+| Data de cotização | `quotation_date` | Data em que uma aplicação ou resgate de fundo aberto recebe preço e quantidade definitivos. |
+| Origem da quantidade | `quantity_origin` | `INFORMED` quando veio na boleta; `CALCULATED` quando o processamento pode preencher e substituir no reprocessamento. |
 | Estado do processamento | `PolicyProcessingState` | Uma linha por apólice com a data corrente e estado `OPEN` ou `CLOSED`; avança sem pular datas. |
 | Aporte | `CONTRIBUTION` | Boleta que aumenta o caixa da apólice e a quantidade de cotas emitidas. |
 | Resgate | `REDEMPTION` | Boleta que reduz o caixa da apólice e a quantidade de cotas emitidas. |
@@ -82,6 +84,7 @@ Os termos já implementados têm nome em inglês definido. Os demais permanecem 
 | Renda variável | `Equity` | Ação, recibo ou unidade negociável vinculada a um ativo. |
 | Instrumento de dívida | `DebtInstrument` | Bond, note ou outro instrumento que representa uma dívida. |
 | Fundo | `Fund` | Classe de cotas negociável cadastrada como ativo independente. |
+| Fundo aberto | `Fund.open_ended` | Fundo cuja aplicação ou resgate pode separar pedido, cotização e liquidação. |
 | Ativo genérico | `GenericAsset` | Ativo temporário ainda não normalizado para uma família definitiva. |
 | Classificação do ativo | `AssetClassification` | Classe estratégica, subclasse, risco e liquidez de um ativo. |
 | Preço do ativo | `AssetPrice` | Preço de um ativo em uma data e tipo (MKT, MD ou CURVE), sem cadastro de fontes. |

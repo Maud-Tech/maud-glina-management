@@ -15,11 +15,13 @@ class TransactionSetup:
     account: Any
     second_account: Any
     asset: Any
+    open_fund_asset: Any
     cash_asset: Any
 
 
 def create_setup() -> TransactionSetup:
     Currency = apps.get_model("entities", "Currency")
+    Country = apps.get_model("entities", "Country")
     Entity = apps.get_model("entities", "Entity")
     ServiceProvider = apps.get_model("providers", "ServiceProvider")
     Product = apps.get_model("products", "Product")
@@ -27,6 +29,7 @@ def create_setup() -> TransactionSetup:
     PolicyAccount = apps.get_model("accounts", "PolicyAccount")
     Asset = apps.get_model("assets", "Asset")
     usd = Currency.objects.create(code="USD", name="US Dollar", symbol="US$")
+    country = Country.objects.create(code="US", name="United States", currency=usd)
     insurer = Entity.objects.create(entity_kind="COMPANY", display_name="Insurer")
     custodian_entity = Entity.objects.create(entity_kind="COMPANY", display_name="Custodian")
     custodian = ServiceProvider.objects.create(entity=custodian_entity, roles=["CUSTODIAN"])
@@ -70,5 +73,28 @@ def create_setup() -> TransactionSetup:
         market_type="OTC",
     )
     apps.get_model("assets", "CashAsset").objects.create(asset=cash_asset, currency=usd)
+    open_fund_asset = Asset.objects.create(
+        asset_family="FUND",
+        name="Example Open Fund",
+        short_name="OPEN FUND",
+        currency=usd,
+        market_type="PRIVATE",
+    )
+    apps.get_model("assets", "Fund").objects.create(
+        asset=open_fund_asset,
+        fund_type="MUTUAL_FUND",
+        fund_name="Example Open Fund",
+        domicile_country=country,
+        open_ended=True,
+        distribution_policy="ACCUMULATING",
+    )
     actor = get_user_model().objects.create_user(username="ticket-operator")
-    return TransactionSetup(actor, policy, account("ACC-1"), account("ACC-2"), asset, cash_asset)
+    return TransactionSetup(
+        actor,
+        policy,
+        account("ACC-1"),
+        account("ACC-2"),
+        asset,
+        open_fund_asset,
+        cash_asset,
+    )

@@ -45,7 +45,6 @@ def contribution(setup: Any) -> Any:
             transaction_type="CONTRIBUTION",
             operation_date=TODAY,
             settlement_date=TODAY,
-            policy_share_quantity=Decimal("1000"),
             legs=(LegData(setup.account.id, setup.cash_asset.id, Decimal("10000")),),
         )
     )
@@ -135,7 +134,7 @@ def test_ticket_page_creates_trade_with_asset_and_cash_legs(admin_client: Client
     }
 
 
-def test_ticket_page_creates_capital_movement_with_policy_shares(
+def test_ticket_page_creates_capital_movement_for_share_processing(
     admin_client: Client,
 ) -> None:
     setup = create_setup()
@@ -143,7 +142,6 @@ def test_ticket_page_creates_capital_movement_with_policy_shares(
     data = trade_form(
         setup,
         transaction_type="CONTRIBUTION",
-        policy_share_quantity="1000",
         leg_1_asset=str(setup.cash_asset.id),
         leg_1_quantity="10000",
         leg_1_unit_price="",
@@ -158,7 +156,7 @@ def test_ticket_page_creates_capital_movement_with_policy_shares(
 
     ticket = TransactionTicket.objects.get()
     assert response.status_code == 302
-    assert ticket.policy_share_quantity == Decimal("1000")
+    assert ticket.policy_share_quantity is None
     assert ticket.legs.get().quantity == Decimal("10000")
 
 
@@ -185,7 +183,6 @@ def test_ticket_page_updates_ticket_while_processing_is_open(admin_client: Clien
     data = trade_form(
         setup,
         transaction_type="CONTRIBUTION",
-        policy_share_quantity="1200",
         leg_1_asset=str(setup.cash_asset.id),
         leg_1_quantity="12000",
         leg_2_account="",
@@ -198,7 +195,8 @@ def test_ticket_page_updates_ticket_while_processing_is_open(admin_client: Clien
 
     ticket = TransactionTicket.objects.get(pk=ticket.id)
     assert response.status_code == 302
-    assert ticket.policy_share_quantity == Decimal("1200")
+    assert ticket.policy_share_quantity is None
+    assert ticket.legs.get().quantity == Decimal("12000")
 
 
 def test_ticket_page_shows_ticket_validation_error_in_the_related_field(

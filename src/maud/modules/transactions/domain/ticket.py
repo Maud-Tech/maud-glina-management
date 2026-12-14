@@ -20,19 +20,26 @@ class ProcessingStatus(StrEnum):
     CLOSED = "CLOSED"
 
 
+class QuantityOrigin(StrEnum):
+    INFORMED = "INFORMED"
+    CALCULATED = "CALCULATED"
+
+
 @dataclass(frozen=True)
 class LegData:
     account_id: UUID
     asset_id: UUID
-    quantity: Decimal
+    quantity: Decimal | None
     unit_price: Decimal | None = None
     financial_amount: Decimal | None = None
+    quantity_origin: str = QuantityOrigin.INFORMED
 
 
 @dataclass(frozen=True)
 class TicketData:
     transaction_type: str
     operation_date: date
+    quotation_date: date | None
     settlement_date: date
     policy_share_quantity: Decimal | None
     legs: tuple[LegData, ...]
@@ -45,6 +52,7 @@ def validate_ticket(
     processing_status: str,
     policy_account_ids: frozenset[UUID],
     asset_families: dict[UUID, str],
+    open_ended_fund_ids: frozenset[UUID],
 ) -> TicketData:
     try:
         ticket_type = TransactionType(data.transaction_type)
@@ -71,6 +79,12 @@ def validate_ticket(
     for leg in data.legs:
         if leg.quantity == 0:
             raise DomainError("Quantidade da perna não pode ser zero.", code="ticket_quantity_zero")
+        try:
+            QuantityOrigin(leg.quantity_origin)
+        except ValueError:
+            raise DomainError(
+                "Origem da quantidade desconhecida.", code="ticket_quantity_origin_invalid"
+            ) from None
         if leg.unit_price is not None and leg.unit_price <= 0:
             raise DomainError("Preço unitário deve ser positivo.", code="ticket_price_invalid")
         if leg.financial_amount is not None and leg.financial_amount <= 0:
@@ -85,8 +99,13 @@ def validate_ticket(
                 code="ticket_policy_shares_not_allowed",
             )
         if ticket_type in {TransactionType.BUY, TransactionType.SELL}:
-            _validate_trade(data, ticket_type, asset_families)
+            _validate_trade(data, ticket_type, asset_families, open_ended_fund_ids)
         else:
+            if data.quotation_date is not None:
+                raise DomainError(
+                    "Transferência não possui data de cotização.",
+                    code="ticket_quotation_date_not_allowed",
+                )
             _validate_transfer(data)
     return data
 
@@ -94,16 +113,23 @@ def validate_ticket(
 def _validate_capital_ticket(
     data: TicketData, ticket_type: TransactionType, asset_families: dict[UUID, str]
 ) -> None:
-    if data.policy_share_quantity is None or data.policy_share_quantity <= 0:
+    if data.policy_share_quantity is not None and data.policy_share_quantity <= 0:
         raise DomainError(
-            "Informe uma quantidade positiva de cotas emitidas.",
-            code="ticket_policy_shares_required",
+            "A quantidade de cotas deve ser positiva.",
+            code="ticket_policy_shares_invalid",
+        )
+    if data.quotation_date is not None:
+        raise DomainError(
+            "Aporte e resgate da apólice usam a cota de D-1, sem data de cotização na boleta.",
+            code="ticket_quotation_date_not_allowed",
         )
     if len(data.legs) != 1 or asset_families[data.legs[0].asset_id] != "CASH":
         raise DomainError(
             "Aporte e resgate exigem uma única perna de caixa.", code="ticket_capital_cash_leg"
         )
     expected_positive = ticket_type == TransactionType.CONTRIBUTION
+    if data.legs[0].quantity is None:
+        raise DomainError("Informe o valor do aporte ou resgate.", code="ticket_quantity_required")
     if (data.legs[0].quantity > 0) != expected_positive:
         raise DomainError(
             "O sinal do caixa não corresponde à operação.", code="ticket_cash_sign_invalid"
@@ -111,7 +137,10 @@ def _validate_capital_ticket(
 
 
 def _validate_trade(
-    data: TicketData, ticket_type: TransactionType, asset_families: dict[UUID, str]
+    data: TicketData,
+    ticket_type: TransactionType,
+    asset_families: dict[UUID, str],
+    open_ended_fund_ids: frozenset[UUID],
 ) -> None:
     if len(data.legs) != 2:
         raise DomainError("Compra e venda exigem duas pernas.", code="ticket_trade_legs_invalid")
@@ -122,11 +151,75 @@ def _validate_trade(
             "Compra e venda exigem uma perna de ativo e uma de caixa.",
             code="ticket_trade_legs_invalid",
         )
+    asset_leg = assets[0]
+    cash_leg = cash[0]
+    if asset_leg.asset_id in open_ended_fund_ids:
+        _validate_open_fund_trade(data, ticket_type, asset_leg, cash_leg)
+        return
+    if data.quotation_date is not None:
+        raise DomainError(
+            "Somente fundo aberto possui data de cotização.",
+            code="ticket_quotation_date_not_allowed",
+        )
+    if asset_leg.quantity is None or cash_leg.quantity is None:
+        raise DomainError("Informe a quantidade das duas pernas.", code="ticket_quantity_required")
     asset_positive = ticket_type == TransactionType.BUY
-    if (assets[0].quantity > 0) != asset_positive or (cash[0].quantity > 0) == asset_positive:
+    if (asset_leg.quantity > 0) != asset_positive or (cash_leg.quantity > 0) == asset_positive:
         raise DomainError(
             "O sinal das pernas não corresponde à operação.", code="ticket_trade_sign_invalid"
         )
+
+
+def _validate_open_fund_trade(
+    data: TicketData,
+    ticket_type: TransactionType,
+    asset_leg: LegData,
+    cash_leg: LegData,
+) -> None:
+    if data.quotation_date is None:
+        raise DomainError(
+            "Informe a data de cotização do fundo.", code="ticket_quotation_date_required"
+        )
+    if data.quotation_date < data.operation_date:
+        raise DomainError(
+            "A cotização não pode ser anterior à operação.", code="ticket_fund_dates_invalid"
+        )
+    if ticket_type == TransactionType.BUY:
+        valid_dates = data.settlement_date <= data.quotation_date
+        asset_positive = asset_leg.quantity is None or asset_leg.quantity > 0
+        cash_sign_valid = cash_leg.quantity is not None and cash_leg.quantity < 0
+    else:
+        valid_dates = data.quotation_date <= data.settlement_date
+        asset_positive = asset_leg.quantity is None or asset_leg.quantity < 0
+        cash_sign_valid = cash_leg.quantity is None or cash_leg.quantity > 0
+    if not valid_dates:
+        raise DomainError(
+            "As datas de liquidação e cotização não correspondem à operação do fundo.",
+            code="ticket_fund_dates_invalid",
+        )
+    if not asset_positive or not cash_sign_valid:
+        raise DomainError(
+            "O sinal das pernas não corresponde à operação.", code="ticket_trade_sign_invalid"
+        )
+    has_financial = any(
+        value is not None
+        for value in (asset_leg.financial_amount, cash_leg.financial_amount, cash_leg.quantity)
+    )
+    has_units = asset_leg.quantity is not None
+    if not has_financial and not has_units:
+        raise DomainError(
+            "Informe o financeiro ou a quantidade de cotas do fundo.",
+            code="ticket_fund_amount_required",
+        )
+    for leg in (asset_leg, cash_leg):
+        expected_origin = (
+            QuantityOrigin.CALCULATED if leg.quantity is None else QuantityOrigin.INFORMED
+        )
+        if leg.quantity_origin != expected_origin:
+            raise DomainError(
+                "A origem da quantidade não corresponde ao preenchimento.",
+                code="ticket_quantity_origin_invalid",
+            )
 
 
 def _validate_transfer(data: TicketData) -> None:
@@ -134,7 +227,9 @@ def _validate_transfer(data: TicketData) -> None:
         raise DomainError("Transferência exige duas pernas.", code="ticket_transfer_legs_invalid")
     first, second = data.legs
     if (
-        first.asset_id != second.asset_id
+        first.quantity is None
+        or second.quantity is None
+        or first.asset_id != second.asset_id
         or first.account_id == second.account_id
         or first.quantity + second.quantity != 0
     ):

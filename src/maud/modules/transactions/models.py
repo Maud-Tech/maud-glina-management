@@ -6,7 +6,11 @@ from django.conf import settings
 from django.db import models
 from django.db.models import Q
 
-from maud.modules.transactions.domain.ticket import ProcessingStatus, TransactionType
+from maud.modules.transactions.domain.ticket import (
+    ProcessingStatus,
+    QuantityOrigin,
+    TransactionType,
+)
 
 
 class PolicyProcessingState(models.Model):
@@ -43,6 +47,7 @@ class TransactionTicket(models.Model):
     )
     transaction_type = models.CharField(max_length=20, choices=TYPE_CHOICES)
     operation_date = models.DateField()
+    quotation_date = models.DateField(null=True, blank=True)
     settlement_date = models.DateField()
     policy_share_quantity = models.DecimalField(
         max_digits=28, decimal_places=8, null=True, blank=True
@@ -95,15 +100,24 @@ class TransactionLeg(models.Model):
     asset = models.ForeignKey(
         "assets.Asset", on_delete=models.PROTECT, related_name="transaction_legs"
     )
-    quantity = models.DecimalField(max_digits=30, decimal_places=12)
+    quantity = models.DecimalField(max_digits=30, decimal_places=12, null=True, blank=True)
+    quantity_origin = models.CharField(
+        max_length=20,
+        choices=[(item.value, item.value.title()) for item in QuantityOrigin],
+        default=QuantityOrigin.INFORMED,
+    )
     unit_price = models.DecimalField(max_digits=30, decimal_places=12, null=True, blank=True)
     financial_amount = models.DecimalField(max_digits=20, decimal_places=2, null=True, blank=True)
 
     class Meta:
         constraints = [
             models.CheckConstraint(
-                condition=Q(quantity__gt=0) | Q(quantity__lt=0),
+                condition=Q(quantity__isnull=True) | Q(quantity__gt=0) | Q(quantity__lt=0),
                 name="ck_ticket_leg_quantity_nonzero",
+            ),
+            models.CheckConstraint(
+                condition=Q(quantity_origin__in=[item.value for item in QuantityOrigin]),
+                name="ck_ticket_leg_quantity_origin_valid",
             ),
             models.CheckConstraint(
                 condition=Q(unit_price__isnull=True) | Q(unit_price__gt=0),

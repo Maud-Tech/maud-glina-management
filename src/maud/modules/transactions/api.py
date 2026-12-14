@@ -3,24 +3,52 @@
 from datetime import date
 from uuid import UUID
 
-from maud.modules.transactions.models import TransactionLeg
+from django.db import models
+
+from maud.modules.transactions.models import TransactionTicket
 
 
-def posted_legs_through(policy_id: UUID, through: date) -> tuple[dict[str, object], ...]:
-    """Pernas que o futuro processamento de posições poderá consumir."""
-    legs = TransactionLeg.objects.filter(
-        ticket__policy_id=policy_id, ticket__settlement_date__lte=through
-    ).order_by("ticket__settlement_date", "ticket__created_at", "id")
+def ticket_effects_on(policy_id: UUID, on: date) -> tuple[dict[str, object], ...]:
+    """Boletas que produzem efeito de operação, cotização ou liquidação em um dia."""
+    tickets = (
+        TransactionTicket.objects.filter(policy_id=policy_id)
+        .filter(
+            models.Q(operation_date=on) | models.Q(quotation_date=on) | models.Q(settlement_date=on)
+        )
+        .prefetch_related("legs")
+        .order_by("created_at", "id")
+    )
     return tuple(
         {
-            "ticket_id": leg.ticket_id,
-            "account_id": leg.account_id,
-            "asset_id": leg.asset_id,
-            "quantity": leg.quantity,
-            "settlement_date": leg.ticket.settlement_date,
+            "ticket_id": ticket.id,
+            "transaction_type": ticket.transaction_type,
+            "operation_date": ticket.operation_date,
+            "quotation_date": ticket.quotation_date,
+            "settlement_date": ticket.settlement_date,
+            "effects": tuple(
+                effect
+                for effect, effect_date in (
+                    ("OPERATION", ticket.operation_date),
+                    ("QUOTATION", ticket.quotation_date),
+                    ("SETTLEMENT", ticket.settlement_date),
+                )
+                if effect_date == on
+            ),
+            "legs": tuple(
+                {
+                    "leg_id": leg.id,
+                    "account_id": leg.account_id,
+                    "asset_id": leg.asset_id,
+                    "quantity": leg.quantity,
+                    "quantity_origin": leg.quantity_origin,
+                    "unit_price": leg.unit_price,
+                    "financial_amount": leg.financial_amount,
+                }
+                for leg in ticket.legs.all()
+            ),
         }
-        for leg in legs.select_related("ticket")
+        for ticket in tickets
     )
 
 
-__all__ = ["posted_legs_through"]
+__all__ = ["ticket_effects_on"]
