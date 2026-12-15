@@ -25,8 +25,8 @@ camadas. Vários custodiantes não exigem campo adicional: cada conta já possui
 - Lotes são consumidos por FIFO; uma venda parcial reduz o lote existente.
 - Preço antigo pode ser carregado com aviso, mas cotização exige preço exato.
 - Primeiro aporte usa cota 100; os seguintes e os resgates usam a cota de D-1.
-- Fechar pela tela de boletas só avança o cursor depois que o fechamento econômico termina; uma
-  falha preserva o dia aberto e mostra sua causa real.
+- Processar pelo menu de Processamento fecha o dia e abre o próximo útil somente depois que o
+  cálculo econômico termina; uma falha preserva o dia aberto e mostra sua causa real.
 - Retorno do período compara a última cota até o fim solicitado com a cota imediatamente anterior
   ao início solicitado. Sem essa base, o retorno fica indisponível.
 - O extrato mostra efeitos reconhecidos no processamento (operação, cotização e liquidação), não
@@ -51,7 +51,8 @@ _(vazia até outro módulo precisar consultar posições)_
 
 ## Telas
 - `/processing/`: fila unificada com seleção múltipla, último fechamento, dia aberto, dias
-  pendentes, progresso e erro; abrir uma linha mostra a conferência real do dia corrente.
+  pendentes, progresso e erro; abrir uma linha mostra a conferência real do dia corrente e somente
+  as 10 execuções mais recentes daquela apólice.
 - `/analysis/metrics/`: série de PL, cotas, cota e retorno por apólice e período.
 - `/analysis/positions/`: posição processada por apólice, data, conta, custodiante e lote.
 - `/analysis/statement/`: extrato econômico por período, conta e tipo de movimento.

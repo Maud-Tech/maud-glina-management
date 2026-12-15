@@ -14,15 +14,10 @@
   </div>
   {% if state %}
     <p>Dia corrente: <strong>{{ state.processing_date|date:"d/m/Y" }}</strong>. {% if state.status == "OPEN" %}Boletas desta data e posteriores podem ser alteradas.{% else %}O dia está fechado e não aceita alterações.{% endif %}</p>
-    {% if state.status == "OPEN" and can_process %}<button class="btn primary" type="button" data-dialog="close-and-process">Fechar e processar o dia</button>
-    <dialog class="confirm" id="close-and-process" aria-labelledby="close-and-process-title"><form method="post" action="{% url 'positions_close_and_process_day' selected_policy.id %}">{% csrf_token %}<h2 id="close-and-process-title">Fechar e processar {{ state.processing_date|date:"d/m/Y" }}?</h2><p>O dia só será fechado se posições, patrimônio e cotas forem calculados com sucesso.</p><ul class="checks"><li>Validar boletas e preços.</li><li>Calcular posições, direitos e obrigações.</li><li>Calcular patrimônio e cotas.</li><li>Abrir o próximo dia útil.</li></ul><p class="msg">Se houver erro, nada do dia será gravado e ele continuará aberto.</p><div class="actions"><button type="button" class="btn" data-dialog-close>Cancelar</button><button type="submit" class="btn primary">Fechar e processar</button></div></form></dialog>
-    {% elif state.status == "CLOSED" and can_change_state %}<form method="post" action="{% url 'transactions_processing_state' selected_policy.id %}" class="registration-toolbar">{% csrf_token %}<input type="hidden" name="action" value="open"><button class="btn primary" type="submit">Abrir o próximo dia</button></form>{% endif %}
   {% else %}
-    <p>Nenhum dia de processamento foi aberto para esta apólice.</p>
-    {% if can_change_state %}<form method="post" action="{% url 'transactions_processing_state' selected_policy.id %}" class="registration-toolbar">{% csrf_token %}
-      <input type="hidden" name="action" value="open"><div class="f"><label for="processing-date">Primeiro dia</label><input class="in" id="processing-date" type="date" name="processing_date" required></div><button class="btn primary" type="submit">Abrir processamento</button>
-    </form>{% endif %}
+    <p>Nenhum dia de processamento foi configurado para esta apólice.</p>
   {% endif %}
+  <a class="link" href="{% url 'positions_daily_processing' %}?policy={{ selected_policy.id }}">Gerenciar no Processamento →</a>
 </section>
 {% endif %}
 

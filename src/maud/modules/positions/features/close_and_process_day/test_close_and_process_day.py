@@ -63,7 +63,7 @@ def test_failed_close_keeps_current_day_open() -> None:
     assert not DailyClosing.objects.filter(policy=setup.policy).exists()
 
 
-def test_close_action_is_available_from_ticket_page_and_runs_processing(
+def test_close_action_is_not_available_from_ticket_page(
     admin_client: object,
 ) -> None:
     setup = create_setup()
@@ -86,10 +86,6 @@ def test_close_action_is_available_from_ticket_page_and_runs_processing(
     page = admin_client.get(  # type: ignore[attr-defined]
         reverse("transactions_list"), {"policy": setup.policy.id}
     )
-    response = admin_client.post(  # type: ignore[attr-defined]
-        reverse("positions_close_and_process_day", args=[setup.policy.id])
-    )
-
-    assert "Fechar e processar o dia" in page.content.decode()
-    assert response.status_code == 302
-    assert DailyClosing.objects.filter(policy=setup.policy, closing_date=TODAY).exists()
+    content = page.content.decode()
+    assert "Fechar e processar o dia" not in content
+    assert "Gerenciar no Processamento" in content

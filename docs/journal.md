@@ -15,6 +15,16 @@ Modelo:
 
 ---
 
+## 2026-12-15 · positions, transactions · calendário somente no Processamento
+- **O que mudou:** Boletas deixou de abrir, fechar ou processar dias e passou a apontar para o menu
+  de Processamento. Processar fecha o dia e abre o próximo útil automaticamente; reprocessar é a
+  única forma operacional de voltar. O detalhe exibe somente as 10 execuções recentes da apólice.
+- **Por quê:** manter o controle temporal num único lugar e evitar ações manuais redundantes de
+  abertura e fechamento.
+- **Pendente / atenção:** as rotas internas antigas permanecem para compatibilidade, mas não são
+  oferecidas pela interface de Boletas.
+- **Autor:** Felipe (+ IA)
+
 ## 2026-12-15 · positions, products · cursor e preço coerentes no reprocessamento
 - **O que mudou:** reprocessar agora remove a cauda, reabre a data inicial e avança o cursor a cada
   útil concluído. Uma falha deixa esse dia aberto e fecha somente até o anterior. Preço de dia

@@ -57,10 +57,10 @@ def daily_processing(request: HttpRequest) -> HttpResponse:
     currency = request.GET.get("currency", "").strip().upper()
     pending_until = _date(request.GET.get("pending_until", ""))
     preview = execute(PreviewDailyProcessingQuery(selected_id)) if selected_id else None
-    last_run = (
-        ProcessingRun.objects.filter(policy_id=selected_id).order_by("-created_at").first()
+    recent_runs = (
+        tuple(ProcessingRun.objects.filter(policy_id=selected_id).order_by("-created_at")[:10])
         if selected_id
-        else None
+        else ()
     )
     queue = (
         None
@@ -85,7 +85,7 @@ def daily_processing(request: HttpRequest) -> HttpResponse:
             "selected_policy": selected,
             "policy_id": selected_id,
             "preview": preview,
-            "last_run": last_run,
+            "recent_runs": recent_runs,
             "queue": queue,
             "search": search,
             "status": status,

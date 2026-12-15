@@ -116,7 +116,5 @@ def ticket_list(request: HttpRequest) -> HttpResponse:
             "page": page,
             "page_query": urlencode(parameters),
             "can_add": request.user.has_perm("transactions.add_transactionticket"),
-            "can_change_state": request.user.has_perm("transactions.change_policyprocessingstate"),
-            "can_process": request.user.has_perm("positions.add_processingrun"),
         },
     )

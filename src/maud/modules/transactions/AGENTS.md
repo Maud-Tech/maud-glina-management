@@ -47,8 +47,8 @@ Depende de `products` para a apólice, `accounts` para as contas e `assets` para
 
 ## Telas
 - `/transactions/`: seleciona a apólice, mostra o dia corrente e filtra as boletas; a conta padrão
-  de aportes e resgates é configurada na tela de Contas. “Fechar e processar o dia” só fecha e
-  avança para o próximo útil quando o cálculo econômico termina com sucesso.
+  de aportes e resgates é configurada na tela de Contas. Não abre, fecha nem processa dias: apenas
+  informa o calendário e aponta para o menu de Processamento.
 - `/transactions/new/` e o detalhe da boleta: criam, consultam e editam pelo mesmo handler da API;
   dia fechado ou ausência da permissão de alteração deixa o formulário somente para leitura.
 
