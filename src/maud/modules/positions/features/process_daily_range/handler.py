@@ -651,6 +651,11 @@ def _new_run(
         raise DomainError(
             "A data inicial precisa ser um dia útil.", code="processing_start_not_business_day"
         )
+    if command.reprocessing and days[-1] != command.target_date:
+        raise DomainError(
+            "A data que ficará aberta precisa ser um dia útil.",
+            code="reprocessing_target_not_business_day",
+        )
     run = ProcessingRun.objects.create(
         policy_id=command.policy_id,
         mode=mode,
@@ -665,6 +670,10 @@ def _new_run(
 
 def _execute_run(run: ProcessingRun) -> ProcessingRun:
     days = business_days(run.start_date, run.target_date)
+    if run.mode == ProcessingRun.Mode.REPROCESS:
+        # A data-alvo é deliberadamente deixada aberta para que suas boletas possam ser
+        # corrigidas. Só os úteis anteriores são reconstruídos nesta execução.
+        days = days[:-1]
     run.status = ProcessingRun.Status.RUNNING
     run.save(update_fields=["status"])
     day = run.start_date

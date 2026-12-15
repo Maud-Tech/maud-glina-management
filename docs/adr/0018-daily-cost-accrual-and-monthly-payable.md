@@ -22,8 +22,8 @@ o patrimônio do próprio dia; para a Glina foi escolhida uma base anterior mais
   bloqueada até existir uma rotina explícita de ajuste.
 - O pagamento integral é agendado pelo usuário em dia útil aberto e cria uma boleta interna de
   caixa. No processamento, caixa e obrigação diminuem pelo mesmo valor, sem nova despesa.
-- Reprocessar somente o dia do pagamento desfaz e reaplica a baixa uma vez. Reprocessar a
-  competência com pagamento agendado ou realizado é bloqueado.
+- Reabrir o dia do pagamento desfaz a baixa; ao processá-lo novamente, a mesma boleta a reaplica
+  uma vez. Reprocessar a competência com pagamento agendado ou realizado é bloqueado.
 
 ## Consequências
 - A memória diária guarda tabela, base, taxa, fator e componentes utilizados no cálculo.

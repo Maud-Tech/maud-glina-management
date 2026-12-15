@@ -17,6 +17,7 @@ from maud.modules.positions.features.schedule_cost_payment.handler import (
 )
 from maud.modules.positions.models import CostPayable, DailyClosing, DailyCostAccrual
 from maud.modules.transactions.tests.factories import TODAY, create_setup
+from maud.shared.errors import DomainError
 
 pytestmark = pytest.mark.django_db
 
@@ -152,7 +153,7 @@ def test_normal_run_processes_each_business_day_and_advances_cursor() -> None:
     ]
 
 
-def test_reprocessing_rewinds_cursor_and_rebuilds_only_through_target() -> None:
+def test_reprocessing_rebuilds_until_previous_day_and_leaves_target_open() -> None:
     setup = create_setup()
     open_day(setup)
     contribution(setup)
@@ -180,17 +181,17 @@ def test_reprocessing_rewinds_cursor_and_rebuilds_only_through_target() -> None:
     )
 
     assert run.status == "COMPLETED"
-    assert DailyClosing.objects.count() == 2
+    assert DailyClosing.objects.count() == 1
     assert list(
         DailyClosing.objects.order_by("closing_date").values_list("net_asset_value", flat=True)
-    ) == [Decimal("12000"), Decimal("12000")]
+    ) == [Decimal("12000")]
     assert not DailyClosing.objects.filter(id=third.id).exists()
     state = apps.get_model("transactions", "PolicyProcessingState").objects.get(policy=setup.policy)
-    assert state.processing_date == TODAY + timedelta(days=4)
+    assert state.processing_date == TODAY + timedelta(days=3)
     assert state.status == "OPEN"
     assert (
         apps.get_model("products", "PolicyPrice")
-        .objects.get(reference_date=TODAY + timedelta(days=4))
+        .objects.get(reference_date=TODAY + timedelta(days=3))
         .status
         == "PRELIMINARY"
     )
@@ -249,7 +250,7 @@ def test_reprocessing_failure_leaves_failed_day_open_and_discards_later_days() -
     assert prices.get(reference_date=monday).status == "PRELIMINARY"
 
 
-def test_failure_on_first_day_leaves_no_closed_date() -> None:
+def test_reprocessing_to_first_day_leaves_it_open_for_ticket_edits() -> None:
     setup = create_setup()
     open_day(setup)
     contribution(setup)
@@ -286,11 +287,31 @@ def test_failure_on_first_day_leaves_no_closed_date() -> None:
     )
 
     state = apps.get_model("transactions", "PolicyProcessingState").objects.get(policy=setup.policy)
-    assert run.status == "FAILED"
+    assert run.status == "COMPLETED"
+    assert run.last_completed_date is None
     assert state.processing_date == TODAY
     assert state.status == "OPEN"
     assert not DailyClosing.objects.exists()
     assert not apps.get_model("products", "PolicyPrice").objects.exists()
+
+
+def test_reprocessing_open_date_must_be_a_business_day() -> None:
+    setup = create_setup()
+    open_day(setup)
+    contribution(setup)
+
+    with pytest.raises(DomainError) as error:
+        execute(
+            ProcessDailyRangeCommand(
+                actor_id=setup.actor.id,
+                policy_id=setup.policy.id,
+                start_date=TODAY,
+                target_date=TODAY + timedelta(days=2),
+                reason="Data final inválida",
+            )
+        )
+
+    assert error.value.code == "reprocessing_target_not_business_day"
 
 
 def test_daily_cost_reduces_nav_without_reducing_cash() -> None:

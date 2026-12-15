@@ -87,9 +87,9 @@
     form.querySelector("[data-batch-reason]").hidden = mode !== "REPROCESS";
     form.querySelector("[name=start_date]").required = mode === "REPROCESS";
     form.querySelector("[name=reason]").required = mode === "REPROCESS";
-    form.querySelector("[data-batch-title]").textContent = mode === "REPROCESS" ? "Reprocessar apólices" : mode === "INITIALIZE" ? "Configurar data inicial" : "Processar apólices";
-    form.querySelector("[data-batch-target-label]").textContent = mode === "INITIALIZE" ? "Primeiro dia aberto" : mode === "REPROCESS" ? "Data final" : "Processar até";
-    form.querySelector("[data-batch-help]").textContent = mode === "REPROCESS" ? "O intervalo será apagado e reconstruído, sem versões paralelas." : mode === "INITIALIZE" ? "Somente apólices ainda não iniciadas serão configuradas." : "Cada apólice começará no próprio dia aberto.";
+    form.querySelector("[data-batch-title]").textContent = mode === "REPROCESS" ? "Reabrir e reprocessar apólices" : mode === "INITIALIZE" ? "Configurar data inicial" : "Processar apólices";
+    form.querySelector("[data-batch-target-label]").textContent = mode === "INITIALIZE" ? "Primeiro dia aberto" : mode === "REPROCESS" ? "Deixar aberto em" : "Processar até";
+    form.querySelector("[data-batch-help]").textContent = mode === "REPROCESS" ? "Os úteis anteriores serão reconstruídos e a data final ficará aberta para edição." : mode === "INITIALIZE" ? "Somente apólices ainda não iniciadas serão configuradas." : "Cada apólice começará no próprio dia aberto.";
     document.getElementById("processing-batch").showModal();
   });
   if (document.querySelector("[data-processing-poll]")) {

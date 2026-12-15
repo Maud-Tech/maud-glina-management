@@ -11,7 +11,10 @@ ambíguo qual fotografia deve alimentar o dia seguinte. A operação prefere uma
 - Existe um único fechamento corrente por apólice e data.
 - Reprocessar exige data inicial, data-alvo e motivo, mas não cria versões paralelas.
 - Ao iniciar, a cauda desde a data inicial é removida e o cursor operacional volta para esse dia.
-- Cada útil reconstruído fecha em sua própria transação e avança o cursor para o próximo útil.
+- Cada útil anterior à data-alvo fecha em sua própria transação e avança o cursor. A data-alvo
+  permanece aberta para que suas boletas possam ser editadas; o processamento normal a fecha depois.
+- Se a data-alvo for o primeiro dia da apólice, nenhum fechamento permanece e esse primeiro dia
+  volta a aceitar edição.
 - Se um dia falhar, ele permanece aberto e a série fica fechada somente até o útil anterior. Se a
   falha ocorrer no primeiro dia da apólice, ela fica sem fechamento.
 - Fechamento e preço concluídos são `FINAL`. O dia aberto recebe a última cota conhecida como

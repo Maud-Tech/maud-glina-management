@@ -20,9 +20,9 @@ camadas. Vários custodiantes não exigem campo adicional: cada conta já possui
   os dias seguintes sem desfazer os anteriores.
 - A tela unificada enfileira até 100 apólices; o Worker consome uma execução por segundo e uma
   falha não impede as solicitações das outras apólices.
-- Reprocessar exige início, alvo e motivo. A cauda desde o início é removida e o cursor volta para
-  esse dia; cada útil concluído fecha e avança. Uma falha deixa o próprio dia aberto e fechado
-  somente até o útil anterior; se for o primeiro dia, não há fechamento.
+- Reprocessar exige início, alvo útil e motivo. A cauda desde o início é removida, os úteis
+  anteriores ao alvo são reconstruídos e o alvo fica aberto para editar suas boletas. Se o alvo
+  for o primeiro dia, não há fechamento anterior. Depois da edição, o processamento normal fecha.
 - Lotes são consumidos por FIFO; uma venda parcial reduz o lote existente.
 - Preço antigo pode ser carregado com aviso, mas cotização exige preço exato.
 - Primeiro aporte usa cota 100; os seguintes e os resgates usam a cota de D-1.

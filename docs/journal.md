@@ -15,10 +15,19 @@ Modelo:
 
 ---
 
+## 2026-12-15 · positions · reprocessamento deixa a data-alvo aberta
+- **O que mudou:** reprocessar reconstrói somente os úteis anteriores à data-alvo e deixa essa
+  data aberta para editar boletas. Ao voltar ao primeiro dia da apólice, não sobra fechamento
+  anterior; depois da correção, o processamento normal fecha o dia.
+- **Por quê:** antes o reprocessamento fechava imediatamente a própria data que precisava ser
+  corrigida, tornando impossível editar o primeiro dia da apólice.
+- **Pendente / atenção:** a data final de reprocessamento precisa ser útil.
+- **Autor:** Felipe (+ IA)
+
 ## 2026-12-15 · positions, transactions · pagamento de obrigação de custo
 - **O que mudou:** a tela Custos consulta competências e agenda a quitação integral pela conta
   pagadora. Uma boleta interna baixa caixa e obrigação no processamento, aparece no extrato e é
-  reaplicada uma única vez ao reprocessar o dia do pagamento.
+  reaplicada uma única vez quando o dia reaberto é processado novamente.
 - **Por quê:** completar a separação entre apropriação, obrigação e pagamento sem cobrar o custo
   duas vezes no PL, conforme [ADR 0018](adr/0018-daily-cost-accrual-and-monthly-payable.md).
 - **Pendente / atenção:** o responsável pelo ambiente deve gerar e aplicar a migration de
