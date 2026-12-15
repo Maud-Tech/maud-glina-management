@@ -38,6 +38,8 @@ camadas. Vários custodiantes não exigem campo adicional: cada conta já possui
   `CostPayable` associado à conta pagadora, sem segunda despesa (ADR 0018).
 - Reprocessar substitui custos e obrigações não pagas; qualquer pagamento na competência bloqueia
   a reconstrução com `paid_cost_period_locked`.
+- O pagamento integral nasce de uma única boleta interna, baixa caixa e obrigação no mesmo dia e
+  não gera uma segunda despesa. Reprocessar o dia de pagamento zera e reaplica sua baixa uma vez.
 
 ## Fachada
 _(vazia até outro módulo precisar consultar posições)_
@@ -57,6 +59,7 @@ _(vazia até outro módulo precisar consultar posições)_
 - `view_policy_holdings`: consulta a fotografia por conta e lote, separando ativos investidos,
   caixa, valores a receber e valores a pagar.
 - `view_policy_statement`: consulta os efeitos econômicos processados num período.
+- `schedule_cost_payment`: agenda o pagamento integral de uma obrigação pela conta pagadora.
 
 ## Telas
 - `/processing/`: fila unificada com seleção múltipla, último fechamento, dia aberto, dias
@@ -65,6 +68,7 @@ _(vazia até outro módulo precisar consultar posições)_
 - `/analysis/metrics/`: série de PL, cotas, cota e retorno por apólice e período.
 - `/analysis/positions/`: posição processada por apólice, data, conta, custodiante e lote.
 - `/analysis/statement/`: extrato econômico por período, conta e tipo de movimento.
+- `/costs/`: obrigações mensais e agendamento do pagamento integral.
 
 ## domain/
 - `business_calendar.py`: dias úteis e feriados do calendário BR ANBIMA, padrão inicial.

@@ -1,4 +1,4 @@
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -8,6 +8,12 @@ from django.apps import apps
 from maud.modules.positions.features.process_daily_range.handler import (
     ProcessDailyRangeCommand,
     execute,
+)
+from maud.modules.positions.features.schedule_cost_payment.handler import (
+    ScheduleCostPaymentCommand,
+)
+from maud.modules.positions.features.schedule_cost_payment.handler import (
+    execute as schedule_payment,
 )
 from maud.modules.positions.models import CostPayable, DailyClosing, DailyCostAccrual
 from maud.modules.transactions.tests.factories import TODAY, create_setup
@@ -405,3 +411,40 @@ def test_reprocessing_paid_cost_period_is_rejected() -> None:
     assert run.status == "FAILED"
     assert run.error_code == "paid_cost_period_locked"
     assert CostPayable.objects.filter(id=payable.id).exists()
+
+
+def test_cost_payment_reduces_cash_and_payable_without_second_nav_expense() -> None:
+    setup = create_setup()
+    open_day(setup)
+    contribution(setup)
+    account_cost(setup, payment_account=True)
+    execute(
+        ProcessDailyRangeCommand(
+            actor_id=setup.actor.id,
+            policy_id=setup.policy.id,
+            target_date=TODAY.replace(day=31),
+        )
+    )
+    payable = CostPayable.objects.get()
+    before = DailyClosing.objects.latest("closing_date")
+    payment_date = date(2027, 1, 4)
+    schedule_payment(ScheduleCostPaymentCommand(setup.actor.id, payable.id, payment_date))
+
+    run = execute(
+        ProcessDailyRangeCommand(
+            actor_id=setup.actor.id,
+            policy_id=setup.policy.id,
+            target_date=payment_date,
+        )
+    )
+
+    payable.refresh_from_db()
+    closing = DailyClosing.objects.get(closing_date=payment_date)
+    january_cost = DailyCostAccrual.objects.get(reference_date=payment_date).accrued_amount
+    assert run.status == "COMPLETED"
+    assert payable.paid_amount == payable.amount
+    assert payable.paid_at is not None
+    assert (
+        closing.positions.get(asset=setup.cash_asset).quantity == Decimal("10000") - payable.amount
+    )
+    assert closing.net_asset_value == before.net_asset_value - january_cost

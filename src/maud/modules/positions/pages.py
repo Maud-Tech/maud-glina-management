@@ -6,11 +6,13 @@ from maud.modules.positions.features.close_and_process_day.page import close_and
 from maud.modules.positions.features.enqueue_processing_batch.page import enqueue_processing_batch
 from maud.modules.positions.features.preview_daily_processing.page import daily_processing
 from maud.modules.positions.features.process_daily_range.page import process_range
+from maud.modules.positions.features.schedule_cost_payment.page import cost_payments
 from maud.modules.positions.features.view_policy_holdings.page import policy_holdings
 from maud.modules.positions.features.view_policy_statement.page import policy_statement
 from maud.modules.positions.features.view_product_metrics.page import product_metrics
 
 urlpatterns = [
+    path("costs/", cost_payments, name="positions_cost_payments"),
     path("processing/", daily_processing, name="positions_daily_processing"),
     path(
         "processing/batch/",

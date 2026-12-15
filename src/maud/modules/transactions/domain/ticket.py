@@ -13,6 +13,7 @@ class TransactionType(StrEnum):
     TRANSFER = "TRANSFER"
     CONTRIBUTION = "CONTRIBUTION"
     REDEMPTION = "REDEMPTION"
+    COST_PAYMENT = "COST_PAYMENT"
 
 
 class ProcessingStatus(StrEnum):
@@ -58,6 +59,11 @@ def validate_ticket(
         ticket_type = TransactionType(data.transaction_type)
     except ValueError:
         raise DomainError("Tipo de boleta desconhecido.", code="ticket_type_invalid") from None
+    if ticket_type == TransactionType.COST_PAYMENT:
+        raise DomainError(
+            "Pagamento de custo só pode ser criado pela obrigação mensal.",
+            code="ticket_type_internal",
+        )
     if processing_status != ProcessingStatus.OPEN:
         raise DomainError(
             "Abra o processamento da apólice antes de alterar boletas.", code="processing_not_open"

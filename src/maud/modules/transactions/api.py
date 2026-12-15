@@ -7,6 +7,13 @@ from uuid import UUID
 
 from django.db import models
 
+from maud.modules.transactions.features.create_cost_payment_ticket.handler import (
+    COST_PAYMENT,
+    CreateCostPaymentTicketCommand,
+)
+from maud.modules.transactions.features.create_cost_payment_ticket.handler import (
+    execute as _create_cost_payment_ticket,
+)
 from maud.modules.transactions.models import (
     PolicyProcessingState,
     TransactionLeg,
@@ -129,6 +136,7 @@ def ticket_effects_on(policy_id: UUID, on: date) -> tuple[dict[str, object], ...
                     ("SETTLEMENT", ticket.settlement_date),
                 )
                 if effect_date == on
+                and not (ticket.transaction_type == COST_PAYMENT and effect != "SETTLEMENT")
             ),
             "legs": tuple(
                 {
@@ -181,6 +189,8 @@ def ticket_effects_between(
             ("SETTLEMENT", ticket.settlement_date),
         ):
             if effect_date is None or not start <= effect_date <= end:
+                continue
+            if ticket.transaction_type == COST_PAYMENT and stage != "SETTLEMENT":
                 continue
             effects.append(
                 {
@@ -271,10 +281,39 @@ def initialize_processing_day(policy_id: UUID, *, processing_date: date, actor_i
     execute(ChangeProcessingStateCommand(actor_id, policy_id, processing_date, "OPEN"))
 
 
+def create_cost_payment_ticket(
+    *,
+    actor_id: int,
+    policy_id: UUID,
+    account_id: UUID,
+    cash_asset_id: UUID,
+    settlement_date: date,
+    amount: Decimal,
+    payable_id: UUID,
+    observation: str,
+) -> UUID:
+    """Boleta interna de pagamento; não passa pelo formulário de boletas manuais."""
+    response = _create_cost_payment_ticket(
+        CreateCostPaymentTicketCommand(
+            actor_id=actor_id,
+            policy_id=policy_id,
+            account_id=account_id,
+            cash_asset_id=cash_asset_id,
+            settlement_date=settlement_date,
+            amount=amount,
+            payable_id=payable_id,
+            observation=observation,
+        )
+    )
+    return response.id
+
+
 __all__ = [
+    "COST_PAYMENT",
     "ProcessingQueueSnapshot",
     "ProcessingStateView",
     "advance_processing_day",
+    "create_cost_payment_ticket",
     "initialize_processing_day",
     "lock_processing_policy",
     "processing_policy_ids",

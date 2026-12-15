@@ -15,6 +15,16 @@ Modelo:
 
 ---
 
+## 2026-12-15 · positions, transactions · pagamento de obrigação de custo
+- **O que mudou:** a tela Custos consulta competências e agenda a quitação integral pela conta
+  pagadora. Uma boleta interna baixa caixa e obrigação no processamento, aparece no extrato e é
+  reaplicada uma única vez ao reprocessar o dia do pagamento.
+- **Por quê:** completar a separação entre apropriação, obrigação e pagamento sem cobrar o custo
+  duas vezes no PL, conforme [ADR 0018](adr/0018-daily-cost-accrual-and-monthly-payable.md).
+- **Pendente / atenção:** o responsável pelo ambiente deve gerar e aplicar a migration de
+  `positions`; pagamento parcial e automático continuam fora do escopo.
+- **Autor:** Felipe (+ IA)
+
 ## 2026-12-15 · accounts, positions · custos diários e obrigação mensal
 - **O que mudou:** custos de cada prestador são apropriados em dias úteis sobre D−1, reduzem PL e
   cota sem mexer no caixa e viram obrigação no último útil do mês. A aba Contas configura uma

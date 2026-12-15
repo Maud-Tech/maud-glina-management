@@ -13,12 +13,15 @@ class ListTicketsQuery:
     transaction_type: str | None = None
     date_from: date | None = None
     date_to: date | None = None
+    include_internal: bool = False
 
 
 def execute(query: ListTicketsQuery) -> list[TicketResponse]:
     tickets = TransactionTicket.objects.prefetch_related("legs").order_by(
         "-operation_date", "-created_at"
     )
+    if not query.include_internal:
+        tickets = tickets.exclude(transaction_type="COST_PAYMENT")
     if query.policy_id is not None:
         tickets = tickets.filter(policy_id=query.policy_id)
     if query.account_id is not None:

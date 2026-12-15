@@ -25,6 +25,8 @@ Depende de `products` para a apólice, `accounts` para as contas e `assets` para
   ou janela aberta deixa o movimento pendente, nunca descartado. Uma nova entrega reavalia a
   pendência e só responde `BOOKED` depois de criar a boleta.
 - Cada apólice tem no máximo uma conta padrão por moeda para aportes e resgates automáticos.
+- `COST_PAYMENT` é boleta interna de uma perna de caixa, criada somente pela fachada para quitar
+  uma obrigação; não aparece nem pode ser criada no formulário manual de boletas.
 
 ## Fachada
 - `ticket_effects_on`: boletas com efeito exato de operação, cotização ou liquidação em uma data;
@@ -35,6 +37,7 @@ Depende de `products` para a apólice, `accounts` para as contas e `assets` para
 - `lock_processing_policy` e `advance_processing_day`: serializam o escritor econômico e avançam
   o único cursor operacional após um fechamento normal.
 - `initialize_processing_day`: abre o primeiro dia por uma tela de módulo superior.
+- `create_cost_payment_ticket`: cria idempotentemente a boleta interna de pagamento de custo.
 
 ## Slices
 - `create_ticket`: registra boleta e pernas.
@@ -44,6 +47,7 @@ Depende de `products` para a apólice, `accounts` para as contas e `assets` para
 - `change_processing_state`: abre ou fecha o dia corrente da apólice.
 - `receive_capital_movement`: recebe aporte ou resgate liquidado do Shareholder e cria a boleta de caixa, ou preserva a pendência com a causa real.
 - `set_capital_movement_account`: configura a conta padrão por apólice e moeda.
+- `create_cost_payment_ticket`: registra a perna negativa de caixa da obrigação mensal.
 
 ## Telas
 - `/transactions/`: seleciona a apólice, mostra o dia corrente e filtra as boletas; a conta padrão

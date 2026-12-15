@@ -133,7 +133,7 @@ class DailyCostAccrual(models.Model):
 
 
 class CostPayable(models.Model):
-    """Obrigação mensal consolidada; pagamento será uma ação financeira separada."""
+    """Obrigação mensal consolidada e sua boleta interna de pagamento."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     policy = models.ForeignKey(
@@ -158,6 +158,21 @@ class CostPayable(models.Model):
     amount = models.DecimalField(max_digits=30, decimal_places=12)
     paid_amount = models.DecimalField(max_digits=30, decimal_places=12, default=Decimal("0"))
     paid_at = models.DateTimeField(null=True, blank=True)
+    payment_ticket = models.OneToOneField(
+        "transactions.TransactionTicket",
+        on_delete=models.PROTECT,
+        related_name="cost_payment",
+        null=True,
+        blank=True,
+    )
+    payment_scheduled_for = models.DateField(null=True, blank=True)
+    payment_created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="+",
+        null=True,
+        blank=True,
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -176,6 +191,21 @@ class CostPayable(models.Model):
             models.CheckConstraint(
                 condition=Q(competence_end__gte=models.F("competence_start")),
                 name="ck_cost_payable_period_valid",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    Q(
+                        payment_ticket__isnull=True,
+                        payment_scheduled_for__isnull=True,
+                        payment_created_by__isnull=True,
+                    )
+                    | Q(
+                        payment_ticket__isnull=False,
+                        payment_scheduled_for__isnull=False,
+                        payment_created_by__isnull=False,
+                    )
+                ),
+                name="ck_cost_payable_payment_schedule_complete",
             ),
         ]
 

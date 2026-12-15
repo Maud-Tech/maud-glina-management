@@ -8,7 +8,7 @@ from uuid import UUID
 
 from maud.modules.accounts.api import policy_account_options
 from maud.modules.assets.api import asset_views
-from maud.modules.positions.models import DailyClosing, DailyCostAccrual
+from maud.modules.positions.models import CostPayable, DailyClosing, DailyCostAccrual
 from maud.modules.products.api import policy_view
 from maud.modules.providers.api import provider_names
 from maud.modules.transactions.api import ticket_effects_between
@@ -72,6 +72,8 @@ def _applicable_legs(
         return list(legs)
     if ticket_type in {"CONTRIBUTION", "REDEMPTION"} and stage == "SETTLEMENT":
         return cash
+    if ticket_type == "COST_PAYMENT" and stage == "SETTLEMENT":
+        return cash
     if ticket_type in {"BUY", "SELL"} and (
         (not fund and stage == "OPERATION") or (fund and stage == "QUOTATION")
     ):
@@ -114,6 +116,13 @@ def execute(query: PolicyStatementQuery) -> PolicyStatement:
     }
     assets = asset_views(asset_ids)
     accounts = {item.id: item for item in policy_account_options(query.policy_id)}
+    payment_names = {
+        item.payment_ticket_id: item
+        for item in CostPayable.objects.filter(policy_id=query.policy_id).exclude(
+            payment_ticket_id=None
+        )
+    }
+    payment_providers = provider_names([item.provider_id for item in payment_names.values()])
     rows: list[StatementRow] = []
     contributions = Decimal("0")
     redemptions = Decimal("0")
@@ -145,6 +154,13 @@ def execute(query: PolicyStatementQuery) -> PolicyStatement:
             if stage == "SETTLEMENT" and ticket_type == "REDEMPTION" and financial:
                 redemptions += abs(financial)
             account = accounts[account_id]
+            payment = payment_names.get(cast(UUID, effect["ticket_id"]))
+            asset_name = asset.name
+            if payment is not None:
+                asset_name = (
+                    f"{payment_providers.get(payment.provider_id, 'Prestador')} · "
+                    f"{payment.competence_start:%m/%Y}"
+                )
             rows.append(
                 StatementRow(
                     cast(UUID, effect["ticket_id"]),
@@ -157,7 +173,7 @@ def execute(query: PolicyStatementQuery) -> PolicyStatement:
                     account_id,
                     account.external_id,
                     account.custodian_name,
-                    asset.name,
+                    asset_name,
                     asset.family,
                     asset.currency,
                     quantity,

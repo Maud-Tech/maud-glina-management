@@ -31,13 +31,14 @@ def date_field(*, required: bool) -> forms.DateField:
     )
 
 
-TICKET_TYPES = {
+USER_TICKET_TYPES = {
     "BUY": "Compra",
     "SELL": "Venda",
     "TRANSFER": "Transferência",
     "CONTRIBUTION": "Aporte",
     "REDEMPTION": "Resgate",
 }
+TICKET_TYPES = {**USER_TICKET_TYPES, "COST_PAYMENT": "Pagamento de custo"}
 
 
 def decimal_input() -> forms.TextInput:
@@ -46,7 +47,7 @@ def decimal_input() -> forms.TextInput:
 
 class TicketForm(forms.Form):
     transaction_type = forms.ChoiceField(
-        choices=TICKET_TYPES.items(), widget=select_input(), label="Tipo"
+        choices=USER_TICKET_TYPES.items(), widget=select_input(), label="Tipo"
     )
     operation_date = date_field(required=True)
     quotation_date = date_field(required=False)

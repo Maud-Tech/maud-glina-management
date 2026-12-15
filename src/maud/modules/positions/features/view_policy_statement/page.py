@@ -28,6 +28,7 @@ TYPES = {
     "CONTRIBUTION": "Aporte",
     "REDEMPTION": "Resgate",
     "COST": "Custo",
+    "COST_PAYMENT": "Pagamento de custo",
 }
 STAGES = {
     "OPERATION": "Operação",

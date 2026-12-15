@@ -29,6 +29,7 @@ from maud.modules.products.api import (
     replace_policy_price,
 )
 from maud.modules.transactions.api import (
+    COST_PAYMENT,
     advance_processing_day,
     lock_processing_policy,
     processing_state,
@@ -321,6 +322,13 @@ def _process_day(run: ProcessingRun, on: date, *, advance: bool) -> DailyClosing
 
     lots, obligations, previous = _previous(run.policy_id, on)
     raw_tickets = cast(tuple[dict[str, Any], ...], ticket_effects_on(run.policy_id, on))
+    payment_by_ticket = {
+        item.payment_ticket_id: item
+        for item in CostPayable.objects.select_for_update().filter(
+            policy_id=run.policy_id,
+            payment_ticket_id__in=[ticket["ticket_id"] for ticket in raw_tickets],
+        )
+    }
     asset_ids = {leg["asset_id"] for ticket in raw_tickets for leg in ticket["legs"]}
     asset_ids.update(item.asset_id for item in lots)
     assets = asset_views(asset_ids)
@@ -374,7 +382,11 @@ def _process_day(run: ProcessingRun, on: date, *, advance: bool) -> DailyClosing
             applicable: list[dict[str, Any]]
             if ticket_type == "TRANSFER" and stage == "OPERATION":
                 applicable = list(legs)
-            elif ticket_type in {"CONTRIBUTION", "REDEMPTION"} and stage == "SETTLEMENT":
+            elif stage == "SETTLEMENT" and ticket_type in {
+                "CONTRIBUTION",
+                "REDEMPTION",
+                COST_PAYMENT,
+            }:
                 applicable = [cash_leg] if cash_leg else []
             elif ticket_type in {"BUY", "SELL"} and (
                 (not fund_ticket and stage == "OPERATION") or (fund_ticket and stage == "QUOTATION")
@@ -392,15 +404,23 @@ def _process_day(run: ProcessingRun, on: date, *, advance: bool) -> DailyClosing
                 unit_price = cast(Decimal | None, leg["unit_price"])
                 if unit_price is None and asset.family != "CASH" and asset.id in prices:
                     unit_price = prices[asset.id].price
-                _apply(
-                    lots,
-                    account_id=leg["account_id"],
-                    asset_id=asset.id,
-                    quantity=quantity,
-                    on=on,
-                    price=Decimal("1") if asset.family == "CASH" else unit_price,
-                    cash=asset.family == "CASH",
-                )
+                try:
+                    _apply(
+                        lots,
+                        account_id=leg["account_id"],
+                        asset_id=asset.id,
+                        quantity=quantity,
+                        on=on,
+                        price=Decimal("1") if asset.family == "CASH" else unit_price,
+                        cash=asset.family == "CASH",
+                    )
+                except DomainError as error:
+                    if ticket_type != COST_PAYMENT or error.code != "position_insufficient":
+                        raise
+                    raise DomainError(
+                        "A conta pagadora não possui caixa suficiente para quitar o custo.",
+                        code="cost_payment_cash_insufficient",
+                    ) from error
 
             ticket_id = cast(UUID, ticket["ticket_id"])
             if ticket_type in {"BUY", "SELL"} and cash_leg is not None:
@@ -437,6 +457,17 @@ def _process_day(run: ProcessingRun, on: date, *, advance: bool) -> DailyClosing
                 signed = shares if ticket_type == "CONTRIBUTION" else -shares
                 share_delta += signed
                 share_results[ticket_id] = shares
+
+            if ticket_type == COST_PAYMENT and stage == "SETTLEMENT":
+                payable = payment_by_ticket.get(ticket_id)
+                if payable is None:
+                    raise DomainError(
+                        "A boleta de pagamento não está associada à obrigação de custo.",
+                        code="cost_payment_payable_missing",
+                    )
+                payable.paid_amount = payable.amount
+                payable.paid_at = timezone.now()
+                payable.save(update_fields=["paid_amount", "paid_at", "updated_at"])
 
     lots = [item for item in lots if item.quantity != 0]
     foreign_obligation = next(
@@ -550,15 +581,20 @@ def _process_day(run: ProcessingRun, on: date, *, advance: bool) -> DailyClosing
 def _rewind_reprocessing(run: ProcessingRun) -> None:
     """Descarta a cauda antiga e deixa o primeiro dia da revisão aberto."""
     lock_processing_policy(run.policy_id)
-    paid = CostPayable.objects.filter(
+    locked = CostPayable.objects.filter(
         policy_id=run.policy_id,
         competence_end__gte=run.start_date,
-    ).filter(Q(paid_amount__gt=0) | Q(paid_at__isnull=False))
-    if paid.exists():
+    ).filter(Q(payment_ticket__isnull=False) | Q(paid_amount__gt=0) | Q(paid_at__isnull=False))
+    if locked.exists():
         raise DomainError(
-            "Há uma competência de custos paga no período solicitado.",
+            "Há uma competência de custos com pagamento agendado no período solicitado.",
             code="paid_cost_period_locked",
         )
+    CostPayable.objects.filter(
+        policy_id=run.policy_id,
+        competence_end__lt=run.start_date,
+        payment_scheduled_for__gte=run.start_date,
+    ).update(paid_amount=Decimal("0"), paid_at=None)
     CostPayable.objects.filter(
         policy_id=run.policy_id,
         competence_end__gte=run.start_date,

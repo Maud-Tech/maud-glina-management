@@ -52,6 +52,7 @@ MENU = (
                 "positions.view_closedposition",
                 covers=("positions_daily_processing",),
             ),
+            MenuItem("Custos", "positions_cost_payments", "positions.view_costpayable"),
             MenuItem("Casas de negociação", "assets_venues_list", "assets.view_tradingvenue"),
             MenuItem("Listagens", "assets_listings_list", "assets.view_assetlisting"),
         ),

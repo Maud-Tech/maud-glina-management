@@ -20,10 +20,14 @@ o patrimônio do próprio dia; para a Glina foi escolhida uma base anterior mais
   ela não estiver configurada.
 - Reprocessamento substitui apropriações e obrigações não pagas. Competência com pagamento é
   bloqueada até existir uma rotina explícita de ajuste.
+- O pagamento integral é agendado pelo usuário em dia útil aberto e cria uma boleta interna de
+  caixa. No processamento, caixa e obrigação diminuem pelo mesmo valor, sem nova despesa.
+- Reprocessar somente o dia do pagamento desfaz e reaplica a baixa uma vez. Reprocessar a
+  competência com pagamento agendado ou realizado é bloqueado.
 
 ## Consequências
 - A memória diária guarda tabela, base, taxa, fator e componentes utilizados no cálculo.
 - Alterar uma tabela por nova vigência não muda silenciosamente os dias anteriores.
-- O pagamento será uma ação financeira separada: baixa caixa e obrigação, sem nova despesa.
+- O pagamento é uma ação financeira separada, rastreável no extrato pelo prestador e competência.
 - A primeira entrega não implementa conversão cambial de custos; moeda diferente da apólice
   continua exigindo a futura taxa de câmbio.

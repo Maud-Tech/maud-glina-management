@@ -49,9 +49,7 @@ Os termos já implementados têm nome em inglês definido. Os demais permanecem 
 | Apropriação diária de custo | `DailyCostAccrual` | Despesa de um prestador reconhecida num dia útil sobre o fechamento de D−1. Reduz o PL e a cota sem movimentar caixa. |
 | Obrigação de custo | `CostPayable` | Soma mensal das apropriações de um prestador. Substitui o acumulado diário sem gerar nova despesa e permanece no passivo até o pagamento. |
 | Conta pagadora de custos | `CostPaymentAccount` | Conta ativa escolhida por apólice e moeda para liquidar as obrigações mensais de custos. |
-| Apropriação diária de custo | `DailyCostAccrual` | Despesa de um prestador reconhecida num dia útil sobre o fechamento de D−1. Reduz o PL e a cota sem movimentar caixa. |
-| Obrigação de custo | `CostPayable` | Soma mensal das apropriações de um prestador. Substitui o acumulado diário sem gerar nova despesa e permanece no passivo até o pagamento. |
-| Conta pagadora de custos | `CostPaymentAccount` | Conta ativa escolhida por apólice e moeda para liquidar as obrigações mensais de custos. |
+| Pagamento de custo | `COST_PAYMENT` | Boleta interna que quita integralmente uma `CostPayable`: reduz caixa e passivo pelo mesmo valor, sem nova despesa. |
 | Custo mínimo | `minimum_amount` | Piso do custo variável: cobra o maior entre o mínimo e o variável. |
 | Custo variável | `variable_rate_pct` + `rate_convention` | % ao ano sobre a base de cálculo; linear (juro simples) ou exponencial (composto). |
 | Base de dias | `day_count_basis` | 252 (padrão), 360 ou 365. |

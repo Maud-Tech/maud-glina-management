@@ -15,6 +15,7 @@ def test_operation_groups_tickets_processing_and_trading() -> None:
     assert tuple(item.label for item in operation.items) == (
         "Boletas",
         "Processamento",
+        "Custos",
         "Casas de negociação",
         "Listagens",
     )
