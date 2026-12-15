@@ -97,7 +97,7 @@ Os termos já implementados têm nome em inglês definido. Os demais permanecem 
 | Preço de mercado | `AssetPrice.Type.MKT` | Preço de mercado de referência disponível para o ativo. |
 | Última cotação disponível | `AssetPrice.Type.MD` | Última cotação do dia para ativo negociado sem preço médio ANBIMA. |
 | Preço de curva | `AssetPrice.Type.CURVE` | Preço de dívida sem marcação a mercado. |
-| Taxa de câmbio | `ExchangeRateView` | Preço do ativo de caixa da moeda de origem cotado na moeda de destino; pode ser usado diretamente ou invertido (ADR 0019). |
+| Taxa de câmbio | `ExchangeRateView` | Preço do ativo de caixa da moeda de origem cotado na moeda de destino; pode ser usado diretamente, invertido ou cruzado exclusivamente via BRL (ADR 0020). |
 | Evento do ativo | `AssetEvent` | Evento econômico ou societário associado a um ativo, identificado por tipo, Data COM e liquidação. |
 | Data COM | `event_date` | Data em que nasce o direito econômico do evento. |
 | Preço COM | `cum_price` | Preço do ativo antes do evento, usado no cálculo do fator. |

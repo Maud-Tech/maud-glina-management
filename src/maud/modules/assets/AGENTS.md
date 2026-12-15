@@ -26,8 +26,8 @@ Depende de: `entities` para moedas, países e entidades que exercem papéis no c
   validações de boletas sem expor o ORM.
 - `search_asset_options`: busca operacional por nome, código, ticker ou identificador, com família,
   moeda e vencimento para autocompletes.
-- `latest_exchange_rates`: última cotação direta ou inversa entre pares de moedas, obtida dos
-  preços de seus ativos de caixa (ADR 0019).
+- `latest_exchange_rates`: última cotação direta, inversa ou cruzada exclusivamente via BRL entre
+  pares de moedas, obtida dos preços de seus ativos de caixa (ADR 0020).
 
 ## Slices
 - `list_asset_prices`: consulta autenticada por data exata, UUID e ISIN; com tipo explícito é

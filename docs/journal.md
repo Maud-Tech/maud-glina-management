@@ -15,6 +15,15 @@ Modelo:
 
 ---
 
+## 2026-12-15 · assets, positions · conversão cambial cruzada via BRL
+- **O que mudou:** na ausência de taxa direta ou inversa, conversões entre moedas passam a usar
+  os preços de seus ativos de caixa em BRL. A perna mais antiga determina a data e o aviso da taxa.
+- **Por quê:** permitir que a operação cadastre todos os preços normalmente em relação ao BRL,
+  sem manter cada combinação de moedas ([ADR 0020](adr/0020-brl-as-exchange-rate-bridge.md)).
+- **Pendente / atenção:** não há triangulação por outras moedas nem múltiplos saltos. A fachada de
+  `assets` mudou; avisar o time.
+- **Autor:** Felipe (+ IA)
+
 ## 2026-12-15 · assets, positions · conversão cambial no processamento
 - **O que mudou:** preços dos ativos de caixa passam a funcionar como taxas diretas ou inversas.
   Ativos, caixa, obrigações e custos são convertidos para o fechamento; custos permanecem

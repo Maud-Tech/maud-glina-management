@@ -1,6 +1,6 @@
 # 0019: Conversão cambial usa o preço do ativo de caixa
 
-Status: aceito (15/12/2026)
+Status: substituído por 0020
 
 ## Contexto
 Apólices podem possuir ativos, caixa, obrigações e custos em moedas diferentes da moeda-base. O

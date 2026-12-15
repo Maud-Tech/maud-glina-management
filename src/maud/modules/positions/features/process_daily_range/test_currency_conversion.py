@@ -112,6 +112,32 @@ def test_foreign_cash_is_converted_to_policy_currency() -> None:
     assert result.positions.get(asset=eur_cash).current_price == Decimal("1.10")
 
 
+def test_foreign_cash_is_converted_through_brl() -> None:
+    setup = create_setup()
+    _, eur_cash = foreign_cash()
+    brl, _ = foreign_cash("BRL")
+    closing = create_closing(setup, TODAY, nav="100", shares="1", unit_price="100")
+    ClosedPosition.objects.create(
+        closing=closing,
+        account=setup.account,
+        asset=eur_cash,
+        position_date=TODAY,
+        open_date=TODAY,
+        quantity=Decimal("100"),
+        current_price=Decimal("1"),
+    )
+    exchange_price(eur_cash, brl, "6")
+    exchange_price(setup.cash_asset, brl, "5")
+    open_processing(setup)
+
+    run = process(setup)
+
+    result = run.closings.get()
+    assert run.status == "COMPLETED"
+    assert result.net_asset_value == Decimal("120")
+    assert result.positions.get(asset=eur_cash).current_price == Decimal("1.2")
+
+
 def test_foreign_asset_price_is_converted_to_policy_currency() -> None:
     setup = create_setup()
     usd = setup.policy.currency

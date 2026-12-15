@@ -25,8 +25,9 @@ camadas. Vários custodiantes não exigem campo adicional: cada conta já possui
   for o primeiro dia, não há fechamento anterior. Depois da edição, o processamento normal fecha.
 - Lotes são consumidos por FIFO; uma venda parcial reduz o lote existente.
 - Preço antigo pode ser carregado com aviso, mas cotização exige preço exato.
-- Ativos, caixa, obrigações e custos estrangeiros são convertidos pela cotação direta ou inversa
-  do ativo de caixa; não há triangulação. Preço corrente das posições fica na moeda-base (ADR 0019).
+- Ativos, caixa, obrigações e custos estrangeiros são convertidos pela cotação direta, inversa ou,
+  na ausência delas, cruzada exclusivamente via BRL. Preço corrente das posições fica na
+  moeda-base (ADR 0020).
 - Primeiro aporte usa cota 100; os seguintes e os resgates usam a cota de D-1.
 - Processar pelo menu de Processamento fecha o dia e abre o próximo útil somente depois que o
   cálculo econômico termina; uma falha preserva o dia aberto e mostra sua causa real.

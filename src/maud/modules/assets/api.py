@@ -51,6 +51,10 @@ class ExchangeRateView:
     price_date: date
     price_type: str
     inverted: bool
+    via_currency: str | None = None
+
+
+EXCHANGE_BRIDGE_CURRENCY = "BRL"
 
 
 def asset_options() -> tuple[AssetView, ...]:
@@ -157,10 +161,10 @@ def latest_asset_prices(asset_ids: set[UUID], on: date) -> dict[UUID, AssetPrice
     return selected
 
 
-def latest_exchange_rates(
+def _direct_exchange_rates(
     pairs: set[tuple[str, str]], on: date
 ) -> dict[tuple[str, str], ExchangeRateView]:
-    """Última cotação direta ou inversa entre moedas, usando seus ativos de caixa."""
+    """Resolve somente taxas diretas ou inversas entre os pares pedidos."""
     selected: dict[tuple[str, str], ExchangeRateView] = {}
     for source, target in pairs:
         if source == target:
@@ -205,6 +209,54 @@ def latest_exchange_rates(
             selected[pair] = ExchangeRateView(
                 pair[0], pair[1], rate, price.price_date, price.price_type, inverted
             )
+    return selected
+
+
+def latest_exchange_rates(
+    pairs: set[tuple[str, str]], on: date
+) -> dict[tuple[str, str], ExchangeRateView]:
+    """Resolve taxas diretas, inversas ou cruzadas exclusivamente via BRL."""
+    selected = _direct_exchange_rates(pairs, on)
+    unresolved = {
+        pair
+        for pair in pairs
+        if pair not in selected
+        and pair[0] != EXCHANGE_BRIDGE_CURRENCY
+        and pair[1] != EXCHANGE_BRIDGE_CURRENCY
+    }
+    if not unresolved:
+        return selected
+
+    bridge_pairs = {
+        (currency, EXCHANGE_BRIDGE_CURRENCY)
+        for pair in unresolved
+        for currency in pair
+        if currency != EXCHANGE_BRIDGE_CURRENCY
+    }
+    bridge_rates = _direct_exchange_rates(bridge_pairs, on)
+    priority: dict[str, int] = {
+        AssetPrice.Type.MKT: 3,
+        AssetPrice.Type.MD: 2,
+        AssetPrice.Type.CURVE: 1,
+    }
+    for source, target in unresolved:
+        source_rate = bridge_rates.get((source, EXCHANGE_BRIDGE_CURRENCY))
+        target_rate = bridge_rates.get((target, EXCHANGE_BRIDGE_CURRENCY))
+        if source_rate is None or target_rate is None:
+            continue
+        price_type = min(
+            (source_rate.price_type, target_rate.price_type),
+            key=lambda item: priority.get(item, 0),
+        )
+        selected[(source, target)] = ExchangeRateView(
+            source_currency=source,
+            target_currency=target,
+            rate=source_rate.rate / target_rate.rate,
+            price_date=min(source_rate.price_date, target_rate.price_date),
+            price_type=price_type,
+            inverted=False,
+            via_currency=EXCHANGE_BRIDGE_CURRENCY,
+        )
     return selected
 
 
