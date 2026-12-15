@@ -8,8 +8,9 @@ from uuid import UUID
 
 from maud.modules.accounts.api import policy_account_options
 from maud.modules.assets.api import asset_views
-from maud.modules.positions.models import DailyClosing
+from maud.modules.positions.models import DailyClosing, DailyCostAccrual
 from maud.modules.products.api import policy_view
+from maud.modules.providers.api import provider_names
 from maud.modules.transactions.api import ticket_effects_between
 from maud.shared.errors import DomainError, NotFoundError
 
@@ -32,7 +33,7 @@ class StatementRow:
     operation_date: date
     quotation_date: date | None
     settlement_date: date
-    account_id: UUID
+    account_id: UUID | None
     account_name: str
     custodian_name: str
     asset_name: str
@@ -164,7 +165,40 @@ def execute(query: PolicyStatementQuery) -> PolicyStatement:
                     financial,
                 )
             )
-    stage_order = {"OPERATION": 0, "QUOTATION": 1, "SETTLEMENT": 2}
+    cost_accruals = list(
+        DailyCostAccrual.objects.filter(
+            policy_id=query.policy_id,
+            reference_date__range=(query.start_date, query.end_date),
+        ).order_by("reference_date", "provider_id")
+    )
+    names = provider_names(list({item.provider_id for item in cost_accruals}))
+    for accrual in cost_accruals:
+        if query.transaction_type and query.transaction_type != "COST":
+            continue
+        if query.account_id and accrual.account_id != query.account_id:
+            continue
+        cost_account = accounts.get(accrual.account_id) if accrual.account_id else None
+        rows.append(
+            StatementRow(
+                accrual.id,
+                accrual.reference_date,
+                "ACCRUAL",
+                "COST",
+                accrual.reference_date,
+                None,
+                accrual.reference_date,
+                accrual.account_id,
+                cost_account.external_id if cost_account else "Apólice",
+                cost_account.custodian_name if cost_account else "Consolidado",
+                names.get(accrual.provider_id, "Custo do prestador"),
+                "COST",
+                accrual.currency,
+                None,
+                None,
+                -accrual.accrued_amount,
+            )
+        )
+    stage_order = {"OPERATION": 0, "QUOTATION": 1, "SETTLEMENT": 2, "ACCRUAL": 3}
     rows.sort(
         key=lambda row: (
             row.effect_date,

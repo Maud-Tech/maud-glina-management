@@ -17,6 +17,7 @@ from maud.modules.accounts.features.list_policy_accounts.page import accounts_pr
 from maud.modules.accounts.features.list_service_providers.page import providers_product
 from maud.modules.accounts.features.open_account.page import account_new
 from maud.modules.accounts.features.replace_service_provider.page import replace
+from maud.modules.accounts.features.set_cost_payment_account.page import cost_payment_account
 from maud.modules.accounts.features.unlink_service_provider.page import unlink
 from maud.modules.accounts.features.update_account.page import account_edit
 
@@ -32,6 +33,11 @@ urlpatterns = [
     path(PRODUCT + "links/", policy_link, name="accounts_policy_link"),
     path(PRODUCT + "links/<uuid:link_id>/end/", unlink, name="accounts_unlink"),
     path(PRODUCT + "links/<uuid:link_id>/replace/", replace, name="accounts_replace"),
+    path(
+        "accounts/policies/<uuid:policy_id>/cost-payment-account/",
+        cost_payment_account,
+        name="accounts_cost_payment_account",
+    ),
     path(ACCOUNT, account_detail, name="accounts_detail"),
     path(ACCOUNT + "edit/", account_edit, name="accounts_edit"),
     path(ACCOUNT + "status/", account_status, name="accounts_status"),

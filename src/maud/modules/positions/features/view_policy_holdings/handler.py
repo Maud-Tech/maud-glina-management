@@ -5,10 +5,13 @@ from datetime import date
 from decimal import Decimal
 from uuid import UUID
 
+from django.db.models import Q
+
 from maud.modules.accounts.api import policy_account_options
 from maud.modules.assets.api import asset_views
-from maud.modules.positions.models import DailyClosing
+from maud.modules.positions.models import CostPayable, DailyClosing, DailyCostAccrual
 from maud.modules.products.api import policy_view
+from maud.modules.providers.api import provider_names
 from maud.shared.errors import NotFoundError
 
 
@@ -39,11 +42,12 @@ class HoldingRow:
 
 @dataclass(frozen=True)
 class ObligationRow:
-    ticket_id: UUID
+    ticket_id: UUID | None
     account_name: str
     currency: str
     amount: Decimal
     nature: str
+    source: str
 
 
 @dataclass(frozen=True)
@@ -143,8 +147,69 @@ def execute(query: PolicyHoldingsQuery) -> PolicyHoldings:
                 obligation.currency,
                 obligation.amount,
                 nature,
+                f"Boleta {obligation.ticket_id}",
             )
         )
+    if not query.family:
+        payables = list(
+            CostPayable.objects.filter(
+                policy_id=query.policy_id,
+                competence_end__lte=closing.closing_date,
+            )
+            .filter(Q(paid_at__isnull=True) | Q(paid_at__date__gt=closing.closing_date))
+            .order_by("competence_start", "provider_id")
+        )
+        payable_keys = {
+            (item.provider_id, item.account_id, item.competence_start) for item in payables
+        }
+        month_start = closing.closing_date.replace(day=1)
+        accrued = list(
+            DailyCostAccrual.objects.filter(
+                policy_id=query.policy_id,
+                reference_date__range=(month_start, closing.closing_date),
+            ).order_by("provider_id", "account_id")
+        )
+        provider_ids = {item.provider_id for item in payables} | {
+            item.provider_id for item in accrued
+        }
+        names = provider_names(list(provider_ids))
+        for item in payables:
+            if query.account_id and item.account_id != query.account_id:
+                continue
+            outstanding = item.amount - item.paid_amount
+            if outstanding <= 0:
+                continue
+            payable += outstanding
+            obligation_rows.append(
+                ObligationRow(
+                    None,
+                    accounts[item.payment_account_id].external_id,
+                    item.currency,
+                    -outstanding,
+                    "PAYABLE",
+                    f"{names.get(item.provider_id, 'Prestador')} · {item.competence_start:%m/%Y}",
+                )
+            )
+        current: dict[tuple[UUID, UUID | None], Decimal] = {}
+        for accrual in accrued:
+            if (accrual.provider_id, accrual.account_id, month_start) in payable_keys:
+                continue
+            key = (accrual.provider_id, accrual.account_id)
+            current[key] = current.get(key, Decimal("0")) + accrual.accrued_amount
+        for (provider_id, account_id), amount in current.items():
+            if query.account_id and account_id != query.account_id:
+                continue
+            payable += amount
+            obligation_rows.append(
+                ObligationRow(
+                    None,
+                    accounts[account_id].external_id if account_id else "Apólice",
+                    policy.currency,
+                    -amount,
+                    "PAYABLE",
+                    f"{names.get(provider_id, 'Prestador')} · acumulado do mês",
+                )
+            )
     return PolicyHoldings(
         query.policy_id,
         policy.currency,

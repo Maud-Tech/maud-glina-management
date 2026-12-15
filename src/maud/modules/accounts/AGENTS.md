@@ -3,7 +3,7 @@
 Responsável por: as contas de cada apólice (onde ficam os ativos), quem custodia e quem executa,
 a forma de operação, os dados para conciliação, os prestadores vinculados à apólice
 (securitizadora, gestora, estruturadora), as tabelas de custo de cada prestador e o histórico disso.
-Não faz: posições, extratos, conciliação e cálculo da provisão de custo (entregas futuras);
+Não faz: posições, extratos, conciliação e cálculo da apropriação de custo (feito por `positions`);
 cadastro de empresas (`entities`) e de papéis (`providers`); apólice (`products`).
 
 Depende de: `products` (apólice, pela fachada `policy_view`/`expired_policy_ids`), `providers`
@@ -41,6 +41,8 @@ Depende de: `products` (apólice, pela fachada `policy_view`/`expired_policy_ids
 - `readiness.py`: responde ao `products` se cada apólice tem conta ativa e custo da seguradora
   (registrado em `apps.py`, ADR 0012); a apólice só aceita operações com os dois.
 - Toda escrita grava `AccountChange` (append-only) na mesma transação.
+- A apólice escolhe uma `CostPaymentAccount` por moeda entre suas contas ativas. Ela será usada
+  para liquidar as obrigações mensais; configurar a conta não movimenta caixa.
 
 - Pendências cadastrais da apólice (`domain/pendencies.py`): vigência acabada sem expirar,
   contrato não anexado, sem regulamento vigente, sem custo da seguradora, sem conta ativa, conta
@@ -89,6 +91,7 @@ Mesmo handler da tela; `Idempotency-Key` obrigatório; `?dry_run=true` (`shared/
   ativas, mostrado em mediana e faixa; mínimos e fixos por mês, por moeda. As 10 apólices que
   mais precisam de atenção. **Número fixo de consultas** (leituras em lote; o teste trava).
 - `close_accounts_of_expired_policies`: job que encerra contas de apólice expirada.
+- `set_cost_payment_account`: escolhe a conta ativa que pagará custos por apólice e moeda.
 
 ## Telas
 Protótipos aprovados: `docs/ui/accounts-preview.html` (cenários em

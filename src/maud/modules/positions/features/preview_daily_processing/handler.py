@@ -7,9 +7,13 @@ from uuid import UUID
 
 from django.db import models
 
-from maud.modules.accounts.api import policy_account_options
+from maud.modules.accounts.api import (
+    cost_payment_account_id,
+    cost_rules_on,
+    policy_account_options,
+)
 from maud.modules.assets.api import asset_views, latest_asset_prices
-from maud.modules.positions.domain.business_calendar import business_days
+from maud.modules.positions.domain.business_calendar import business_days, next_business_day
 from maud.modules.positions.models import DailyClosing, ProcessingRun
 from maud.modules.products.api import paged_policy_options, policy_view
 from maud.modules.transactions.api import (
@@ -299,6 +303,17 @@ def execute(query: PreviewDailyProcessingQuery) -> DailyProcessingPreview:
                     "Preço disponível",
                 )
             )
+    if next_business_day(state.processing_date).month != state.processing_date.month:
+        cost_currencies = {
+            rule.currency
+            for rule in cost_rules_on(query.policy_id, state.processing_date)
+            if (rule.variable_rate_pct or 0) > 0
+            or (rule.minimum_amount or 0) > 0
+            or (rule.fixed_amount or 0) > 0
+        }
+        for currency in sorted(cost_currencies):
+            if cost_payment_account_id(query.policy_id, currency) is None:
+                blockers.append(f"Configure a conta pagadora de custos em {currency}.")
     return DailyProcessingPreview(
         query.policy_id,
         state.processing_date,

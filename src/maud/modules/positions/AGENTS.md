@@ -3,7 +3,8 @@
 Responsável pelo processamento econômico diário e por guardar o único fechamento corrente, as
 obrigações pendentes e o estoque de ativos e caixa de cada conta da apólice.
 
-Não faz: posição de clientes, custos, impostos, câmbio ou cadastro de ativos.
+Não faz: posição de clientes, impostos, câmbio ou cadastro de ativos. Calcula os custos
+contratados em `accounts`, mas não cadastra suas regras.
 
 Depende de `accounts` para a conta e de `assets` para o ativo. Fica acima de `accounts` nas
 camadas. Vários custodiantes não exigem campo adicional: cada conta já possui seu custodiante.
@@ -31,6 +32,12 @@ camadas. Vários custodiantes não exigem campo adicional: cada conta já possui
   ao início solicitado. Sem essa base, o retorno fica indisponível.
 - O extrato mostra efeitos reconhecidos no processamento (operação, cotização e liquidação), não
   apenas a data de liquidação; abertura e fechamento vêm da série corrente de `DailyClosing`.
+- Cada custo usa D−1: apólice sobre o PL e conta sobre o patrimônio da própria conta. A primeira
+  data não apropria. Linear e exponencial usam a base de dias contratada, sempre com `Decimal`.
+- `DailyCostAccrual` reduz PL e cota sem caixa. No último útil do mês, o acumulado vira um
+  `CostPayable` associado à conta pagadora, sem segunda despesa (ADR 0018).
+- Reprocessar substitui custos e obrigações não pagas; qualquer pagamento na competência bloqueia
+  a reconstrução com `paid_cost_period_locked`.
 
 ## Fachada
 _(vazia até outro módulo precisar consultar posições)_

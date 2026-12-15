@@ -27,8 +27,14 @@ TYPES = {
     "TRANSFER": "Transferência",
     "CONTRIBUTION": "Aporte",
     "REDEMPTION": "Resgate",
+    "COST": "Custo",
 }
-STAGES = {"OPERATION": "Operação", "QUOTATION": "Cotização", "SETTLEMENT": "Liquidação"}
+STAGES = {
+    "OPERATION": "Operação",
+    "QUOTATION": "Cotização",
+    "SETTLEMENT": "Liquidação",
+    "ACCRUAL": "Apropriação",
+}
 
 
 def _uuid(raw: str) -> UUID | None:

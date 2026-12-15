@@ -15,6 +15,16 @@ Modelo:
 
 ---
 
+## 2026-12-15 · accounts, positions · custos diários e obrigação mensal
+- **O que mudou:** custos de cada prestador são apropriados em dias úteis sobre D−1, reduzem PL e
+  cota sem mexer no caixa e viram obrigação no último útil do mês. A aba Contas configura uma
+  conta pagadora por apólice e moeda; Posições e Extrato mostram o passivo e a despesa.
+- **Por quê:** separar competência, obrigação e futuro pagamento, com memória reproduzível da
+  tabela, base, taxa e fator usados, conforme [ADR 0018](adr/0018-daily-cost-accrual-and-monthly-payable.md).
+- **Pendente / atenção:** pagamento financeiro e câmbio de custos ficam para entregas próprias.
+  O responsável pelo ambiente deve gerar e aplicar migrations de `accounts` e `positions`.
+- **Autor:** Felipe (+ IA)
+
 ## 2026-12-15 · products, positions · produto como agregado da API de leitura
 - **O que mudou:** `GET /products` permanece a leitura única de produto e apólice; preço, série e
   posição ganharam caminhos canônicos sob `/products/{product_code}`. A posição de uma data exata

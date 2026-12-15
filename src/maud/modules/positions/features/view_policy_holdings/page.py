@@ -88,7 +88,7 @@ def policy_holdings(request: HttpRequest) -> HttpResponse:
                 "account": item.account_name,
                 "currency": item.currency,
                 "amount": money(item.currency, abs(item.amount)),
-                "ticket": str(item.ticket_id),
+                "ticket": item.source,
             }
             for item in result.obligations
         ]

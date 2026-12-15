@@ -113,6 +113,33 @@ class PolicyAccount(models.Model):
         super().__init__(*args, **kwargs)
 
 
+class CostPaymentAccount(models.Model):
+    """Conta padrão usada para pagar custos de uma apólice em determinada moeda."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    policy = models.ForeignKey(
+        "products.Policy", on_delete=models.PROTECT, related_name="cost_payment_accounts"
+    )
+    currency = models.ForeignKey(
+        "entities.Currency", on_delete=models.PROTECT, related_name="cost_payment_accounts"
+    )
+    account = models.ForeignKey(
+        PolicyAccount, on_delete=models.PROTECT, related_name="cost_payment_defaults"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["policy", "currency"], name="uq_cost_payment_account_policy_currency"
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.policy_id}:{self.currency_id}:{self.account_id}"
+
+
 @append_only
 class FeeSchedule(models.Model):
     """Tabela de custo de um prestador, em versões. Só INSERT.
@@ -263,6 +290,7 @@ class AccountChange(models.Model):
         ACCOUNT = "ACCOUNT", "Conta"
         FEE_SCHEDULE = "FEE_SCHEDULE", "Tabela de custo"
         SERVICE_LINK = "SERVICE_LINK", "Prestador vinculado"
+        COST_PAYMENT_ACCOUNT = "COST_PAYMENT_ACCOUNT", "Conta pagadora de custos"
 
     class Action(models.TextChoices):
         CREATED = "CREATED", "Criado"

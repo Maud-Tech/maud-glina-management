@@ -80,6 +80,109 @@ class DailyClosing(models.Model):
         return f"{self.policy_id}:{self.closing_date}"
 
 
+class DailyCostAccrual(models.Model):
+    """Memória do custo reconhecido em um dia de processamento."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    policy = models.ForeignKey(
+        "products.Policy", on_delete=models.PROTECT, related_name="daily_cost_accruals"
+    )
+    run = models.ForeignKey(ProcessingRun, on_delete=models.PROTECT, related_name="cost_accruals")
+    fee_schedule = models.ForeignKey(
+        "accounts.FeeSchedule", on_delete=models.PROTECT, related_name="daily_accruals"
+    )
+    provider = models.ForeignKey(
+        "providers.ServiceProvider", on_delete=models.PROTECT, related_name="daily_cost_accruals"
+    )
+    account = models.ForeignKey(
+        "accounts.PolicyAccount",
+        on_delete=models.PROTECT,
+        related_name="daily_cost_accruals",
+        null=True,
+        blank=True,
+    )
+    reference_date = models.DateField()
+    currency = models.CharField(max_length=3)
+    calculation_base = models.DecimalField(max_digits=30, decimal_places=12)
+    annual_rate_pct = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    daily_factor = models.DecimalField(max_digits=30, decimal_places=18)
+    variable_amount = models.DecimalField(max_digits=30, decimal_places=12)
+    minimum_amount = models.DecimalField(max_digits=30, decimal_places=12)
+    fixed_amount = models.DecimalField(max_digits=30, decimal_places=12)
+    adjustment_amount = models.DecimalField(max_digits=30, decimal_places=12, default=Decimal("0"))
+    prorate_partial_periods = models.BooleanField(default=True)
+    accrued_amount = models.DecimalField(max_digits=30, decimal_places=12)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["policy", "reference_date", "fee_schedule"],
+                name="uq_daily_cost_policy_date_schedule",
+            ),
+            models.CheckConstraint(
+                condition=Q(calculation_base__gte=0), name="ck_daily_cost_base_nonnegative"
+            ),
+            models.CheckConstraint(
+                condition=Q(accrued_amount__gte=0), name="ck_daily_cost_amount_nonnegative"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.policy_id}:{self.reference_date}:{self.provider_id}"
+
+
+class CostPayable(models.Model):
+    """Obrigação mensal consolidada; pagamento será uma ação financeira separada."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    policy = models.ForeignKey(
+        "products.Policy", on_delete=models.PROTECT, related_name="cost_payables"
+    )
+    provider = models.ForeignKey(
+        "providers.ServiceProvider", on_delete=models.PROTECT, related_name="cost_payables"
+    )
+    account = models.ForeignKey(
+        "accounts.PolicyAccount",
+        on_delete=models.PROTECT,
+        related_name="cost_payables",
+        null=True,
+        blank=True,
+    )
+    payment_account = models.ForeignKey(
+        "accounts.PolicyAccount", on_delete=models.PROTECT, related_name="payable_costs"
+    )
+    currency = models.CharField(max_length=3)
+    competence_start = models.DateField()
+    competence_end = models.DateField()
+    amount = models.DecimalField(max_digits=30, decimal_places=12)
+    paid_amount = models.DecimalField(max_digits=30, decimal_places=12, default=Decimal("0"))
+    paid_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["policy", "provider", "account", "currency", "competence_start"],
+                name="uq_cost_payable_owner_competence",
+                nulls_distinct=False,
+            ),
+            models.CheckConstraint(condition=Q(amount__gt=0), name="ck_cost_payable_positive"),
+            models.CheckConstraint(
+                condition=Q(paid_amount__gte=0) & Q(paid_amount__lte=models.F("amount")),
+                name="ck_cost_payable_paid_valid",
+            ),
+            models.CheckConstraint(
+                condition=Q(competence_end__gte=models.F("competence_start")),
+                name="ck_cost_payable_period_valid",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.policy_id}:{self.competence_start}:{self.provider_id}"
+
+
 class ClosedObligation(models.Model):
     """Direito ou obrigação financeira ainda pendente ao final do dia."""
 

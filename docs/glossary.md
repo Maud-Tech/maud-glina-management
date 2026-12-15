@@ -45,11 +45,17 @@ Os termos já implementados têm nome em inglês definido. Os demais permanecem 
 | Forma de operação | `executed_by` + `order_channel` | Quem executa (custodiante ou corretora) e por onde vão as ordens (SWIFT, portal, e-mail, API). |
 | Dados de conciliação | `cash_account_id`, `statement_source`, `statement_frequency`, `asset_identifier` | Conta de caixa, origem e frequência do extrato e como o extrato identifica os ativos. |
 | Status da conta | `DRAFT` · `ACTIVE` · `INACTIVE` · `CLOSED` | Rascunho, ativa, inativa e encerrada (final). Encerrada também quando a apólice expira. |
-| Tabela de custo | `FeeSchedule` | Como o prestador cobra, em versões com vigência; nunca muda depois de gravada. Uma sequência por prestador: na apólice, a seguradora e os vinculados; na conta, custodiante, corretora e os vinculados. Provisão mensal tem dia do mês. |
+| Tabela de custo | `FeeSchedule` | Como o prestador cobra, em versões com vigência; nunca muda depois de gravada. Uma sequência por prestador: na apólice, a seguradora e os vinculados; na conta, custodiante, corretora e os vinculados. O processamento apropria diariamente e consolida mensalmente. |
+| Apropriação diária de custo | `DailyCostAccrual` | Despesa de um prestador reconhecida num dia útil sobre o fechamento de D−1. Reduz o PL e a cota sem movimentar caixa. |
+| Obrigação de custo | `CostPayable` | Soma mensal das apropriações de um prestador. Substitui o acumulado diário sem gerar nova despesa e permanece no passivo até o pagamento. |
+| Conta pagadora de custos | `CostPaymentAccount` | Conta ativa escolhida por apólice e moeda para liquidar as obrigações mensais de custos. |
+| Apropriação diária de custo | `DailyCostAccrual` | Despesa de um prestador reconhecida num dia útil sobre o fechamento de D−1. Reduz o PL e a cota sem movimentar caixa. |
+| Obrigação de custo | `CostPayable` | Soma mensal das apropriações de um prestador. Substitui o acumulado diário sem gerar nova despesa e permanece no passivo até o pagamento. |
+| Conta pagadora de custos | `CostPaymentAccount` | Conta ativa escolhida por apólice e moeda para liquidar as obrigações mensais de custos. |
 | Custo mínimo | `minimum_amount` | Piso do custo variável: cobra o maior entre o mínimo e o variável. |
 | Custo variável | `variable_rate_pct` + `rate_convention` | % ao ano sobre a base de cálculo; linear (juro simples) ou exponencial (composto). |
 | Base de dias | `day_count_basis` | 252 (padrão), 360 ou 365. |
-| Provisão do custo | `accrual_frequency` | Diária ou mensal. A cobrança (`billing_frequency`) é mensal e proporcional nos meses de abertura e encerramento. |
+| Apropriação do custo | `DailyCostAccrual` | Sempre diária em dia útil, sobre D−1. A obrigação é consolidada mensalmente e pode ser proporcional nos meses de abertura e encerramento. |
 | Histórico da conta | `AccountChange` | Linha append-only por alteração em conta ou tabela de custo; autor vazio = sistema. |
 | Conta corrente | _a definir_ | _a definir com o time_ |
 | Ativo | `Asset` | Identidade central de qualquer ativo offshore. |

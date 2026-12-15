@@ -65,11 +65,11 @@ class FeeForm(forms.Form):
         choices=[("252", "252"), ("360", "360"), ("365", "365")], coerce=int
     )
     calculation_base = forms.ChoiceField(choices=FeeSchedule.BASES, widget=select_input())
-    accrual_frequency = forms.ChoiceField(choices=FeeSchedule.ACCRUALS)
-    accrual_day_of_month = forms.IntegerField(
-        required=False, min_value=1, max_value=31, widget=number_input()
-    )
-    billing_frequency = forms.ChoiceField(choices=FeeSchedule.PERIODS, widget=select_input())
+    # Compatibilidade com clientes antigos. A tela nova não exibe: o motor sempre apropria
+    # diariamente e consolida mensalmente (ADR 0018).
+    accrual_frequency = forms.ChoiceField(choices=FeeSchedule.ACCRUALS, required=False)
+    accrual_day_of_month = forms.IntegerField(required=False, min_value=1, max_value=31)
+    billing_frequency = forms.ChoiceField(choices=FeeSchedule.PERIODS, required=False)
     prorate_partial_periods = forms.BooleanField(required=False)
     effective_from = date_field(required=True)
     reason = forms.CharField(required=False, max_length=2000, widget=area_input())
@@ -81,6 +81,8 @@ class FeeForm(forms.Form):
                 data[name] = parse_decimal(data.get(name) or "")
             except ValueError:
                 self.add_error(name, "Use só números (ex.: 0,08).")
+        data["accrual_frequency"] = data.get("accrual_frequency") or "DAILY"
+        data["billing_frequency"] = data.get("billing_frequency") or "MONTHLY"
         return data
 
     def terms(self) -> FeeTerms:

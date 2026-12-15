@@ -17,7 +17,7 @@ from maud.modules.accounts.features.list_policy_accounts.handler import (
     ListPolicyAccountsQuery,
     execute,
 )
-from maud.modules.accounts.models import PolicyAccount
+from maud.modules.accounts.models import CostPaymentAccount, PolicyAccount
 from maud.modules.accounts.queries import fee_in_force
 from maud.modules.accounts.screen_extensions import policy_accounts_panels
 from maud.modules.accounts.screens import product_head, product_or_404, provider_section
@@ -65,5 +65,20 @@ def accounts_product(request: HttpRequest, product_id: UUID) -> HttpResponse:
             can_open=request.user.has_perm("accounts.add_policyaccount")
             and policy.status == POLICY_ACTIVE,
             account_panels=policy_accounts_panels(policy.id, policy.currency, request.user),
+            cost_payment={
+                "policy_id": policy.id,
+                "currency": policy.currency,
+                "accounts": tuple(
+                    item
+                    for item in items
+                    if item.status == "ACTIVE" and item.currency == policy.currency
+                ),
+                "account_id": CostPaymentAccount.objects.filter(
+                    policy_id=policy.id, currency_id=policy.currency
+                )
+                .values_list("account_id", flat=True)
+                .first(),
+                "can_change": request.user.has_perm("accounts.change_costpaymentaccount"),
+            },
         )
     return render(request, TEMPLATE, context)

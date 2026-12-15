@@ -1,7 +1,12 @@
 from django.contrib import admin
 from django.http import HttpRequest
 
-from maud.modules.accounts.models import AccountChange, FeeSchedule, PolicyAccount
+from maud.modules.accounts.models import (
+    AccountChange,
+    CostPaymentAccount,
+    FeeSchedule,
+    PolicyAccount,
+)
 
 
 class ReadOnlyAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
@@ -26,6 +31,11 @@ class PolicyAccountAdmin(ReadOnlyAdmin):
 @admin.register(FeeSchedule)
 class FeeScheduleAdmin(ReadOnlyAdmin):
     list_display = ("version", "policy", "account", "provider", "effective_from")
+
+
+@admin.register(CostPaymentAccount)
+class CostPaymentAccountAdmin(ReadOnlyAdmin):
+    list_display = ("policy", "currency", "account", "updated_at")
 
 
 @admin.register(AccountChange)

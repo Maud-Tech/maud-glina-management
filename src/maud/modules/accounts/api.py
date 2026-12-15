@@ -6,7 +6,10 @@ Mudar uma assinatura deste arquivo é mudança de contrato entre frentes: combin
 
 from dataclasses import dataclass
 from datetime import date
+from decimal import Decimal
 from uuid import UUID
+
+from django.db.models import Q
 
 from maud.modules.accounts.domain.account import AccountStatus
 from maud.modules.accounts.features.change_account_status.handler import (
@@ -36,7 +39,7 @@ from maud.modules.accounts.features.get_operations_panel.handler import (
 from maud.modules.accounts.features.open_account.handler import OpenAccountCommand
 from maud.modules.accounts.features.open_account.handler import execute as _open_account
 from maud.modules.accounts.features.open_account.schemas import OpenAccountRequest
-from maud.modules.accounts.models import PolicyAccount
+from maud.modules.accounts.models import CostPaymentAccount, FeeSchedule, PolicyAccount
 from maud.modules.accounts.responses import AccountResponse, FeeScheduleResponse
 from maud.modules.accounts.screen_extensions import (
     PolicyAccountsPanel,
@@ -49,6 +52,7 @@ __all__ = [
     "ACCOUNT_ACTIVE",
     "SITUATIONS",
     "AccountResponse",
+    "CostRule",
     "CostShare",
     "FeeScheduleResponse",
     "FeeTermsRequest",
@@ -62,6 +66,8 @@ __all__ = [
     "PolicyAccountsPanel",
     "TargetRange",
     "change_account_status",
+    "cost_payment_account_id",
+    "cost_rules_on",
     "create_fee_schedule",
     "open_account",
     "operations_panel",
@@ -79,6 +85,64 @@ class PolicyAccountOption:
     currency: str
     status: str
     custodian_name: str
+
+
+@dataclass(frozen=True)
+class CostRule:
+    id: UUID
+    policy_id: UUID
+    account_id: UUID | None
+    provider_id: UUID
+    currency: str
+    effective_from: date
+    minimum_amount: Decimal | None
+    fixed_amount: Decimal | None
+    fixed_period: str
+    variable_rate_pct: Decimal | None
+    rate_convention: str
+    day_count_basis: int
+    prorate_partial_periods: bool
+
+
+def cost_rules_on(policy_id: UUID, on: date) -> tuple[CostRule, ...]:
+    """Versão vigente por dona e prestador na data, sem expor models ao processamento."""
+    account_ids = list(
+        PolicyAccount.objects.filter(policy_id=policy_id).values_list("id", flat=True)
+    )
+    candidates = FeeSchedule.objects.filter(
+        Q(policy_id=policy_id, account__isnull=True) | Q(account_id__in=account_ids),
+        effective_from__lte=on,
+    ).order_by("policy_id", "account_id", "provider_id", "-effective_from")
+    selected: dict[tuple[UUID | None, UUID], FeeSchedule] = {}
+    for fee in candidates:
+        selected.setdefault((fee.account_id, fee.provider_id), fee)
+    return tuple(
+        CostRule(
+            id=fee.id,
+            policy_id=policy_id,
+            account_id=fee.account_id,
+            provider_id=fee.provider_id,
+            currency=fee.currency_id,
+            effective_from=fee.effective_from,
+            minimum_amount=fee.minimum_amount,
+            fixed_amount=fee.fixed_amount,
+            fixed_period=fee.fixed_period,
+            variable_rate_pct=fee.variable_rate_pct,
+            rate_convention=fee.rate_convention,
+            day_count_basis=fee.day_count_basis,
+            prorate_partial_periods=fee.prorate_partial_periods,
+        )
+        for fee in selected.values()
+    )
+
+
+def cost_payment_account_id(policy_id: UUID, currency: str) -> UUID | None:
+    """Conta pagadora padrão da apólice e moeda."""
+    return (
+        CostPaymentAccount.objects.filter(policy_id=policy_id, currency_id=currency)
+        .values_list("account_id", flat=True)
+        .first()
+    )
 
 
 def policy_account_options(policy_id: UUID) -> tuple[PolicyAccountOption, ...]:

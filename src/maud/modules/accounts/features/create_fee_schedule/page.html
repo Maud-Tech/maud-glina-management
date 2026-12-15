@@ -23,9 +23,7 @@
     </div></section>
   <section class="sec"><div><h2>Provisão e cobrança</h2></div>
     <div class="grid">
-      {% include "web/_choices.html" with field=form.accrual_frequency label="Provisão" only %}
-      {% include "web/_field.html" with field=form.accrual_day_of_month label="Dia da provisão" help="Só na provisão mensal: 1 a 31 (mês mais curto usa o último dia)." only %}
-      {% include "web/_field.html" with field=form.billing_frequency label="Cobrança" only %}
+      <div class="f full"><p class="msg">O custo é apropriado em cada dia útil sobre o fechamento de D−1. No último dia útil do mês, o acumulado vira uma obrigação a pagar.</p></div>
       <div class="f full"><label class="check"><input type="checkbox" name="prorate_partial_periods"{% if form.prorate_partial_periods.value %} checked{% endif %}> Proporcional nos meses de abertura e encerramento</label></div>
     </div></section>
   <section class="sec"><div><h2>Vigência e motivo</h2></div>

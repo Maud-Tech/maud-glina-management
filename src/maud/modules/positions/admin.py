@@ -4,7 +4,9 @@ from django.http import HttpRequest
 from maud.modules.positions.models import (
     ClosedObligation,
     ClosedPosition,
+    CostPayable,
     DailyClosing,
+    DailyCostAccrual,
     ProcessingRun,
 )
 
@@ -51,3 +53,15 @@ class ClosedPositionAdmin(ReadOnlyAdmin):
     )
     list_filter = ("position_date", "price_type")
     search_fields = ("account__external_id", "asset__name", "asset__short_name")
+
+
+@admin.register(DailyCostAccrual)
+class DailyCostAccrualAdmin(ReadOnlyAdmin):
+    list_display = ("policy", "reference_date", "provider", "currency", "accrued_amount")
+    list_filter = ("reference_date", "currency")
+
+
+@admin.register(CostPayable)
+class CostPayableAdmin(ReadOnlyAdmin):
+    list_display = ("policy", "provider", "competence_start", "amount", "paid_amount")
+    list_filter = ("currency", "competence_start")

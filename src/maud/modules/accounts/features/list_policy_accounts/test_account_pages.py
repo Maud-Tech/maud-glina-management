@@ -6,7 +6,7 @@ from django.apps import apps
 from django.contrib.auth.models import Permission
 from django.test import Client
 
-from maud.modules.accounts.models import FeeSchedule, PolicyAccount
+from maud.modules.accounts.models import CostPaymentAccount, FeeSchedule, PolicyAccount
 from maud.modules.accounts.responses import AccountResponse, FeeScheduleResponse
 
 pytestmark = pytest.mark.django_db
@@ -159,3 +159,18 @@ def test_account_of_another_product_is_404(
     admin_client: Client, policy: Any, account: AccountResponse
 ) -> None:
     assert admin_client.get(f"/products/{uuid4()}/accounts/{account.id}/").status_code == 404
+
+
+def test_accounts_tab_configures_cost_payment_account(
+    admin_client: Client, policy: Any, account: AccountResponse
+) -> None:
+    PolicyAccount.objects.filter(id=account.id).update(status="ACTIVE")
+    response = admin_client.post(
+        f"/accounts/policies/{policy.id}/cost-payment-account/",
+        {"account_id": str(account.id)},
+    )
+    page = admin_client.get(base(policy)).content.decode()
+
+    assert response["Location"] == base(policy)
+    assert CostPaymentAccount.objects.get().account_id == account.id
+    assert "Conta pagadora de custos" in page

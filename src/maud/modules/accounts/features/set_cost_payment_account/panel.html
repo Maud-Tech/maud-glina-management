@@ -1,0 +1,11 @@
+<section class="sec"><div><h2>Conta pagadora de custos</h2></div><div>
+  <p>Conta usada para liquidar as obrigações mensais de custos na moeda-base {{ cost_payment.currency }}.</p>
+  {% if cost_payment.can_change %}
+    {% if cost_payment.accounts %}<form method="post" action="{% url 'accounts_cost_payment_account' cost_payment.policy_id %}" class="registration-toolbar">{% csrf_token %}
+      <div class="f grow"><label for="cost-payment-account">Conta pagadora em {{ cost_payment.currency }}</label><select class="in" id="cost-payment-account" name="account_id" required>{% for account in cost_payment.accounts %}<option value="{{ account.id }}"{% if account.id == cost_payment.account_id %} selected{% endif %}>{{ account.external_id }} · {{ account.currency }}</option>{% endfor %}</select></div>
+      <button class="btn primary" type="submit">Salvar conta pagadora</button>
+    </form>{% else %}<p class="msg err">Nenhuma conta ativa em {{ cost_payment.currency }}. Abra e ative uma conta nessa moeda.</p>{% endif %}
+  {% elif cost_payment.account_id %}
+    {% for account in cost_payment.accounts %}{% if account.id == cost_payment.account_id %}<strong>{{ account.external_id }} · {{ account.currency }}</strong>{% endif %}{% endfor %}
+  {% else %}<p class="msg">Conta pagadora não configurada.</p>{% endif %}
+</div></section>

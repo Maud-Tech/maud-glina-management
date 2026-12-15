@@ -7,14 +7,19 @@ from typing import Any, cast
 from uuid import UUID
 
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
+from maud.modules.accounts.api import cost_payment_account_id, cost_rules_on
 from maud.modules.assets.api import asset_views, latest_asset_prices
 from maud.modules.positions.domain.business_calendar import business_days, next_business_day
+from maud.modules.positions.domain.costs import calculate_daily_cost
 from maud.modules.positions.models import (
     ClosedObligation,
     ClosedPosition,
+    CostPayable,
     DailyClosing,
+    DailyCostAccrual,
     ProcessingRun,
 )
 from maud.modules.products.api import (
@@ -136,6 +141,171 @@ def _previous(
         for item in closing.obligations.all()
     }
     return lots, obligations, closing
+
+
+def _month_bounds(on: date) -> tuple[date, date, int]:
+    first = on.replace(day=1)
+    next_month = date(on.year + 1, 1, 1) if on.month == 12 else date(on.year, on.month + 1, 1)
+    last = date.fromordinal(next_month.toordinal() - 1)
+    return first, last, len(business_days(first, last))
+
+
+def _account_values(closing: DailyClosing | None) -> dict[UUID, Decimal]:
+    if closing is None:
+        return {}
+    values: dict[UUID, Decimal] = {}
+    for position in closing.positions.all():
+        price = position.current_price or Decimal("0")
+        values[position.account_id] = values.get(position.account_id, Decimal("0")) + (
+            position.quantity * price
+        )
+    return values
+
+
+def _accrue_costs(
+    run: ProcessingRun,
+    on: date,
+    previous: DailyClosing | None,
+    policy_currency: str,
+) -> bool:
+    """Reconhece o custo de D sobre D-1 e consolida a competência no último útil."""
+    first, last, days_in_month = _month_bounds(on)
+    last_business_day = next_business_day(on).month != on.month
+    if previous is not None:
+        account_values = _account_values(previous)
+        for rule in cost_rules_on(run.policy_id, on):
+            if rule.currency != policy_currency:
+                raise DomainError(
+                    f"Custo em {rule.currency}: falta taxa de câmbio para {policy_currency}.",
+                    code="exchange_rate_missing",
+                )
+            base = (
+                previous.net_asset_value
+                if rule.account_id is None
+                else account_values.get(rule.account_id, Decimal("0"))
+            )
+            cost = calculate_daily_cost(
+                base=base,
+                annual_rate_pct=rule.variable_rate_pct,
+                convention=rule.rate_convention,
+                day_count_basis=rule.day_count_basis,
+                business_days_in_month=days_in_month,
+                minimum_monthly=rule.minimum_amount,
+                fixed_amount=rule.fixed_amount,
+                fixed_period=rule.fixed_period,
+            )
+            DailyCostAccrual.objects.create(
+                policy_id=run.policy_id,
+                run=run,
+                fee_schedule_id=rule.id,
+                provider_id=rule.provider_id,
+                account_id=rule.account_id,
+                reference_date=on,
+                currency=rule.currency,
+                calculation_base=base.quantize(QUANTUM),
+                annual_rate_pct=rule.variable_rate_pct,
+                daily_factor=cost.factor,
+                variable_amount=cost.variable_amount,
+                minimum_amount=cost.minimum_amount,
+                fixed_amount=cost.fixed_amount,
+                prorate_partial_periods=rule.prorate_partial_periods,
+                accrued_amount=cost.accrued_amount,
+            )
+    if not last_business_day:
+        return False
+    accrued = DailyCostAccrual.objects.filter(
+        policy_id=run.policy_id,
+        reference_date__gte=first,
+        reference_date__lte=last,
+    )
+    by_schedule: dict[UUID, list[DailyCostAccrual]] = {}
+    for item in accrued:
+        by_schedule.setdefault(item.fee_schedule_id, []).append(item)
+    for items in by_schedule.values():
+        if items[0].prorate_partial_periods:
+            continue
+        variable_charged = sum(
+            (item.accrued_amount - item.fixed_amount for item in items), Decimal("0")
+        )
+        fixed_charged = sum((item.fixed_amount for item in items), Decimal("0"))
+        expected_minimum = items[0].minimum_amount * days_in_month
+        expected_fixed = items[0].fixed_amount * days_in_month
+        adjustment = max(Decimal("0"), expected_minimum - variable_charged) + max(
+            Decimal("0"), expected_fixed - fixed_charged
+        )
+        if adjustment > 0:
+            last_item = max(items, key=lambda item: item.reference_date)
+            last_item.adjustment_amount = adjustment.quantize(QUANTUM)
+            last_item.accrued_amount += last_item.adjustment_amount
+            last_item.save(update_fields=["adjustment_amount", "accrued_amount"])
+    accrued = DailyCostAccrual.objects.filter(
+        policy_id=run.policy_id,
+        reference_date__gte=first,
+        reference_date__lte=last,
+    )
+    groups: dict[tuple[UUID, UUID | None, str], Decimal] = {}
+    for item in accrued:
+        key = (item.provider_id, item.account_id, item.currency)
+        groups[key] = groups.get(key, Decimal("0")) + item.accrued_amount
+    for (provider_id, account_id, currency), amount in groups.items():
+        amount = amount.quantize(QUANTUM)
+        if amount <= 0:
+            continue
+        payment_account = cost_payment_account_id(run.policy_id, currency)
+        if payment_account is None:
+            raise DomainError(
+                f"Configure a conta pagadora de custos em {currency}.",
+                code="cost_payment_account_missing",
+            )
+        payable, created = CostPayable.objects.get_or_create(
+            policy_id=run.policy_id,
+            provider_id=provider_id,
+            account_id=account_id,
+            currency=currency,
+            competence_start=first,
+            defaults={
+                "competence_end": last,
+                "payment_account_id": payment_account,
+                "amount": amount,
+            },
+        )
+        if not created:
+            if payable.paid_amount > 0 or payable.paid_at is not None:
+                raise DomainError(
+                    "A competência de custos já possui pagamento e não pode ser substituída.",
+                    code="paid_cost_period_locked",
+                )
+            payable.competence_end = last
+            payable.payment_account_id = payment_account
+            payable.amount = amount
+            payable.save(
+                update_fields=["competence_end", "payment_account", "amount", "updated_at"]
+            )
+    return True
+
+
+def _cost_liability(policy_id: UUID, on: date, *, consolidated: bool) -> Decimal:
+    open_payables = sum(
+        (
+            item.amount - item.paid_amount
+            for item in CostPayable.objects.filter(policy_id=policy_id).only(
+                "amount", "paid_amount"
+            )
+        ),
+        Decimal("0"),
+    )
+    if consolidated:
+        return open_payables
+    first = on.replace(day=1)
+    current_accruals = sum(
+        DailyCostAccrual.objects.filter(
+            policy_id=policy_id,
+            reference_date__gte=first,
+            reference_date__lte=on,
+        ).values_list("accrued_amount", flat=True),
+        Decimal("0"),
+    )
+    return open_payables + current_accruals
 
 
 @transaction.atomic
@@ -302,6 +472,9 @@ def _process_day(run: ProcessingRun, on: date, *, advance: bool) -> DailyClosing
                 warnings.append(f"{asset.short_name}: usando preço de {price.price_date:%d/%m/%Y}.")
         nav += lot.quantity * current_price
 
+    consolidated_costs = _accrue_costs(run, on, previous, policy.currency)
+    nav -= _cost_liability(run.policy_id, on, consolidated=consolidated_costs)
+
     previous_shares = previous.share_quantity if previous else Decimal("0")
     shares = previous_shares + share_delta
     if shares <= 0 or nav <= 0:
@@ -377,6 +550,23 @@ def _process_day(run: ProcessingRun, on: date, *, advance: bool) -> DailyClosing
 def _rewind_reprocessing(run: ProcessingRun) -> None:
     """Descarta a cauda antiga e deixa o primeiro dia da revisão aberto."""
     lock_processing_policy(run.policy_id)
+    paid = CostPayable.objects.filter(
+        policy_id=run.policy_id,
+        competence_end__gte=run.start_date,
+    ).filter(Q(paid_amount__gt=0) | Q(paid_at__isnull=False))
+    if paid.exists():
+        raise DomainError(
+            "Há uma competência de custos paga no período solicitado.",
+            code="paid_cost_period_locked",
+        )
+    CostPayable.objects.filter(
+        policy_id=run.policy_id,
+        competence_end__gte=run.start_date,
+    ).delete()
+    DailyCostAccrual.objects.filter(
+        policy_id=run.policy_id,
+        reference_date__gte=run.start_date,
+    ).delete()
     DailyClosing.objects.filter(policy_id=run.policy_id, closing_date__gte=run.start_date).delete()
     delete_policy_prices_from(run.policy_id, run.start_date)
     rewind_processing_day(
@@ -441,9 +631,10 @@ def _execute_run(run: ProcessingRun) -> ProcessingRun:
     days = business_days(run.start_date, run.target_date)
     run.status = ProcessingRun.Status.RUNNING
     run.save(update_fields=["status"])
-    if run.mode == ProcessingRun.Mode.REPROCESS:
-        _rewind_reprocessing(run)
+    day = run.start_date
     try:
+        if run.mode == ProcessingRun.Mode.REPROCESS:
+            _rewind_reprocessing(run)
         for day in days:
             _process_day(run, day, advance=True)
             run.last_completed_date = day

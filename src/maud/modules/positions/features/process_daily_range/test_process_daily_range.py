@@ -1,5 +1,6 @@
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from typing import Any
 
 import pytest
 from django.apps import apps
@@ -8,36 +9,102 @@ from maud.modules.positions.features.process_daily_range.handler import (
     ProcessDailyRangeCommand,
     execute,
 )
-from maud.modules.positions.models import DailyClosing
+from maud.modules.positions.models import CostPayable, DailyClosing, DailyCostAccrual
 from maud.modules.transactions.tests.factories import TODAY, create_setup
 
 pytestmark = pytest.mark.django_db
 
 
-def contribution(setup: object, amount: str = "10000") -> None:
+def contribution(setup: Any, amount: str = "10000") -> None:
     ticket = apps.get_model("transactions", "TransactionTicket").objects.create(
-        policy=setup.policy,  # type: ignore[attr-defined]
+        policy=setup.policy,
         transaction_type="CONTRIBUTION",
         operation_date=TODAY,
         settlement_date=TODAY,
-        created_by=setup.actor,  # type: ignore[attr-defined]
-        updated_by=setup.actor,  # type: ignore[attr-defined]
+        created_by=setup.actor,
+        updated_by=setup.actor,
     )
     apps.get_model("transactions", "TransactionLeg").objects.create(
         ticket=ticket,
-        account=setup.account,  # type: ignore[attr-defined]
-        asset=setup.cash_asset,  # type: ignore[attr-defined]
+        account=setup.account,
+        asset=setup.cash_asset,
         quantity=Decimal(amount),
     )
 
 
-def open_day(setup: object) -> None:
+def open_day(setup: Any) -> None:
     apps.get_model("transactions", "PolicyProcessingState").objects.create(
-        policy=setup.policy,  # type: ignore[attr-defined]
+        policy=setup.policy,
         processing_date=TODAY,
         status="OPEN",
-        updated_by=setup.actor,  # type: ignore[attr-defined]
+        updated_by=setup.actor,
     )
+
+
+def account_cost(setup: Any, *, payment_account: bool = False) -> None:
+    account = setup.account
+    apps.get_model("accounts", "FeeSchedule").objects.create(
+        account=account,
+        provider_id=account.custodian_id,
+        version=1,
+        effective_from=TODAY,
+        currency_id="USD",
+        variable_rate_pct=Decimal("1"),
+        fixed_period="MONTHLY",
+        rate_convention="LINEAR",
+        day_count_basis=252,
+        calculation_base="MARKET_VALUE",
+        accrual_frequency="DAILY",
+        billing_frequency="MONTHLY",
+        prorate_partial_periods=True,
+        created_by=setup.actor,
+        created_at=datetime(2026, 12, 11, tzinfo=UTC),
+    )
+    if payment_account:
+        apps.get_model("accounts", "CostPaymentAccount").objects.create(
+            policy=setup.policy,
+            currency_id="USD",
+            account=account,
+        )
+
+
+def policy_costs(setup: Any) -> None:
+    ServiceProvider = apps.get_model("providers", "ServiceProvider")
+    Entity = apps.get_model("entities", "Entity")
+    FeeSchedule = apps.get_model("accounts", "FeeSchedule")
+    insurer = ServiceProvider.objects.create(
+        entity=setup.policy.insurer_entity,
+        roles=["INSURER"],
+    )
+    manager = ServiceProvider.objects.create(
+        entity=Entity.objects.create(entity_kind="COMPANY", display_name="Manager"),
+        roles=["ASSET_MANAGER"],
+    )
+    apps.get_model("accounts", "PolicyProvider").objects.create(
+        policy=setup.policy,
+        provider=manager,
+        role="ASSET_MANAGER",
+        created_by=setup.actor,
+        created_at=datetime(2026, 12, 1, tzinfo=UTC),
+    )
+    for version, provider, rate in ((1, insurer, "1"), (1, manager, "2")):
+        FeeSchedule.objects.create(
+            policy=setup.policy,
+            provider=provider,
+            version=version,
+            effective_from=TODAY,
+            currency_id="USD",
+            variable_rate_pct=Decimal(rate),
+            fixed_period="MONTHLY",
+            rate_convention="LINEAR",
+            day_count_basis=252,
+            calculation_base="NET_ASSETS",
+            accrual_frequency="DAILY",
+            billing_frequency="MONTHLY",
+            prorate_partial_periods=True,
+            created_by=setup.actor,
+            created_at=datetime(2026, 12, 11, tzinfo=UTC),
+        )
 
 
 def test_normal_run_processes_each_business_day_and_advances_cursor() -> None:
@@ -218,3 +285,123 @@ def test_failure_on_first_day_leaves_no_closed_date() -> None:
     assert state.status == "OPEN"
     assert not DailyClosing.objects.exists()
     assert not apps.get_model("products", "PolicyPrice").objects.exists()
+
+
+def test_daily_cost_reduces_nav_without_reducing_cash() -> None:
+    setup = create_setup()
+    open_day(setup)
+    contribution(setup)
+    account_cost(setup)
+
+    run = execute(
+        ProcessDailyRangeCommand(
+            actor_id=setup.actor.id,
+            policy_id=setup.policy.id,
+            target_date=TODAY + timedelta(days=3),
+        )
+    )
+
+    closings = list(DailyClosing.objects.order_by("closing_date"))
+    assert run.status == "COMPLETED"
+    assert closings[0].net_asset_value == Decimal("10000")
+    assert closings[1].net_asset_value == Decimal("9999.603174603175")
+    assert closings[1].positions.get(asset=setup.cash_asset).quantity == Decimal("10000")
+    accrual = DailyCostAccrual.objects.get()
+    assert accrual.calculation_base == Decimal("10000")
+    assert accrual.accrued_amount == Decimal("0.396825396825")
+
+
+def test_month_end_consolidates_daily_accruals_into_one_payable() -> None:
+    setup = create_setup()
+    open_day(setup)
+    contribution(setup)
+    account_cost(setup, payment_account=True)
+
+    run = execute(
+        ProcessDailyRangeCommand(
+            actor_id=setup.actor.id,
+            policy_id=setup.policy.id,
+            target_date=TODAY.replace(day=31),
+        )
+    )
+
+    payable = CostPayable.objects.get()
+    accrued = sum(DailyCostAccrual.objects.values_list("accrued_amount", flat=True), Decimal("0"))
+    assert run.status == "COMPLETED"
+    assert payable.amount == accrued
+    assert payable.payment_account_id == setup.account.id
+    assert DailyClosing.objects.latest("closing_date").net_asset_value == Decimal("10000") - accrued
+
+
+def test_monthly_payable_requires_a_configured_payment_account() -> None:
+    setup = create_setup()
+    open_day(setup)
+    contribution(setup)
+    account_cost(setup)
+
+    run = execute(
+        ProcessDailyRangeCommand(
+            actor_id=setup.actor.id,
+            policy_id=setup.policy.id,
+            target_date=TODAY.replace(day=31),
+        )
+    )
+
+    assert run.status == "FAILED"
+    assert run.error_code == "cost_payment_account_missing"
+    assert run.failed_date == TODAY.replace(day=31)
+    assert not CostPayable.objects.exists()
+
+
+def test_all_policy_costs_use_the_same_previous_nav() -> None:
+    setup = create_setup()
+    open_day(setup)
+    contribution(setup)
+    policy_costs(setup)
+
+    run = execute(
+        ProcessDailyRangeCommand(
+            actor_id=setup.actor.id,
+            policy_id=setup.policy.id,
+            target_date=TODAY + timedelta(days=3),
+        )
+    )
+
+    accruals = list(DailyCostAccrual.objects.order_by("annual_rate_pct"))
+    assert run.status == "COMPLETED"
+    assert [item.calculation_base for item in accruals] == [Decimal("10000"), Decimal("10000")]
+    assert DailyClosing.objects.latest("closing_date").net_asset_value == Decimal(
+        "9998.809523809524"
+    )
+
+
+def test_reprocessing_paid_cost_period_is_rejected() -> None:
+    setup = create_setup()
+    open_day(setup)
+    contribution(setup)
+    account_cost(setup, payment_account=True)
+    execute(
+        ProcessDailyRangeCommand(
+            actor_id=setup.actor.id,
+            policy_id=setup.policy.id,
+            target_date=TODAY.replace(day=31),
+        )
+    )
+    payable = CostPayable.objects.get()
+    payable.paid_amount = payable.amount
+    payable.paid_at = datetime(2027, 1, 4, tzinfo=UTC)
+    payable.save(update_fields=["paid_amount", "paid_at"])
+
+    run = execute(
+        ProcessDailyRangeCommand(
+            actor_id=setup.actor.id,
+            policy_id=setup.policy.id,
+            start_date=TODAY,
+            target_date=TODAY,
+            reason="Corrigir competência paga",
+        )
+    )
+
+    assert run.status == "FAILED"
+    assert run.error_code == "paid_cost_period_locked"
+    assert CostPayable.objects.filter(id=payable.id).exists()
