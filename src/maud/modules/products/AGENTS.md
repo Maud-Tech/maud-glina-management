@@ -57,6 +57,9 @@ Depende de: `entities` (moeda, país, seguradora e emissor, pela fachada `refere
   corrente até a data pedida; fallback `10` é temporário, provisório e explicitamente marcado.
 - `GET /api/v1/policies/{product_code}/prices` (`list_policy_prices/endpoint.py`): preço corrente
   persistido de cada data do período, sem preencher lacunas com o fallback temporário.
+- `GET /api/v1/policies/{product_code}/daily-prices` (`list_daily_policy_prices/endpoint.py`):
+  preço de cada dia do período com a regra de `/price` (inclusive o fallback); usado pela posição
+  do passivo, uma chamada por apólice. A regra do fallback mora em `queries.default_policy_price`.
   Contrato: `docs/contracts/read-api.md`.
 
 ## API de escrita (chave com escopo `write`, ADR 0013)
@@ -93,6 +96,7 @@ com o papel de seguradora (`providers.api.ensure_insurer_role`).
 - `open_product_document`: entrega o PDF de um documento do produto (só com login).
 - `get_policy_price`: consulta o preço corrente da apólice ou o fallback temporário explícito.
 - `list_policy_prices`: consulta o preço corrente por data em um período inclusivo de até 366 dias.
+- `list_daily_policy_prices`: preço de cada dia de um período (até 366), mesma regra de `get_policy_price`.
 - `replace_policy_price`: substitui o preço calculado do dia durante o reprocessamento, sem criar
   histórico operacional paralelo. Dia fechado recebe preço `FINAL`; o próximo dia aberto recebe
   a última cota conhecida como `PRELIMINARY`.

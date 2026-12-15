@@ -6,16 +6,14 @@ preço devolve o fallback temporário explicitamente marcado como provisório e 
 
 from dataclasses import dataclass
 from datetime import date
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 
-from django.conf import settings
 from ninja import Schema
 
 from maud.modules.products.domain.policy import PolicyPriceStatus
 from maud.modules.products.models import Policy, PolicyPrice
+from maud.modules.products.queries import default_policy_price
 from maud.shared.errors import DomainError, NotFoundError
-
-PRICE_QUANTUM = Decimal("0.000000000001")
 
 
 class PolicyPriceResponse(Schema):
@@ -66,14 +64,7 @@ def execute(query: GetPolicyPriceQuery) -> PolicyPriceResponse:
         )
 
     # 3. Fallback temporário, visível no contrato e desligável por configuração.
-    if not settings.ENABLE_DEFAULT_POLICY_PRICE:
-        raise NotFoundError("Preço não disponível.", code="price_not_available")
-    try:
-        default_price = Decimal(settings.DEFAULT_POLICY_PRICE).quantize(PRICE_QUANTUM)
-    except InvalidOperation as error:
-        raise RuntimeError("DEFAULT_POLICY_PRICE inválido") from error
-    if not default_price.is_finite() or default_price <= 0:
-        raise RuntimeError("DEFAULT_POLICY_PRICE deve ser positivo")
+    default_price = default_policy_price()
     return PolicyPriceResponse(
         product_code=policy.product.code,
         unit_price=default_price,

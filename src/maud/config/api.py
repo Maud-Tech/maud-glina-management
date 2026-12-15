@@ -51,6 +51,7 @@ api.add_router("/assets", assets_routes.router)
 api.add_router("/products", products_routes.router)
 api.add_router("", products_routes.policy_price_router)
 api.add_router("", products_routes.policy_prices_router)
+api.add_router("", products_routes.daily_policy_prices_router)
 api.add_router("", positions_routes.router)
 api.add_router("", transactions_routes.router)
 # Caminho inteiro nas rotas (/policies...): o módulo ganha outros recursos sem mudar prefixo.

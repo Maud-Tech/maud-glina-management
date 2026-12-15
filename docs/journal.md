@@ -35,6 +35,12 @@ Modelo:
   fachadas de `transactions` mudaram; não há migration no git conforme a política do projeto.
 - **Autor:** Felipe (+ IA)
 
+## 2026-12-15 · products · preço da apólice em cada dia do período
+- **O que mudou:** `GET /api/v1/policies/{product_code}/daily-prices` devolve o preço de cada dia de um período (até 366 dias) numa chamada, com a mesma regra da consulta de um dia, inclusive o preço temporário. A regra do preço temporário passou para `queries.default_policy_price`, usada pelas duas rotas.
+- **Por quê:** a posição do passivo pedia o preço de um dia por vez: um ano com 3 apólices dava ~1.100 chamadas, o porteiro desistia em 5 s e o passivo ficava preso.
+- **Pendente / atenção:** publicar a gestão antes do passivo (o passivo passa a usar essa rota). Contrato de leitura mudou; avisar o time.
+- **Autor:** Walter (+ IA)
+
 ## 2026-12-14 · positions, transactions, web · fechamento calculado e telas de análise
 - **O que mudou:** fechar o dia pela tela de Boletas agora calcula o fechamento e só então abre o
   próximo útil. O novo grupo Análise traz Métricas, Posições e Extrato, com PL, cotas, retorno,

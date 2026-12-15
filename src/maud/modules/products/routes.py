@@ -9,6 +9,9 @@ from maud.modules.products.features.change_product_status import endpoint as _st
 from maud.modules.products.features.create_product import endpoint as _create  # noqa: F401
 from maud.modules.products.features.expire_policy import endpoint as _expire  # noqa: F401
 from maud.modules.products.features.get_policy_price.endpoint import router as policy_price_router
+from maud.modules.products.features.list_daily_policy_prices.endpoint import (
+    router as daily_policy_prices_router,
+)
 from maud.modules.products.features.list_policy_prices.endpoint import (
     router as policy_prices_router,
 )
@@ -21,4 +24,9 @@ from maud.modules.products.features.update_policy import endpoint as _update_pol
 from maud.modules.products.features.update_product import endpoint as _update  # noqa: F401
 from maud.modules.products.router import router
 
-__all__ = ["policy_price_router", "policy_prices_router", "router"]
+__all__ = [
+    "daily_policy_prices_router",
+    "policy_price_router",
+    "policy_prices_router",
+    "router",
+]

@@ -1,8 +1,10 @@
 """Consultas usadas por várias slices do módulo. Dado de outro módulo, só pela fachada dele."""
 
 from datetime import date
+from decimal import Decimal, InvalidOperation
 from uuid import UUID
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 
 from maud.modules.entities.api import reference_queryset
@@ -128,3 +130,22 @@ def check_limit_targets(limits: tuple[LimitTerms, ...]) -> None:
                 f"Alvo do limite não encontrado: {limit.dimension.value} {limit.target}.",
                 code="exposure_limit_target_not_found",
             )
+
+
+PRICE_QUANTUM = Decimal("0.000000000001")
+
+
+def default_policy_price() -> Decimal:
+    """Preço temporário da apólice sem preço gravado. Mesma regra para um dia e para um período.
+
+    Desligado (`ENABLE_DEFAULT_POLICY_PRICE=false`): 404 `price_not_available`.
+    """
+    if not settings.ENABLE_DEFAULT_POLICY_PRICE:
+        raise NotFoundError("Preço não disponível.", code="price_not_available")
+    try:
+        default_price = Decimal(settings.DEFAULT_POLICY_PRICE).quantize(PRICE_QUANTUM)
+    except InvalidOperation as error:
+        raise RuntimeError("DEFAULT_POLICY_PRICE inválido") from error
+    if not default_price.is_finite() or default_price <= 0:
+        raise RuntimeError("DEFAULT_POLICY_PRICE deve ser positivo")
+    return default_price

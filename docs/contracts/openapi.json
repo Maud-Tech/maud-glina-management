@@ -1135,6 +1135,103 @@
         ]
       }
     },
+    "/api/v1/policies/{product_code}/daily-prices": {
+      "get": {
+        "operationId": "products_get_daily_policy_prices",
+        "summary": "Preço da apólice em cada dia do período",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_code",
+            "schema": {
+              "title": "Product Code",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "start_date",
+            "schema": {
+              "format": "date",
+              "title": "Start Date",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "end_date",
+            "schema": {
+              "format": "date",
+              "title": "End Date",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "currency",
+            "schema": {
+              "title": "Currency",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyPolicyPricesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyPolicyPricesErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyPolicyPricesErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyPolicyPricesErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "description": "Preço da apólice em **cada dia** do período (as duas pontas incluídas, até 366\ndias), numa chamada só. Mesma regra de `/price` para um dia: vale o último preço gravado até o dia\n(na mesma data, a maior versão); sem nenhum, o preço temporário com `is_default=true`.\n\n`on` é o dia pedido; `reference_date`, a data do preço usado. Erros: `400 invalid_date_range`,\n`400 date_range_too_large`, `404 policy_not_found`, `404 price_not_available` (sem preço e com o\ntemporário desligado), `422 price_currency_mismatch`.",
+        "tags": [
+          "policies"
+        ],
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
     "/api/v1/policies/{product_code}/positions": {
       "get": {
         "operationId": "positions_get_policy_positions",
@@ -1555,6 +1652,16 @@
           },
           "201": {
             "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CapitalMovementResponse"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Accepted",
             "content": {
               "application/json": {
                 "schema": {
@@ -4009,6 +4116,108 @@
           "message"
         ],
         "title": "PolicyPriceRangeErrorResponse",
+        "type": "object"
+      },
+      "DailyPolicyPriceItem": {
+        "properties": {
+          "on": {
+            "format": "date",
+            "title": "On",
+            "type": "string"
+          },
+          "unit_price": {
+            "title": "Unit Price",
+            "type": "string"
+          },
+          "reference_date": {
+            "format": "date",
+            "title": "Reference Date",
+            "type": "string"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PolicyPriceStatus"
+          },
+          "is_default": {
+            "title": "Is Default",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "on",
+          "unit_price",
+          "reference_date",
+          "version",
+          "status",
+          "is_default"
+        ],
+        "title": "DailyPolicyPriceItem",
+        "type": "object"
+      },
+      "DailyPolicyPricesResponse": {
+        "properties": {
+          "product_code": {
+            "title": "Product Code",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "start_date": {
+            "format": "date",
+            "title": "Start Date",
+            "type": "string"
+          },
+          "end_date": {
+            "format": "date",
+            "title": "End Date",
+            "type": "string"
+          },
+          "prices": {
+            "items": {
+              "$ref": "#/components/schemas/DailyPolicyPriceItem"
+            },
+            "title": "Prices",
+            "type": "array"
+          }
+        },
+        "required": [
+          "product_code",
+          "currency",
+          "start_date",
+          "end_date",
+          "prices"
+        ],
+        "title": "DailyPolicyPricesResponse",
+        "type": "object"
+      },
+      "DailyPolicyPricesErrorResponse": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "DailyPolicyPricesErrorResponse",
         "type": "object"
       },
       "AssetIdentifierItem": {

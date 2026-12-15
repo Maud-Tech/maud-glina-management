@@ -138,6 +138,34 @@ somente a maior versão persistida de cada data. Dias sem preço são omitidos; 
 }
 ```
 
+## Preço da apólice em cada dia do período
+
+`GET /api/v1/policies/{product_code}/daily-prices?start_date=2026-12-01&end_date=2026-12-31&currency=USD`
+
+Uma linha por dia do período (inclusivo, até 366 dias), com a **mesma regra da consulta de um
+dia** (`/price`): vale o último preço gravado até o dia (na mesma data, a maior versão); dia sem
+preço anterior usa o fallback temporário, com `is_default=true`. `on` é o dia pedido;
+`reference_date`, a data do preço usado. Feita para o passivo calcular a posição dia a dia com uma
+chamada por apólice, em vez de uma por dia.
+
+```json
+{
+  "product_code": "202612000001",
+  "currency": "USD",
+  "start_date": "2026-12-01",
+  "end_date": "2026-12-02",
+  "prices": [
+    {"on": "2026-12-01", "unit_price": "10.000000000000", "reference_date": "2026-12-01",
+     "version": null, "status": "PRELIMINARY", "is_default": true},
+    {"on": "2026-12-02", "unit_price": "10.483920000000", "reference_date": "2026-12-02",
+     "version": 2, "status": "FINAL", "is_default": false}
+  ]
+}
+```
+
+Erros: `400 invalid_date_range`, `400 date_range_too_large`, `404 policy_not_found`,
+`404 price_not_available` (sem preço e com o fallback desligado), `422 price_currency_mismatch`.
+
 ## Preços de ativos
 
 `GET /api/v1/assets/prices?at_date=2026-12-06`
