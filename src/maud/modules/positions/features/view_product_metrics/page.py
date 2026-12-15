@@ -72,7 +72,11 @@ def product_metrics(request: HttpRequest) -> HttpResponse:
                 "return_class": "positive"
                 if item.daily_return is not None and item.daily_return >= 0
                 else "negative",
-                "status": "Preliminar" if item.status == "PRELIMINARY" else item.status,
+                "status": "Preliminar"
+                if item.status == "PRELIMINARY"
+                else "Definitivo"
+                if item.status == "FINAL"
+                else item.status,
             }
             for item in reversed(result.closings)
         ]

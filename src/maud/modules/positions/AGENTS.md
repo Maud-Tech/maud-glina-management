@@ -14,14 +14,14 @@ camadas. Vários custodiantes não exigem campo adicional: cada conta já possui
 - A identidade lógica é conta + data da posição + ativo + data e preço de abertura.
 - Quantidade, preços, imposto e fator usam 12 casas decimais; `float` nunca entra.
 - Caixa usa um `CashAsset` e preço atual 1, sem tipo especial de posição.
-- `DailyClosing` é único por apólice e data e nasce `PRELIMINARY`.
+- `DailyClosing` é único por apólice e data; um dia concluído é `FINAL`.
 - Processamento em período confirma cada útil numa transação própria; a primeira falha interrompe
   os dias seguintes sem desfazer os anteriores.
 - A tela unificada enfileira até 100 apólices; o Worker consome uma execução por segundo e uma
   falha não impede as solicitações das outras apólices.
-- Reprocessar exige início, alvo e motivo. Cada dia é apagado e reconstruído na mesma transação;
-  se falhar, o resultado anterior daquele dia e dos posteriores permanece.
-- Reprocessamento histórico não move o cursor operacional das boletas.
+- Reprocessar exige início, alvo e motivo. A cauda desde o início é removida e o cursor volta para
+  esse dia; cada útil concluído fecha e avança. Uma falha deixa o próprio dia aberto e fechado
+  somente até o útil anterior; se for o primeiro dia, não há fechamento.
 - Lotes são consumidos por FIFO; uma venda parcial reduz o lote existente.
 - Preço antigo pode ser carregado com aviso, mas cotização exige preço exato.
 - Primeiro aporte usa cota 100; os seguintes e os resgates usam a cota de D-1.
@@ -39,8 +39,8 @@ _(vazia até outro módulo precisar consultar posições)_
 - `list_policy_positions`: consulta os lotes de uma apólice em uma data exata, sem consolidação.
 - `preview_daily_processing`: lista apólices numa fila paginada e, no detalhe, confere o dia aberto,
   os efeitos das boletas e os preços necessários.
-- `process_daily_range`: processa vários úteis ou reconstrói um intervalo inclusivo, preservando
-  atomicidade por dia e registrando a causa real da primeira falha.
+- `process_daily_range`: processa vários úteis ou reconstrói um intervalo inclusivo, com
+  atomicidade por dia, cursor coerente e causa real da primeira falha.
 - `enqueue_processing_batch`: configura a data inicial ou enfileira processamento/reprocessamento
   para várias apólices, validando cada uma independentemente.
 - `close_and_process_day`: fecha o único dia aberto, calcula o fechamento e abre o próximo útil.

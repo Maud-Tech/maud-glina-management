@@ -34,7 +34,13 @@ from maud.modules.products.features.register_policy.handler import RegisterPolic
 from maud.modules.products.features.register_policy.handler import execute as _register_policy
 from maud.modules.products.features.register_policy.schemas import RegisterPolicyRequest
 from maud.modules.products.features.replace_policy_price.handler import (
+    delete_from as _delete_policy_prices_from,
+)
+from maud.modules.products.features.replace_policy_price.handler import (
     execute as _replace_policy_price,
+)
+from maud.modules.products.features.replace_policy_price.handler import (
+    open_preliminary as _open_preliminary_policy_price,
 )
 from maud.modules.products.features.start_mandate_draft.handler import StartMandateDraftCommand
 from maud.modules.products.features.start_mandate_draft.handler import (
@@ -437,7 +443,9 @@ __all__ = [
     "change_product_status",
     "configure_open_items_reader",
     "create_product",
+    "delete_policy_prices_from",
     "expired_policy_ids",
+    "open_preliminary_policy_price",
     "policy_options",
     "policy_overviews",
     "policy_view",
@@ -454,5 +462,15 @@ __all__ = [
 
 
 def replace_policy_price(policy_id: UUID, reference_date: date, unit_price: Decimal) -> None:
-    """Substitui o preço calculado do dia; usado somente pelo motor de processamento."""
+    """Substitui o preço calculado do dia fechado, tornando-o definitivo."""
     _replace_policy_price(policy_id, reference_date, unit_price)
+
+
+def open_preliminary_policy_price(policy_id: UUID, reference_date: date) -> None:
+    """Copia a última cota final para o novo dia aberto como provisória."""
+    _open_preliminary_policy_price(policy_id, reference_date)
+
+
+def delete_policy_prices_from(policy_id: UUID, reference_date: date) -> None:
+    """Remove a série que será reconstruída pelo reprocessamento."""
+    _delete_policy_prices_from(policy_id, reference_date)

@@ -252,6 +252,15 @@ def advance_processing_day(
     state.save(update_fields=["processing_date", "status", "updated_by", "updated_at"])
 
 
+def rewind_processing_day(policy_id: UUID, *, target_date: date, actor_id: int) -> None:
+    """Reposiciona o único cursor no primeiro dia que será reconstruído."""
+    state = PolicyProcessingState.objects.select_for_update().get(policy_id=policy_id)
+    state.processing_date = target_date
+    state.status = "OPEN"
+    state.updated_by_id = actor_id
+    state.save(update_fields=["processing_date", "status", "updated_by", "updated_at"])
+
+
 def initialize_processing_day(policy_id: UUID, *, processing_date: date, actor_id: int) -> None:
     """Abre o primeiro dia operacional por uma tela de módulo superior."""
     from maud.modules.transactions.features.change_processing_state.handler import (
@@ -272,6 +281,7 @@ __all__ = [
     "processing_queue_snapshots",
     "processing_state",
     "replace_calculated_values",
+    "rewind_processing_day",
     "ticket_effects_between",
     "ticket_effects_on",
 ]

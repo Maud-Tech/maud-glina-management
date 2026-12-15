@@ -94,7 +94,8 @@ com o papel de seguradora (`providers.api.ensure_insurer_role`).
 - `get_policy_price`: consulta o preço corrente da apólice ou o fallback temporário explícito.
 - `list_policy_prices`: consulta o preço corrente por data em um período inclusivo de até 366 dias.
 - `replace_policy_price`: substitui o preço calculado do dia durante o reprocessamento, sem criar
-  histórico operacional paralelo.
+  histórico operacional paralelo. Dia fechado recebe preço `FINAL`; o próximo dia aberto recebe
+  a última cota conhecida como `PRELIMINARY`.
 
 ## Telas
 Protótipo aprovado: `docs/ui/products-preview.html` (cenários em `docs/ui/products-scenarios.md`).

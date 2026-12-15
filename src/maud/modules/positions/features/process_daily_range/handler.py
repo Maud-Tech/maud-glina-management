@@ -17,12 +17,18 @@ from maud.modules.positions.models import (
     DailyClosing,
     ProcessingRun,
 )
-from maud.modules.products.api import policy_view, replace_policy_price
+from maud.modules.products.api import (
+    delete_policy_prices_from,
+    open_preliminary_policy_price,
+    policy_view,
+    replace_policy_price,
+)
 from maud.modules.transactions.api import (
     advance_processing_day,
     lock_processing_policy,
     processing_state,
     replace_calculated_values,
+    rewind_processing_day,
     ticket_effects_on,
 )
 from maud.shared.errors import DomainError, NotFoundError
@@ -308,7 +314,7 @@ def _process_day(run: ProcessingRun, on: date, *, advance: bool) -> DailyClosing
         policy_id=run.policy_id,
         run=run,
         closing_date=on,
-        status="PRELIMINARY",
+        status="FINAL",
         net_asset_value=nav.quantize(QUANTUM),
         share_quantity=shares.quantize(QUANTUM),
         unit_price=unit_price,
@@ -356,13 +362,29 @@ def _process_day(run: ProcessingRun, on: date, *, advance: bool) -> DailyClosing
     )
     replace_policy_price(run.policy_id, on, unit_price)
     if advance:
+        next_date = next_business_day(on)
         advance_processing_day(
             run.policy_id,
             current_date=on,
-            next_date=next_business_day(on),
+            next_date=next_date,
             actor_id=run.created_by_id,
         )
+        open_preliminary_policy_price(run.policy_id, next_date)
     return closing
+
+
+@transaction.atomic
+def _rewind_reprocessing(run: ProcessingRun) -> None:
+    """Descarta a cauda antiga e deixa o primeiro dia da revisão aberto."""
+    lock_processing_policy(run.policy_id)
+    DailyClosing.objects.filter(policy_id=run.policy_id, closing_date__gte=run.start_date).delete()
+    delete_policy_prices_from(run.policy_id, run.start_date)
+    rewind_processing_day(
+        run.policy_id,
+        target_date=run.start_date,
+        actor_id=run.created_by_id,
+    )
+    open_preliminary_policy_price(run.policy_id, run.start_date)
 
 
 def _new_run(
@@ -419,9 +441,11 @@ def _execute_run(run: ProcessingRun) -> ProcessingRun:
     days = business_days(run.start_date, run.target_date)
     run.status = ProcessingRun.Status.RUNNING
     run.save(update_fields=["status"])
+    if run.mode == ProcessingRun.Mode.REPROCESS:
+        _rewind_reprocessing(run)
     try:
         for day in days:
-            _process_day(run, day, advance=run.mode == ProcessingRun.Mode.NORMAL)
+            _process_day(run, day, advance=True)
             run.last_completed_date = day
             run.save(update_fields=["last_completed_date"])
     except (DomainError, NotFoundError, RuntimeError) as error:

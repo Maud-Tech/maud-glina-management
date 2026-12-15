@@ -66,9 +66,20 @@ def test_normal_run_processes_each_business_day_and_advances_cursor() -> None:
     state = apps.get_model("transactions", "PolicyProcessingState").objects.get(policy=setup.policy)
     assert state.processing_date == TODAY + timedelta(days=5)
     assert state.status == "OPEN"
+    assert set(DailyClosing.objects.values_list("status", flat=True)) == {"FINAL"}
+    assert list(
+        apps.get_model("products", "PolicyPrice")
+        .objects.order_by("reference_date")
+        .values_list("reference_date", "status")
+    ) == [
+        (TODAY, "FINAL"),
+        (TODAY + timedelta(days=3), "FINAL"),
+        (TODAY + timedelta(days=4), "FINAL"),
+        (TODAY + timedelta(days=5), "PRELIMINARY"),
+    ]
 
 
-def test_reprocessing_replaces_only_requested_days_without_versions() -> None:
+def test_reprocessing_rewinds_cursor_and_rebuilds_only_through_target() -> None:
     setup = create_setup()
     open_day(setup)
     contribution(setup)
@@ -96,16 +107,23 @@ def test_reprocessing_replaces_only_requested_days_without_versions() -> None:
     )
 
     assert run.status == "COMPLETED"
-    assert DailyClosing.objects.count() == 3
+    assert DailyClosing.objects.count() == 2
     assert list(
         DailyClosing.objects.order_by("closing_date").values_list("net_asset_value", flat=True)
-    ) == [Decimal("12000"), Decimal("12000"), Decimal("10000")]
-    current_third = DailyClosing.objects.order_by("closing_date").last()
-    assert current_third is not None
-    assert current_third.id == third.id
+    ) == [Decimal("12000"), Decimal("12000")]
+    assert not DailyClosing.objects.filter(id=third.id).exists()
+    state = apps.get_model("transactions", "PolicyProcessingState").objects.get(policy=setup.policy)
+    assert state.processing_date == TODAY + timedelta(days=4)
+    assert state.status == "OPEN"
+    assert (
+        apps.get_model("products", "PolicyPrice")
+        .objects.get(reference_date=TODAY + timedelta(days=4))
+        .status
+        == "PRELIMINARY"
+    )
 
 
-def test_reprocessing_stops_at_failure_and_preserves_that_day_and_later_days() -> None:
+def test_reprocessing_failure_leaves_failed_day_open_and_discards_later_days() -> None:
     setup = create_setup()
     open_day(setup)
     contribution(setup)
@@ -147,5 +165,56 @@ def test_reprocessing_stops_at_failure_and_preserves_that_day_and_later_days() -
     assert run.status == "FAILED"
     assert run.failed_date == monday
     assert run.last_completed_date == TODAY
+    assert len(current_ids) == 1
     assert current_ids[0] != original_ids[0]
-    assert current_ids[1:] == original_ids[1:]
+    state = apps.get_model("transactions", "PolicyProcessingState").objects.get(policy=setup.policy)
+    assert state.processing_date == monday
+    assert state.status == "OPEN"
+    assert list(DailyClosing.objects.values_list("closing_date", flat=True)) == [TODAY]
+    prices = apps.get_model("products", "PolicyPrice").objects
+    assert prices.get(reference_date=TODAY).status == "FINAL"
+    assert prices.get(reference_date=monday).status == "PRELIMINARY"
+
+
+def test_failure_on_first_day_leaves_no_closed_date() -> None:
+    setup = create_setup()
+    open_day(setup)
+    contribution(setup)
+    execute(
+        ProcessDailyRangeCommand(
+            actor_id=setup.actor.id,
+            policy_id=setup.policy.id,
+            target_date=TODAY,
+        )
+    )
+    redemption = apps.get_model("transactions", "TransactionTicket").objects.create(
+        policy=setup.policy,
+        transaction_type="REDEMPTION",
+        operation_date=TODAY,
+        settlement_date=TODAY,
+        created_by=setup.actor,
+        updated_by=setup.actor,
+    )
+    apps.get_model("transactions", "TransactionLeg").objects.create(
+        ticket=redemption,
+        account=setup.account,
+        asset=setup.cash_asset,
+        quantity=Decimal("-20000"),
+    )
+
+    run = execute(
+        ProcessDailyRangeCommand(
+            actor_id=setup.actor.id,
+            policy_id=setup.policy.id,
+            start_date=TODAY,
+            target_date=TODAY,
+            reason="Corrigir primeiro dia",
+        )
+    )
+
+    state = apps.get_model("transactions", "PolicyProcessingState").objects.get(policy=setup.policy)
+    assert run.status == "FAILED"
+    assert state.processing_date == TODAY
+    assert state.status == "OPEN"
+    assert not DailyClosing.objects.exists()
+    assert not apps.get_model("products", "PolicyPrice").objects.exists()

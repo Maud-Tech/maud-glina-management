@@ -15,6 +15,16 @@ Modelo:
 
 ---
 
+## 2026-12-15 · positions, products · cursor e preço coerentes no reprocessamento
+- **O que mudou:** reprocessar agora remove a cauda, reabre a data inicial e avança o cursor a cada
+  útil concluído. Uma falha deixa esse dia aberto e fecha somente até o anterior. Preço de dia
+  fechado é definitivo; o dia aberto carrega a última cota como provisória.
+- **Por quê:** abertura, último fechamento e situação do preço precisam representar a mesma série
+  econômica, inclusive quando a reconstrução falha no primeiro dia.
+- **Pendente / atenção:** esta decisão substitui a preservação dos fechamentos posteriores em caso
+  de falha descrita na entrega anterior. Fachadas de `products` e `transactions` mudaram.
+- **Autor:** Felipe (+ IA)
+
 ## 2026-12-15 · positions, web · processamento unificado e precisão visual
 - **O que mudou:** a fila permite selecionar até 100 apólices, configurar o primeiro dia e
   enfileirar processamento ou reprocessamento. O Worker executa cada calendário separadamente e a
