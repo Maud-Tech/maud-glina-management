@@ -22,7 +22,7 @@ com escopo `write`): `write-api.md`.
 Cada produto traz: código, nome, status (`DRAFT`, `ACTIVE`, `INACTIVE`, `EXPIRED`, `CLOSED`),
 moeda-base, descrição, data de lançamento e de encerramento, apólice (id, número, status, vigência,
 seguradora), regulamento vigente (versão, início, risco), `accepts_operations`,
-`operation_blockers`, `as_of` e `updated_at`.
+`operation_blockers`, `pendencies`, `active_accounts`, `as_of` e `updated_at`.
 
 ## Compatibilidade de apólices
 
@@ -59,9 +59,8 @@ ainda ter pendência. Apólice expirada não tem pendência. Cada uma vem com `c
 
 ### Repasse para a API externa
 
-Algumas rotas podem ser repassadas para fora pela API externa. Por isso a resposta só leva
-códigos estáveis e nenhum valor de custo (mínimo, taxa, fixo). Quem repassa escolhe os campos;
-`pendencies` e `active_accounts` são de uso interno.
+As pendências e a contagem de contas também fazem parte do agregado público de produtos. A
+resposta leva somente códigos estáveis e nenhum valor contratual de custo (mínimo, taxa ou fixo).
 
 ## Aceita operações
 

@@ -52,7 +52,8 @@ Depende de: `entities` (moeda, país, seguradora e emissor, pela fachada `refere
 
 ## API de leitura (só leitura, com `X-Api-Key`)
 - `GET /api/v1/products` e `GET /api/v1/products/{id}` (`list_products/endpoint.py`): produto,
-  apólice, regulamento vigente, `accepts_operations` com os bloqueios, `as_of` e `updated_at`.
+  apólice, regulamento vigente, `pendencies`, `active_accounts`, `accepts_operations` com os
+  bloqueios, `as_of` e `updated_at`.
 - `GET /api/v1/products/{product_code}/price` (`get_policy_price/endpoint.py`): último preço
   corrente até a data pedida; fallback `10` é temporário, provisório e explicitamente marcado.
 - `GET /api/v1/products/{product_code}/prices` (`list_policy_prices/endpoint.py`): preço corrente

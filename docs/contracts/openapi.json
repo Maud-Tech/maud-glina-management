@@ -3068,6 +3068,24 @@
         "title": "PagedProductListItem",
         "type": "object"
       },
+      "PendencyListItem": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "PendencyListItem",
+        "type": "object"
+      },
       "ProductListItem": {
         "properties": {
           "id": {
@@ -3409,6 +3427,18 @@
             },
             "title": "Operation Blockers",
             "type": "array"
+          },
+          "pendencies": {
+            "items": {
+              "$ref": "#/components/schemas/PendencyListItem"
+            },
+            "title": "Pendencies",
+            "type": "array"
+          },
+          "active_accounts": {
+            "default": 0,
+            "title": "Active Accounts",
+            "type": "integer"
           },
           "as_of": {
             "anyOf": [

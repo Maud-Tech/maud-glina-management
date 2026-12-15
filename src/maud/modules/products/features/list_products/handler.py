@@ -22,10 +22,11 @@ from maud.modules.products.domain.mandate import MandateState
 from maud.modules.products.domain.operations import operation_blockers
 from maud.modules.products.domain.policy import PolicyStatus
 from maud.modules.products.domain.product import ProductStatus, normalize_text
-from maud.modules.products.models import Mandate, Policy, Product
+from maud.modules.products.models import Mandate, Policy, Product, ProductDocument
 from maud.modules.products.readiness import (
     NOT_READY,
     CapitalMovementReadiness,
+    PolicyReadinessRequest,
     capital_movement_readiness,
     readiness,
 )
@@ -38,6 +39,11 @@ class ExposureLimitListItem(Schema):
     target: str
     min_pct: Decimal
     max_pct: Decimal
+
+
+class PendencyListItem(Schema):
+    code: str
+    message: str
 
 
 class ProductListItem(Schema):
@@ -77,6 +83,8 @@ class ProductListItem(Schema):
     insurer_name: str | None = None
     accepts_operations: bool = False
     operation_blockers: list[str] = Field(default_factory=list)
+    pendencies: list[PendencyListItem] = Field(default_factory=list)
+    active_accounts: int = 0
     as_of: date | None = None
     updated_at: datetime | None = None
 
@@ -126,6 +134,13 @@ def execute(query: ListProductsQuery) -> list[ProductListItem]:
     ):
         current[version.product_id] = version  # a última de cada produto fica
     policies = {policy.product_id: policy for policy in Policy.objects.filter(product_id__in=ids)}
+    policy_contracts = set(
+        ProductDocument.objects.filter(
+            policy_id__in=[policy.id for policy in policies.values()],
+            document_type=ProductDocument.Type.POLICY_CONTRACT,
+            archived_at__isnull=True,
+        ).values_list("policy_id", flat=True)
+    )
     insurer_names = dict(
         reference_queryset("entity")
         .filter(pk__in=[policy.insurer_entity_id for policy in policies.values()])
@@ -141,7 +156,18 @@ def execute(query: ListProductsQuery) -> list[ProductListItem]:
 
     # Conta ativa e custo da seguradora: o accounts responde, em lote (ADR 0012)
     ready = readiness(
-        [(policy.id, policy.insurer_entity_id) for policy in policies.values()], today
+        [
+            PolicyReadinessRequest(
+                policy_id=policy.id,
+                insurer_entity_id=policy.insurer_entity_id,
+                expired=policy.status == PolicyStatus.EXPIRED.value,
+                effective_until=policy.effective_until,
+                has_policy_contract=policy.id in policy_contracts,
+                has_mandate_in_force=current.get(policy.product_id) is not None,
+            )
+            for policy in policies.values()
+        ],
+        today,
     )
     capital_ready = capital_movement_readiness(
         [(policy.id, policy.currency_id) for policy in policies.values()]
@@ -151,6 +177,7 @@ def execute(query: ListProductsQuery) -> list[ProductListItem]:
     for product in rows:
         mandate = current.get(product.id)
         policy = policies.get(product.id)
+        policy_ready = ready.get(policy.id, NOT_READY) if policy else NOT_READY
         blockers = operation_blockers(
             product_status=ProductStatus(product.status),
             policy_status=PolicyStatus(policy.status) if policy else None,
@@ -158,9 +185,8 @@ def execute(query: ListProductsQuery) -> list[ProductListItem]:
             policy_until=policy.effective_until if policy else None,
             has_mandate_in_force=mandate is not None,
             on=today,
-            has_active_account=policy is not None
-            and ready.get(policy.id, NOT_READY).has_active_account,
-            has_insurer_fee=policy is not None and ready.get(policy.id, NOT_READY).has_insurer_fee,
+            has_active_account=policy is not None and policy_ready.has_active_account,
+            has_insurer_fee=policy is not None and policy_ready.has_insurer_fee,
             has_capital_movement_account=(
                 policy is not None
                 and capital_ready.get(
@@ -228,6 +254,11 @@ def execute(query: ListProductsQuery) -> list[ProductListItem]:
                 insurer_name=insurer_names.get(policy.insurer_entity_id) if policy else None,
                 accepts_operations=not blockers,
                 operation_blockers=[blocker.value for blocker in blockers],
+                pendencies=[
+                    PendencyListItem(code=item.code, message=item.message)
+                    for item in policy_ready.pendencies
+                ],
+                active_accounts=policy_ready.active_accounts,
                 as_of=today,
                 updated_at=max(moments),
             )

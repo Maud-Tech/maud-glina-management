@@ -43,7 +43,9 @@ def ready() -> Iterator[None]:
     previous = readiness._reader
     previous_capital = readiness._capital_movement_reader
     register_policy_readiness(
-        lambda policies, on: {pid: PolicyReadiness(True, True) for pid, _ in policies}
+        lambda policies, on: {
+            policy.policy_id: PolicyReadiness(True, True, active_accounts=1) for policy in policies
+        }
     )
     register_capital_movement_readiness(
         lambda policies: {pid: CapitalMovementReadiness(True, True) for pid, _ in policies}
@@ -84,6 +86,8 @@ def test_active_product_accepts_operations(client: Client, active: ProductRespon
         1,
     )
     assert body["as_of"] == TODAY.isoformat()
+    assert body["active_accounts"] == 1
+    assert body["pendencies"] == []
 
 
 @pytest.mark.usefixtures("ready")
@@ -147,6 +151,12 @@ def test_without_active_account_and_insurer_fee_the_policy_is_not_ready_to_sell(
         "capital_movement_account_missing",
         "cash_asset_missing",
     ]
+    assert body["active_accounts"] == 0
+    assert [item["code"] for item in body["pendencies"]] == [
+        "policy_contract_missing",
+        "insurer_fee_missing",
+        "active_account_missing",
+    ]
 
 
 def test_list_brings_the_registration_fields_and_status(
@@ -177,6 +187,8 @@ def test_list_brings_the_registration_fields_and_status(
         "launch_date": TODAY.isoformat(),
         "closing_date": None,
     }
+    assert item["active_accounts"] == 0
+    assert item["pendencies"] == []
 
 
 @pytest.mark.usefixtures("ready")

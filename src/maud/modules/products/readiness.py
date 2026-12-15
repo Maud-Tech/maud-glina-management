@@ -12,15 +12,33 @@ from uuid import UUID
 
 
 @dataclass(frozen=True)
+class PolicyReadinessRequest:
+    policy_id: UUID
+    insurer_entity_id: UUID
+    expired: bool
+    effective_until: date | None
+    has_policy_contract: bool
+    has_mandate_in_force: bool
+
+
+@dataclass(frozen=True)
+class PolicyPendency:
+    code: str
+    message: str
+
+
+@dataclass(frozen=True)
 class PolicyReadiness:
     has_active_account: bool
     has_insurer_fee: bool
+    active_accounts: int = 0
+    pendencies: tuple[PolicyPendency, ...] = ()
 
 
 NOT_READY = PolicyReadiness(has_active_account=False, has_insurer_fee=False)
 
 # (apólice, empresa seguradora) de cada apólice e o dia -> o que vale para cada apólice
-ReadinessReader = Callable[[list[tuple[UUID, UUID]], date], dict[UUID, PolicyReadiness]]
+ReadinessReader = Callable[[list[PolicyReadinessRequest], date], dict[UUID, PolicyReadiness]]
 
 
 @dataclass(frozen=True)
@@ -47,7 +65,7 @@ def register_capital_movement(reader: CapitalMovementReadinessReader) -> None:
     _capital_movement_reader = reader
 
 
-def readiness(policies: list[tuple[UUID, UUID]], on: date) -> dict[UUID, PolicyReadiness]:
+def readiness(policies: list[PolicyReadinessRequest], on: date) -> dict[UUID, PolicyReadiness]:
     if _reader is None or not policies:
         return {}
     return _reader(policies, on)

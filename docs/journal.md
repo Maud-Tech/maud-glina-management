@@ -15,6 +15,15 @@ Modelo:
 
 ---
 
+## 2026-12-15 · products, accounts · paridade cadastral no agregado de produtos
+- **O que mudou:** `/products` passou a trazer `pendencies` e `active_accounts` calculados pela
+  mesma regra e pela mesma leitura em lote usadas em `/policies`.
+- **Por quê:** permitir a retirada futura da rota depreciada sem perder a situação cadastral da
+  apólice no agregado canônico de produto.
+- **Pendente / atenção:** contrato, fachada de `products` e integração invertida com `accounts`
+  mudaram; avisar o time. `/policies` continua disponível durante a migração.
+- **Autor:** Felipe (+ IA)
+
 ## 2026-12-15 · assets, transactions, positions · boleta adaptativa e busca universal
 - **O que mudou:** o cadastro de boletas busca ativos por nome, código, ticker ou identificador,
   adapta os campos à operação e ao ativo e calcula quantidade, PU ou financeiro a partir dos
