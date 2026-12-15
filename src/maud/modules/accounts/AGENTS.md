@@ -65,6 +65,8 @@ Mesmo handler da tela; `Idempotency-Key` obrigatório; `?dry_run=true` (`shared/
   ficam vazios (`has_closing` falso) até existir fechamento.
 - Escrita para a criação completa (`onboarding`, ADR 0013): `open_account`,
   `create_fee_schedule`, `change_account_status`, `ACCOUNT_ACTIVE` e os corpos/respostas das rotas.
+- `policy_account_options()`: opções de conta de uma apólice, incluindo identificador externo,
+  moeda e nome do custodiante para filtros e posições.
 
 ## Slices
 - `open_account`: abre a conta em rascunho.

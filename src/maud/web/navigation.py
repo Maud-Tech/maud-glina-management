@@ -58,6 +58,15 @@ MENU = (
         icon="arrows-transfer-up",
     ),
     MenuGroup(
+        "Análise",
+        (
+            MenuItem("Métricas", "positions_metrics", "positions.view_closedposition"),
+            MenuItem("Posições", "positions_holdings", "positions.view_closedposition"),
+            MenuItem("Extrato", "positions_statement", "positions.view_closedposition"),
+        ),
+        icon="chart-line",
+    ),
+    MenuGroup(
         "Produtos",
         (
             MenuItem(

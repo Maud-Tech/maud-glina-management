@@ -78,17 +78,23 @@ class PolicyAccountOption:
     external_id: str
     currency: str
     status: str
+    custodian_name: str
 
 
 def policy_account_options(policy_id: UUID) -> tuple[PolicyAccountOption, ...]:
     """Contas da apólice para seletores operacionais, sem expor ORM."""
-    accounts = PolicyAccount.objects.filter(policy_id=policy_id).order_by("external_id")
+    accounts = (
+        PolicyAccount.objects.filter(policy_id=policy_id)
+        .select_related("custodian__entity")
+        .order_by("external_id")
+    )
     return tuple(
         PolicyAccountOption(
             id=account.id,
             external_id=account.external_id,
             currency=account.currency_id,
             status=account.status,
+            custodian_name=account.custodian.entity.display_name,
         )
         for account in accounts
     )
@@ -102,8 +108,11 @@ def policy_account_options_by_id(account_ids: list[UUID]) -> dict[UUID, PolicyAc
             external_id=account.external_id,
             currency=account.currency_id,
             status=account.status,
+            custodian_name=account.custodian.entity.display_name,
         )
-        for account in PolicyAccount.objects.filter(id__in=account_ids)
+        for account in PolicyAccount.objects.filter(id__in=account_ids).select_related(
+            "custodian__entity"
+        )
     }
 
 

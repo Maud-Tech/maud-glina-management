@@ -147,6 +147,65 @@ def ticket_effects_on(policy_id: UUID, on: date) -> tuple[dict[str, object], ...
     )
 
 
+def ticket_effects_between(
+    policy_id: UUID, start: date, end: date
+) -> tuple[dict[str, object], ...]:
+    """Efeitos datados das boletas num intervalo inclusivo, para consultas econômicas."""
+    tickets = (
+        TransactionTicket.objects.filter(policy_id=policy_id)
+        .filter(
+            models.Q(operation_date__range=(start, end))
+            | models.Q(quotation_date__range=(start, end))
+            | models.Q(settlement_date__range=(start, end))
+        )
+        .prefetch_related("legs")
+        .order_by("created_at", "id")
+    )
+    effects: list[dict[str, object]] = []
+    for ticket in tickets:
+        legs = tuple(
+            {
+                "leg_id": leg.id,
+                "account_id": leg.account_id,
+                "asset_id": leg.asset_id,
+                "quantity": leg.quantity,
+                "quantity_origin": leg.quantity_origin,
+                "unit_price": leg.unit_price,
+                "financial_amount": leg.financial_amount,
+            }
+            for leg in ticket.legs.all()
+        )
+        for stage, effect_date in (
+            ("OPERATION", ticket.operation_date),
+            ("QUOTATION", ticket.quotation_date),
+            ("SETTLEMENT", ticket.settlement_date),
+        ):
+            if effect_date is None or not start <= effect_date <= end:
+                continue
+            effects.append(
+                {
+                    "ticket_id": ticket.id,
+                    "transaction_type": ticket.transaction_type,
+                    "operation_date": ticket.operation_date,
+                    "quotation_date": ticket.quotation_date,
+                    "settlement_date": ticket.settlement_date,
+                    "policy_share_quantity": ticket.policy_share_quantity,
+                    "stage": stage,
+                    "effect_date": effect_date,
+                    "legs": legs,
+                }
+            )
+    stage_order = {"OPERATION": 0, "QUOTATION": 1, "SETTLEMENT": 2}
+    effects.sort(
+        key=lambda item: (
+            item["effect_date"],
+            stage_order[str(item["stage"])],
+            str(item["ticket_id"]),
+        )
+    )
+    return tuple(effects)
+
+
 def replace_calculated_values(
     policy_id: UUID,
     on: date,
@@ -202,5 +261,6 @@ __all__ = [
     "processing_queue_snapshots",
     "processing_state",
     "replace_calculated_values",
+    "ticket_effects_between",
     "ticket_effects_on",
 ]

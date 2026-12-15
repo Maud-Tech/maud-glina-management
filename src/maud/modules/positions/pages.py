@@ -2,8 +2,12 @@
 
 from django.urls import path
 
+from maud.modules.positions.features.close_and_process_day.page import close_and_process_day
 from maud.modules.positions.features.preview_daily_processing.page import daily_processing
 from maud.modules.positions.features.process_daily_range.page import process_range
+from maud.modules.positions.features.view_policy_holdings.page import policy_holdings
+from maud.modules.positions.features.view_policy_statement.page import policy_statement
+from maud.modules.positions.features.view_product_metrics.page import product_metrics
 
 urlpatterns = [
     path("processing/", daily_processing, name="positions_daily_processing"),
@@ -12,4 +16,12 @@ urlpatterns = [
         process_range,
         name="positions_process_range",
     ),
+    path(
+        "processing/<uuid:policy_id>/close/",
+        close_and_process_day,
+        name="positions_close_and_process_day",
+    ),
+    path("analysis/metrics/", product_metrics, name="positions_metrics"),
+    path("analysis/positions/", policy_holdings, name="positions_holdings"),
+    path("analysis/statement/", policy_statement, name="positions_statement"),
 ]

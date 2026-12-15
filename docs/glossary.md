@@ -62,10 +62,10 @@ Os termos já implementados têm nome em inglês definido. Os demais permanecem 
 | Resgate | `REDEMPTION` | Boleta que reduz o caixa da apólice e a quantidade de cotas emitidas. |
 | Posição fechada | `ClosedPosition` | Estoque diário de um lote de ativo ou caixa numa `PolicyAccount`; a apólice e o custodiante são obtidos pela conta. |
 | Preço | _a definir_ | Ingerido pelo Worker. |
-| PL | _a definir_ | Calculado por data. |
+| PL | `net_asset_value` | Patrimônio líquido calculado no fechamento diário da apólice. |
 | Custódia | _a definir_ | De onde vêm extratos, posições e preços, e contra quem a posição é conferida. |
-| Extrato | _a definir_ | Ingerido pelo Worker. |
-| Fechamento | _a definir_ | Tem apólice, data, versão e status. |
+| Extrato da apólice | `PolicyStatement` | Visão calculada dos efeitos econômicos já processados, reconhecidos na operação, cotização ou liquidação conforme a boleta. Não é o extrato externo do custodiante. |
+| Fechamento diário | `DailyClosing` | Resultado corrente da apólice numa data, com PL, quantidade de cotas, cota, posições e obrigações; não mantém versões paralelas. |
 | Execução de processamento | `ProcessingRun` | Pedido normal ou histórico sobre um intervalo; registra avanço, motivo e falha, mas não cria versões paralelas do fechamento. |
 | Preliminar / oficial / retificado | _a definir_ | Status do fechamento. Preliminar tem pendências nomeadas; retificado é versão nova, com motivo e delta. |
 | Pendência | _a definir_ | Informação que falta num fechamento preliminar. Tem nome. |

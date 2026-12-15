@@ -15,6 +15,16 @@ Modelo:
 
 ---
 
+## 2026-12-14 · positions, transactions, web · fechamento calculado e telas de análise
+- **O que mudou:** fechar o dia pela tela de Boletas agora calcula o fechamento e só então abre o
+  próximo útil. O novo grupo Análise traz Métricas, Posições e Extrato, com PL, cotas, retorno,
+  fotografia por conta/lote e efeitos econômicos do período.
+- **Por quê:** disponibilizar o resultado do processamento diário à operação e impedir que um dia
+  seja fechado sem calcular suas posições e métricas.
+- **Pendente / atenção:** custos, impostos e câmbio permanecem fora. As fachadas de `accounts` e
+  `transactions` mudaram; não há migration nesta entrega, e o time deve ser avisado dos contratos.
+- **Autor:** Felipe (+ IA)
+
 ## 2026-12-14 · positions · processamento e reprocessamento em período
 - **O que mudou:** a apólice pode processar vários úteis sequencialmente e reprocessar um intervalo
   inclusivo com motivo. Cada dia confirma isoladamente; a primeira falha interrompe a execução e

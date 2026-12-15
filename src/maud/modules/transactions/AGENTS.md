@@ -29,6 +29,8 @@ Depende de `products` para a apólice, `accounts` para as contas e `assets` para
 ## Fachada
 - `ticket_effects_on`: boletas com efeito exato de operação, cotização ou liquidação em uma data;
   nunca devolve cumulativamente os dias anteriores.
+- `ticket_effects_between`: os mesmos efeitos num intervalo inclusivo, usados pelo extrato e pelas
+  métricas sem expor os models de boletas.
 - `replace_calculated_values`: substitui somente quantidades calculadas e cotas da apólice.
 - `lock_processing_policy` e `advance_processing_day`: serializam o escritor econômico e avançam
   o único cursor operacional após um fechamento normal.
@@ -44,7 +46,8 @@ Depende de `products` para a apólice, `accounts` para as contas e `assets` para
 
 ## Telas
 - `/transactions/`: seleciona a apólice, mostra o dia corrente e filtra as boletas; a conta padrão
-  de aportes e resgates é configurada na tela de Contas.
+  de aportes e resgates é configurada na tela de Contas. “Fechar e processar o dia” só fecha e
+  avança para o próximo útil quando o cálculo econômico termina com sucesso.
 - `/transactions/new/` e o detalhe da boleta: criam, consultam e editam pelo mesmo handler da API;
   dia fechado ou ausência da permissão de alteração deixa o formulário somente para leitura.
 

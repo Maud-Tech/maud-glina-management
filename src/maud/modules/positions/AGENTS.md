@@ -23,6 +23,12 @@ camadas. Vários custodiantes não exigem campo adicional: cada conta já possui
 - Lotes são consumidos por FIFO; uma venda parcial reduz o lote existente.
 - Preço antigo pode ser carregado com aviso, mas cotização exige preço exato.
 - Primeiro aporte usa cota 100; os seguintes e os resgates usam a cota de D-1.
+- Fechar pela tela de boletas só avança o cursor depois que o fechamento econômico termina; uma
+  falha preserva o dia aberto e mostra sua causa real.
+- Retorno do período compara a última cota até o fim solicitado com a cota imediatamente anterior
+  ao início solicitado. Sem essa base, o retorno fica indisponível.
+- O extrato mostra efeitos reconhecidos no processamento (operação, cotização e liquidação), não
+  apenas a data de liquidação; abertura e fechamento vêm da série corrente de `DailyClosing`.
 
 ## Fachada
 _(vazia até outro módulo precisar consultar posições)_
@@ -33,10 +39,18 @@ _(vazia até outro módulo precisar consultar posições)_
   os efeitos das boletas e os preços necessários.
 - `process_daily_range`: processa vários úteis ou reconstrói um intervalo inclusivo, preservando
   atomicidade por dia e registrando a causa real da primeira falha.
+- `close_and_process_day`: fecha o único dia aberto, calcula o fechamento e abre o próximo útil.
+- `view_product_metrics`: consulta PL, quantidade de cotas, cota e retorno num período.
+- `view_policy_holdings`: consulta a fotografia por conta e lote, separando ativos investidos,
+  caixa, valores a receber e valores a pagar.
+- `view_policy_statement`: consulta os efeitos econômicos processados num período.
 
 ## Telas
 - `/processing/`: fila de apólices com busca, estado, moeda, paginação e indicadores; abrir uma linha
   mostra a conferência real do dia corrente e preserva os filtros ao voltar.
+- `/analysis/metrics/`: série de PL, cotas, cota e retorno por apólice e período.
+- `/analysis/positions/`: posição processada por apólice, data, conta, custodiante e lote.
+- `/analysis/statement/`: extrato econômico por período, conta e tipo de movimento.
 
 ## domain/
 - `business_calendar.py`: dias úteis e feriados do calendário BR ANBIMA, padrão inicial.
