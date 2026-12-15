@@ -18,11 +18,27 @@ from maud.modules.positions.router import router
     response={200: PolicyPositionsResponse, 404: ErrorResponse},
     summary="Consultar posição da apólice em uma data",
     description=(
-        "Retorna somente a posição da data informada, preservando uma linha por conta e lote. "
-        "Não usa posição de data anterior, não consolida e não calcula valor de mercado."
+        "Rota de compatibilidade. Prefira /products/{product_code}/positions. "
+        "Não usa posição de data anterior e não consolida contas ou lotes."
+    ),
+    deprecated=True,
+)
+def get_policy_positions_legacy(
+    request: HttpRequest, product_code: str, at_date: date
+) -> PolicyPositionsResponse:
+    return execute(ListPolicyPositionsQuery(product_code=product_code, at_date=at_date))
+
+
+@router.get(
+    "/products/{product_code}/positions",
+    response={200: PolicyPositionsResponse, 404: ErrorResponse},
+    summary="Consultar posição do produto em uma data",
+    description=(
+        "Retorna o fechamento, as obrigações e a posição exata da apólice do produto, "
+        "preservando uma linha por conta e lote."
     ),
 )
-def get_policy_positions(
+def get_product_positions(
     request: HttpRequest, product_code: str, at_date: date
 ) -> PolicyPositionsResponse:
     return execute(ListPolicyPositionsQuery(product_code=product_code, at_date=at_date))

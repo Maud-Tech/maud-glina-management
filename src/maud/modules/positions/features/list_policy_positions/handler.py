@@ -1,17 +1,23 @@
 from dataclasses import dataclass
 from datetime import date
+from decimal import Decimal
 
-from maud.modules.accounts.api import policy_account_ids
+from maud.modules.accounts.api import policy_account_options
 from maud.modules.assets.api import asset_views
 from maud.modules.positions.features.list_policy_positions.schemas import (
     AssetIdentifierItem,
+    PolicyClosingItem,
+    PolicyObligationItem,
     PolicyPositionItem,
     PolicyPositionsResponse,
+    PolicyPositionTotals,
     PositionAssetItem,
 )
-from maud.modules.positions.models import ClosedPosition
+from maud.modules.positions.models import ClosedPosition, DailyClosing
 from maud.modules.products.api import policy_view_by_product_code
 from maud.shared.errors import NotFoundError
+
+QUANTUM = Decimal("0.000000000001")
 
 
 @dataclass(frozen=True)
@@ -25,19 +31,40 @@ def execute(query: ListPolicyPositionsQuery) -> PolicyPositionsResponse:
     if policy is None:
         raise NotFoundError("Apólice não encontrada.", code="policy_not_found")
 
+    accounts = {item.id: item for item in policy_account_options(policy.id)}
     positions = list(
         ClosedPosition.objects.filter(
-            account_id__in=policy_account_ids(policy.id), position_date=query.at_date
+            account_id__in=accounts, position_date=query.at_date
         ).order_by("account_id", "asset_id", "open_date", "open_price", "id")
+    )
+    closing = (
+        DailyClosing.objects.filter(policy_id=policy.id, closing_date=query.at_date)
+        .prefetch_related("obligations")
+        .first()
     )
     assets = asset_views({position.asset_id for position in positions})
     items: list[PolicyPositionItem] = []
+    invested = Decimal("0")
+    cash = Decimal("0")
     for position in positions:
         asset = assets[position.asset_id]
+        account = accounts[position.account_id]
+        market_value = (
+            (position.quantity * position.current_price).quantize(QUANTUM)
+            if position.current_price is not None
+            else None
+        )
+        if market_value is not None:
+            if asset.family == "CASH":
+                cash += market_value
+            else:
+                invested += market_value
         items.append(
             PolicyPositionItem(
                 position_id=position.id,
                 account_id=position.account_id,
+                account_external_id=account.external_id,
+                custodian_name=account.custodian_name,
                 asset=PositionAssetItem(
                     asset_id=asset.id,
                     name=asset.name,
@@ -62,11 +89,54 @@ def execute(query: ListPolicyPositionsQuery) -> PolicyPositionsResponse:
                 price_reference_date=position.price_reference_date,
                 income_tax=position.income_tax,
                 position_factor=position.position_factor,
+                market_value=market_value,
                 observation=position.observation,
             )
         )
+    obligation_items: list[PolicyObligationItem] = []
+    receivable = Decimal("0")
+    payable = Decimal("0")
+    for obligation in closing.obligations.all() if closing is not None else ():
+        account = accounts[obligation.account_id]
+        nature = "RECEIVABLE" if obligation.amount > 0 else "PAYABLE"
+        if obligation.amount > 0:
+            receivable += obligation.amount
+        else:
+            payable += -obligation.amount
+        obligation_items.append(
+            PolicyObligationItem(
+                ticket_id=obligation.ticket_id,
+                account_id=obligation.account_id,
+                account_external_id=account.external_id,
+                custodian_name=account.custodian_name,
+                currency=obligation.currency,
+                amount=obligation.amount,
+                nature=nature,
+            )
+        )
     return PolicyPositionsResponse(
+        policy_id=policy.id,
+        policy_number=policy.policy_number,
         product_code=policy.product_code,
+        currency=policy.currency,
         position_date=query.at_date,
+        closing=(
+            PolicyClosingItem(
+                status=closing.status,
+                net_asset_value=closing.net_asset_value,
+                share_quantity=closing.share_quantity,
+                unit_price=closing.unit_price,
+                warnings=list(closing.warnings),
+            )
+            if closing is not None
+            else None
+        ),
+        totals=PolicyPositionTotals(
+            invested_value=invested.quantize(QUANTUM),
+            cash_value=cash.quantize(QUANTUM),
+            receivable_value=receivable.quantize(QUANTUM),
+            payable_value=payable.quantize(QUANTUM),
+        ),
         positions=items,
+        obligations=obligation_items,
     )

@@ -34,10 +34,36 @@ temporário desligado), `422 price_currency_mismatch`."""
         404: DailyPolicyPricesErrorResponse,
         422: DailyPolicyPricesErrorResponse,
     },
-    summary="Preço da apólice em cada dia do período",
+    summary="Preço da apólice em cada dia do período (compatibilidade)",
+    description=DESCRIPTION,
+    deprecated=True,
+)
+def get_daily_policy_prices_legacy(
+    request: HttpRequest,
+    product_code: str,
+    start_date: date,
+    end_date: date,
+    currency: str,
+) -> Status[DailyPolicyPricesResponse] | Status[DailyPolicyPricesErrorResponse]:
+    try:
+        result = execute(ListDailyPolicyPricesQuery(product_code, currency, start_date, end_date))
+    except DailyPriceRangeError as error:
+        return Status(400, DailyPolicyPricesErrorResponse(code=error.code, message=error.message))
+    return Status(200, result)
+
+
+@router.get(
+    "/products/{product_code}/daily-prices",
+    response={
+        200: DailyPolicyPricesResponse,
+        400: DailyPolicyPricesErrorResponse,
+        404: DailyPolicyPricesErrorResponse,
+        422: DailyPolicyPricesErrorResponse,
+    },
+    summary="Preço do produto em cada dia do período",
     description=DESCRIPTION,
 )
-def get_daily_policy_prices(
+def get_daily_product_prices(
     request: HttpRequest,
     product_code: str,
     start_date: date,

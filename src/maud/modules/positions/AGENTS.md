@@ -37,6 +37,8 @@ _(vazia até outro módulo precisar consultar posições)_
 
 ## Slices
 - `list_policy_positions`: consulta os lotes de uma apólice em uma data exata, sem consolidação.
+  A API canônica é `GET /products/{product_code}/positions`: inclui fechamento, totais, conta,
+  custodiante, valor de mercado e obrigações; `/policies/...` é compatibilidade temporária.
 - `preview_daily_processing`: lista apólices numa fila paginada e, no detalhe, confere o dia aberto,
   os efeitos das boletas e os preços necessários.
 - `process_daily_range`: processa vários úteis ou reconstrói um intervalo inclusivo, com

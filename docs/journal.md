@@ -15,6 +15,15 @@ Modelo:
 
 ---
 
+## 2026-12-15 · products, positions · produto como agregado da API de leitura
+- **O que mudou:** `GET /products` permanece a leitura única de produto e apólice; preço, série e
+  posição ganharam caminhos canônicos sob `/products/{product_code}`. A posição de uma data exata
+  agora inclui fechamento, totais, contas, custodiantes, lotes, valores e obrigações.
+- **Por quê:** produto e apólice são 1:1 e não precisam de dois catálogos públicos concorrentes.
+- **Pendente / atenção:** os GETs antigos sob `/policies` ficam depreciados apenas para permitir
+  deploy sem interrupção. Contrato, OpenAPI e fachadas consumidas pelo Gateway mudaram; avisar o time.
+- **Autor:** Felipe (+ IA)
+
 ## 2026-12-15 · positions, transactions · calendário somente no Processamento
 - **O que mudou:** Boletas deixou de abrir, fechar ou processar dias e passou a apontar para o menu
   de Processamento. Processar fecha o dia e abre o próximo útil automaticamente; reprocessar é a

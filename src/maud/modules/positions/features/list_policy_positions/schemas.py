@@ -23,6 +23,8 @@ class PositionAssetItem(Schema):
 class PolicyPositionItem(Schema):
     position_id: UUID
     account_id: UUID
+    account_external_id: str
+    custodian_name: str
     asset: PositionAssetItem
     open_date: date
     adjusted_open_price: Decimal | None
@@ -33,13 +35,45 @@ class PolicyPositionItem(Schema):
     price_reference_date: date | None
     income_tax: Decimal | None
     position_factor: Decimal
+    market_value: Decimal | None
     observation: str
 
 
+class PolicyObligationItem(Schema):
+    ticket_id: UUID
+    account_id: UUID
+    account_external_id: str
+    custodian_name: str
+    currency: str
+    amount: Decimal
+    nature: str
+
+
+class PolicyClosingItem(Schema):
+    status: str
+    net_asset_value: Decimal
+    share_quantity: Decimal
+    unit_price: Decimal
+    warnings: list[str]
+
+
+class PolicyPositionTotals(Schema):
+    invested_value: Decimal
+    cash_value: Decimal
+    receivable_value: Decimal
+    payable_value: Decimal
+
+
 class PolicyPositionsResponse(Schema):
+    policy_id: UUID
+    policy_number: str
     product_code: str
+    currency: str
     position_date: date
+    closing: PolicyClosingItem | None
+    totals: PolicyPositionTotals
     positions: list[PolicyPositionItem]
+    obligations: list[PolicyObligationItem]
 
 
 class ErrorResponse(Schema):

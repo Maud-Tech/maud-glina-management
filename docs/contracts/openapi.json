@@ -1004,7 +1004,64 @@
     },
     "/api/v1/policies/{product_code}/price": {
       "get": {
-        "operationId": "products_get_policy_price",
+        "operationId": "products_get_policy_price_legacy",
+        "summary": "Ver preço (compatibilidade)",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_code",
+            "schema": {
+              "title": "Product Code",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "on",
+            "schema": {
+              "format": "date",
+              "title": "On",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "currency",
+            "schema": {
+              "title": "Currency",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyPriceResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "policies"
+        ],
+        "deprecated": true,
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
+    "/api/v1/products/{product_code}/price": {
+      "get": {
+        "operationId": "products_get_product_price",
         "summary": "Ver preço",
         "parameters": [
           {
@@ -1060,8 +1117,86 @@
     },
     "/api/v1/policies/{product_code}/prices": {
       "get": {
-        "operationId": "products_get_policy_prices",
-        "summary": "Listar preços da apólice por período",
+        "operationId": "products_get_policy_prices_legacy",
+        "summary": "Listar preços da apólice por período (compatibilidade)",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_code",
+            "schema": {
+              "title": "Product Code",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "start_date",
+            "schema": {
+              "format": "date",
+              "title": "Start Date",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "end_date",
+            "schema": {
+              "format": "date",
+              "title": "End Date",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyPricesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyPriceRangeErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyPriceRangeErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "policies"
+        ],
+        "deprecated": true,
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
+    "/api/v1/products/{product_code}/prices": {
+      "get": {
+        "operationId": "products_get_product_prices",
+        "summary": "Listar preços do produto por período",
         "parameters": [
           {
             "in": "path",
@@ -1137,8 +1272,8 @@
     },
     "/api/v1/policies/{product_code}/daily-prices": {
       "get": {
-        "operationId": "products_get_daily_policy_prices",
-        "summary": "Preço da apólice em cada dia do período",
+        "operationId": "products_get_daily_policy_prices_legacy",
+        "summary": "Preço da apólice em cada dia do período (compatibilidade)",
         "parameters": [
           {
             "in": "path",
@@ -1211,7 +1346,105 @@
             }
           },
           "422": {
-            "description": "Unprocessable Entity",
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyPolicyPricesErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "description": "Preço da apólice em **cada dia** do período (as duas pontas incluídas, até 366\ndias), numa chamada só. Mesma regra de `/price` para um dia: vale o último preço gravado até o dia\n(na mesma data, a maior versão); sem nenhum, o preço temporário com `is_default=true`.\n\n`on` é o dia pedido; `reference_date`, a data do preço usado. Erros: `400 invalid_date_range`,\n`400 date_range_too_large`, `404 policy_not_found`, `404 price_not_available` (sem preço e com o\ntemporário desligado), `422 price_currency_mismatch`.",
+        "tags": [
+          "policies"
+        ],
+        "deprecated": true,
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
+    "/api/v1/products/{product_code}/daily-prices": {
+      "get": {
+        "operationId": "products_get_daily_product_prices",
+        "summary": "Preço do produto em cada dia do período",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_code",
+            "schema": {
+              "title": "Product Code",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "start_date",
+            "schema": {
+              "format": "date",
+              "title": "Start Date",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "end_date",
+            "schema": {
+              "format": "date",
+              "title": "End Date",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "currency",
+            "schema": {
+              "title": "Currency",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyPolicyPricesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyPolicyPricesErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyPolicyPricesErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
             "content": {
               "application/json": {
                 "schema": {
@@ -1234,7 +1467,7 @@
     },
     "/api/v1/policies/{product_code}/positions": {
       "get": {
-        "operationId": "positions_get_policy_positions",
+        "operationId": "positions_get_policy_positions_legacy",
         "summary": "Consultar posição da apólice em uma data",
         "parameters": [
           {
@@ -1279,7 +1512,66 @@
             }
           }
         },
-        "description": "Retorna somente a posição da data informada, preservando uma linha por conta e lote. Não usa posição de data anterior, não consolida e não calcula valor de mercado.",
+        "description": "Rota de compatibilidade. Prefira /products/{product_code}/positions. Não usa posição de data anterior e não consolida contas ou lotes.",
+        "tags": [
+          "positions"
+        ],
+        "deprecated": true,
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
+    "/api/v1/products/{product_code}/positions": {
+      "get": {
+        "operationId": "positions_get_product_positions",
+        "summary": "Consultar posição do produto em uma data",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_code",
+            "schema": {
+              "title": "Product Code",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "at_date",
+            "schema": {
+              "format": "date",
+              "title": "At Date",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyPositionsResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "description": "Retorna o fechamento, as obrigações e a posição exata da apólice do produto, preservando uma linha por conta e lote.",
         "tags": [
           "positions"
         ],
@@ -2023,6 +2315,7 @@
         "tags": [
           "accounts"
         ],
+        "deprecated": true,
         "security": [
           {
             "ApiKey": []
@@ -2061,6 +2354,7 @@
         "tags": [
           "accounts"
         ],
+        "deprecated": true,
         "security": [
           {
             "ApiKey": []
@@ -4243,6 +4537,87 @@
         "title": "AssetIdentifierItem",
         "type": "object"
       },
+      "PolicyClosingItem": {
+        "properties": {
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "net_asset_value": {
+            "title": "Net Asset Value",
+            "type": "string"
+          },
+          "share_quantity": {
+            "title": "Share Quantity",
+            "type": "string"
+          },
+          "unit_price": {
+            "title": "Unit Price",
+            "type": "string"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "status",
+          "net_asset_value",
+          "share_quantity",
+          "unit_price",
+          "warnings"
+        ],
+        "title": "PolicyClosingItem",
+        "type": "object"
+      },
+      "PolicyObligationItem": {
+        "properties": {
+          "ticket_id": {
+            "format": "uuid",
+            "title": "Ticket Id",
+            "type": "string"
+          },
+          "account_id": {
+            "format": "uuid",
+            "title": "Account Id",
+            "type": "string"
+          },
+          "account_external_id": {
+            "title": "Account External Id",
+            "type": "string"
+          },
+          "custodian_name": {
+            "title": "Custodian Name",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "nature": {
+            "title": "Nature",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ticket_id",
+          "account_id",
+          "account_external_id",
+          "custodian_name",
+          "currency",
+          "amount",
+          "nature"
+        ],
+        "title": "PolicyObligationItem",
+        "type": "object"
+      },
       "PolicyPositionItem": {
         "properties": {
           "position_id": {
@@ -4253,6 +4628,14 @@
           "account_id": {
             "format": "uuid",
             "title": "Account Id",
+            "type": "string"
+          },
+          "account_external_id": {
+            "title": "Account External Id",
+            "type": "string"
+          },
+          "custodian_name": {
+            "title": "Custodian Name",
             "type": "string"
           },
           "asset": {
@@ -4331,6 +4714,17 @@
             "title": "Position Factor",
             "type": "string"
           },
+          "market_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Market Value"
+          },
           "observation": {
             "title": "Observation",
             "type": "string"
@@ -4339,6 +4733,8 @@
         "required": [
           "position_id",
           "account_id",
+          "account_external_id",
+          "custodian_name",
           "asset",
           "open_date",
           "adjusted_open_price",
@@ -4349,15 +4745,57 @@
           "price_reference_date",
           "income_tax",
           "position_factor",
+          "market_value",
           "observation"
         ],
         "title": "PolicyPositionItem",
         "type": "object"
       },
+      "PolicyPositionTotals": {
+        "properties": {
+          "invested_value": {
+            "title": "Invested Value",
+            "type": "string"
+          },
+          "cash_value": {
+            "title": "Cash Value",
+            "type": "string"
+          },
+          "receivable_value": {
+            "title": "Receivable Value",
+            "type": "string"
+          },
+          "payable_value": {
+            "title": "Payable Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "invested_value",
+          "cash_value",
+          "receivable_value",
+          "payable_value"
+        ],
+        "title": "PolicyPositionTotals",
+        "type": "object"
+      },
       "PolicyPositionsResponse": {
         "properties": {
+          "policy_id": {
+            "format": "uuid",
+            "title": "Policy Id",
+            "type": "string"
+          },
+          "policy_number": {
+            "title": "Policy Number",
+            "type": "string"
+          },
           "product_code": {
             "title": "Product Code",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
             "type": "string"
           },
           "position_date": {
@@ -4365,18 +4803,44 @@
             "title": "Position Date",
             "type": "string"
           },
+          "closing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PolicyClosingItem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "totals": {
+            "$ref": "#/components/schemas/PolicyPositionTotals"
+          },
           "positions": {
             "items": {
               "$ref": "#/components/schemas/PolicyPositionItem"
             },
             "title": "Positions",
             "type": "array"
+          },
+          "obligations": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyObligationItem"
+            },
+            "title": "Obligations",
+            "type": "array"
           }
         },
         "required": [
+          "policy_id",
+          "policy_number",
           "product_code",
+          "currency",
           "position_date",
-          "positions"
+          "closing",
+          "totals",
+          "positions",
+          "obligations"
         ],
         "title": "PolicyPositionsResponse",
         "type": "object"

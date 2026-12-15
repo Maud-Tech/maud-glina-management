@@ -1,4 +1,4 @@
-# API de leitura interna: produtos e apólices
+# API de leitura interna: produtos
 
 Quem lê: o app que registra operações dos clientes (ADR 0008). **Só leitura**: este app nunca chama
 quem lê, não recebe operação e não avisa mudança. Quem lê guarda uma cópia e relê.
@@ -17,13 +17,18 @@ com escopo `write`): `write-api.md`.
 |---|---|
 | `GET /api/v1/products` | Produtos em ordem de código, com regulamento vigente completo, apólice e seguradora. Filtros: `code` exato, `search` (código, nome, número da apólice, nome da seguradora), `status`, `accepts_operations` (`true`/`false`), `updated_since` (ISO-8601) |
 | `GET /api/v1/products/{product_id}` | Um produto. 404 `product_not_found` |
+| `GET /api/v1/products/{product_code}/positions?at_date=...` | Fechamento e posição exata da apólice do produto, por conta e lote |
 
 Cada produto traz: código, nome, status (`DRAFT`, `ACTIVE`, `INACTIVE`, `EXPIRED`, `CLOSED`),
 moeda-base, descrição, data de lançamento e de encerramento, apólice (id, número, status, vigência,
 seguradora), regulamento vigente (versão, início, risco), `accepts_operations`,
 `operation_blockers`, `as_of` e `updated_at`.
 
-## Apólices
+## Compatibilidade de apólices
+
+`GET /policies` e os caminhos de preço e posição sob `/policies` estão depreciados. Novos
+consumidores usam `products`, que é o agregado público; a apólice continua existindo como dado do
+produto e como recurso interno de escrita identificado por UUID.
 
 | Rota | O que devolve |
 |---|---|
@@ -91,7 +96,7 @@ códigos estáveis e nenhum valor de custo (mínimo, taxa, fixo). Quem repassa e
 - ⚠️ Quais campos de apólice podem sair pela API externa.
 ## Preço da apólice
 
-`GET /api/v1/policies/{product_code}/price?on=2026-12-04&currency=USD`
+`GET /api/v1/products/{product_code}/price?on=2026-12-04&currency=USD`
 
 Devolve a maior versão do dia mais recente que não ultrapassa `on`:
 
@@ -115,7 +120,7 @@ Devolve a maior versão do dia mais recente que não ultrapassa `on`:
 
 ## Histórico de preços da apólice
 
-`GET /api/v1/policies/{product_code}/prices?start_date=2026-12-01&end_date=2026-12-31`
+`GET /api/v1/products/{product_code}/prices?start_date=2026-12-01&end_date=2026-12-31`
 
 O período é obrigatório, inclusivo e limitado a 366 dias. A resposta traz, em ordem cronológica,
 somente a maior versão persistida de cada data. Dias sem preço são omitidos; o fallback temporário
@@ -140,7 +145,7 @@ somente a maior versão persistida de cada data. Dias sem preço são omitidos; 
 
 ## Preço da apólice em cada dia do período
 
-`GET /api/v1/policies/{product_code}/daily-prices?start_date=2026-12-01&end_date=2026-12-31&currency=USD`
+`GET /api/v1/products/{product_code}/daily-prices?start_date=2026-12-01&end_date=2026-12-31&currency=USD`
 
 Uma linha por dia do período (inclusivo, até 366 dias), com a **mesma regra da consulta de um
 dia** (`/price`): vale o último preço gravado até o dia (na mesma data, a maior versão); dia sem

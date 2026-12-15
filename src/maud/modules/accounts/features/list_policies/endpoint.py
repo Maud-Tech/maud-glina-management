@@ -20,14 +20,14 @@ from maud.modules.products.api import POLICY_ACTIVE
 from maud.shared.errors import NotFoundError
 
 
-@router.get("/policies", response=list[PolicyItem], summary="Listar apólices")
+@router.get("/policies", response=list[PolicyItem], summary="Listar apólices", deprecated=True)
 @paginate(LimitOffsetPagination)
 def get_policies(request: HttpRequest, status: str = POLICY_ACTIVE) -> list[PolicyItem]:
     """Por padrão, só as ativas. `status=EXPIRED` lista as expiradas."""
     return execute(ListPoliciesQuery(status=status))
 
 
-@router.get("/policies/{policy_id}", response=PolicyItem, summary="Ver apólice")
+@router.get("/policies/{policy_id}", response=PolicyItem, summary="Ver apólice", deprecated=True)
 def get_policy(request: HttpRequest, policy_id: UUID) -> PolicyItem:
     found = execute(ListPoliciesQuery(policy_id=policy_id))
     if not found:

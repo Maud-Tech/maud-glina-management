@@ -53,14 +53,15 @@ Depende de: `entities` (moeda, país, seguradora e emissor, pela fachada `refere
 ## API de leitura (só leitura, com `X-Api-Key`)
 - `GET /api/v1/products` e `GET /api/v1/products/{id}` (`list_products/endpoint.py`): produto,
   apólice, regulamento vigente, `accepts_operations` com os bloqueios, `as_of` e `updated_at`.
-- `GET /api/v1/policies/{product_code}/price` (`get_policy_price/endpoint.py`): último preço
+- `GET /api/v1/products/{product_code}/price` (`get_policy_price/endpoint.py`): último preço
   corrente até a data pedida; fallback `10` é temporário, provisório e explicitamente marcado.
-- `GET /api/v1/policies/{product_code}/prices` (`list_policy_prices/endpoint.py`): preço corrente
+- `GET /api/v1/products/{product_code}/prices` (`list_policy_prices/endpoint.py`): preço corrente
   persistido de cada data do período, sem preencher lacunas com o fallback temporário.
-- `GET /api/v1/policies/{product_code}/daily-prices` (`list_daily_policy_prices/endpoint.py`):
+- `GET /api/v1/products/{product_code}/daily-prices` (`list_daily_policy_prices/endpoint.py`):
   preço de cada dia do período com a regra de `/price` (inclusive o fallback); usado pela posição
   do passivo, uma chamada por apólice. A regra do fallback mora em `queries.default_policy_price`.
   Contrato: `docs/contracts/read-api.md`.
+  Os caminhos equivalentes sob `/policies` permanecem depreciados durante a transição.
 
 ## API de escrita (chave com escopo `write`, ADR 0013)
 Cada rota é o `endpoint.py` da slice da tela: mesmo handler, mesmo histórico (autor = cliente
