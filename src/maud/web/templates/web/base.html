@@ -19,6 +19,7 @@
     <div class="top">
       <div class="crumb">{% block crumb %}{% endblock %}</div>
       <div class="grow"></div>
+      <label class="decimal-preference" title="Casas decimais exibidas nas telas">Casas decimais <input type="number" min="0" max="12" value="{{ shell.decimal_places }}" data-decimal-places></label>
       <button class="icon-btn" type="button" data-theme-toggle title="Trocar o tema" aria-label="Trocar o tema"><i class="ti ti-contrast-2" aria-hidden="true"></i></button>
       <div class="who"><i class="av">{% if user.first_name %}{{ user.first_name|first }}{{ user.last_name|first }}{% else %}{{ user.get_username|slice:":2" }}{% endif %}</i>{{ user.get_full_name|default:user.get_username }}</div>
       <form class="inline-form" method="post" action="{% url 'logout' %}">{% csrf_token %}

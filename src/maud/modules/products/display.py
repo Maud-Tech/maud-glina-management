@@ -25,6 +25,7 @@ from maud.modules.products.models import (
     ProductDocument,
 )
 from maud.modules.products.queries import COMPANY_KIND
+from maud.shared.presentation import decimal_places
 
 PRODUCT_STATUS = dict(Product.Status.choices)
 POLICY_STATUS = dict(Policy.Status.choices)
@@ -109,6 +110,13 @@ def number(value: Decimal | int | None, places: int = 2) -> str:
     """1234.5 → "1.234,50" (padrão brasileiro)."""
     if value is None:
         return EMPTY
+    places = decimal_places()
+    text = f"{Decimal(value):,.{places}f}"
+    return text.replace(",", "_").replace(".", ",").replace("_", ".")
+
+
+def fixed_number(value: Decimal | int, places: int = 2) -> str:
+    """Serialização de campo editável; não usa a preferência meramente visual."""
     text = f"{Decimal(value):,.{places}f}"
     return text.replace(",", "_").replace(".", ",").replace("_", ".")
 

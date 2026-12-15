@@ -34,6 +34,7 @@ Depende de `products` para a apólice, `accounts` para as contas e `assets` para
 - `replace_calculated_values`: substitui somente quantidades calculadas e cotas da apólice.
 - `lock_processing_policy` e `advance_processing_day`: serializam o escritor econômico e avançam
   o único cursor operacional após um fechamento normal.
+- `initialize_processing_day`: abre o primeiro dia por uma tela de módulo superior.
 
 ## Slices
 - `create_ticket`: registra boleta e pernas.

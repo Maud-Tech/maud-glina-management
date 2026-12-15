@@ -252,10 +252,21 @@ def advance_processing_day(
     state.save(update_fields=["processing_date", "status", "updated_by", "updated_at"])
 
 
+def initialize_processing_day(policy_id: UUID, *, processing_date: date, actor_id: int) -> None:
+    """Abre o primeiro dia operacional por uma tela de módulo superior."""
+    from maud.modules.transactions.features.change_processing_state.handler import (
+        ChangeProcessingStateCommand,
+        execute,
+    )
+
+    execute(ChangeProcessingStateCommand(actor_id, policy_id, processing_date, "OPEN"))
+
+
 __all__ = [
     "ProcessingQueueSnapshot",
     "ProcessingStateView",
     "advance_processing_day",
+    "initialize_processing_day",
     "lock_processing_policy",
     "processing_policy_ids",
     "processing_queue_snapshots",

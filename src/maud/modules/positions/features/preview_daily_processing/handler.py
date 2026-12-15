@@ -5,8 +5,12 @@ from datetime import date
 from typing import Any, cast
 from uuid import UUID
 
+from django.db import models
+
 from maud.modules.accounts.api import policy_account_options
 from maud.modules.assets.api import asset_views, latest_asset_prices
+from maud.modules.positions.domain.business_calendar import business_days
+from maud.modules.positions.models import DailyClosing, ProcessingRun
 from maud.modules.products.api import paged_policy_options, policy_view
 from maud.modules.transactions.api import (
     processing_policy_ids,
@@ -78,6 +82,10 @@ class ProcessingQueueRow:
     settlement_count: int
     warning_count: int
     blocker_count: int
+    last_closed_date: date | None
+    pending_days: int
+    last_run_status: str
+    last_run_error: str
 
 
 @dataclass(frozen=True)
@@ -95,6 +103,10 @@ class DailyProcessingQueue:
     def has_next(self) -> bool:
         return self.number < self.pages
 
+    @property
+    def has_active_runs(self) -> bool:
+        return any(item.last_run_status in {"QUEUED", "RUNNING"} for item in self.rows)
+
 
 @dataclass(frozen=True)
 class ListDailyProcessingQueueQuery:
@@ -103,6 +115,7 @@ class ListDailyProcessingQueueQuery:
     currency: str = ""
     page: int = 1
     page_size: int = 50
+    pending_until: date | None = None
 
 
 def list_queue(query: ListDailyProcessingQueueQuery) -> DailyProcessingQueue:
@@ -122,6 +135,17 @@ def list_queue(query: ListDailyProcessingQueueQuery) -> DailyProcessingQueue:
     )
     policy_ids = tuple(item.id for item in policies.items)
     snapshots = processing_queue_snapshots(policy_ids)
+    last_closed = {
+        item["policy_id"]: item["latest"]
+        for item in DailyClosing.objects.filter(policy_id__in=policy_ids)
+        .values("policy_id")
+        .annotate(latest=models.Max("closing_date"))
+    }
+    latest_runs: dict[UUID, ProcessingRun] = {}
+    for run in ProcessingRun.objects.filter(policy_id__in=policy_ids).order_by(
+        "policy_id", "-created_at"
+    ):
+        latest_runs.setdefault(run.policy_id, run)
     all_asset_ids = (
         set().union(*(snapshots[item].asset_ids for item in policy_ids)) if policy_ids else set()
     )
@@ -172,6 +196,18 @@ def list_queue(query: ListDailyProcessingQueueQuery) -> DailyProcessingQueue:
                 settlement_count=snapshot.settlement_count,
                 warning_count=warnings,
                 blocker_count=blockers,
+                last_closed_date=last_closed.get(policy.id),
+                pending_days=(
+                    len(business_days(snapshot.processing_date, query.pending_until))
+                    if snapshot.processing_date
+                    and query.pending_until
+                    and query.pending_until >= snapshot.processing_date
+                    else 0
+                ),
+                last_run_status=(latest_runs[policy.id].status if policy.id in latest_runs else ""),
+                last_run_error=(
+                    latest_runs[policy.id].error_message if policy.id in latest_runs else ""
+                ),
             )
         )
     rows.sort(

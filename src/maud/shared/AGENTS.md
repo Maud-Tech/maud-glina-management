@@ -17,6 +17,8 @@ Base de todos os módulos. **Não importa nenhum módulo de negócio.** Mudança
 - `testing.py`: `ApiClient` para testes (fixture `api` no `conftest.py` da raiz); `post`/`patch`/`put`
   usam uma chave de escrita (`issue_test_key`), `get` a chave de leitura do .env
 - `formatting.py`: texto brasileiro para as telas (`number`, `money`, `day`, `moment`, `parse_decimal`)
+- `presentation.py`: preferência contextual de 0 a 12 casas decimais, somente para apresentação;
+  nunca altera `Decimal`, banco, formulários ou respostas da API.
 - `screens.py`: apoio às telas (campos de formulário, `actor_id`, `add_domain_error`); templates
   `web/_field.html`, `web/_choices.html` e `web/_form_errors.html` desenham os campos
 

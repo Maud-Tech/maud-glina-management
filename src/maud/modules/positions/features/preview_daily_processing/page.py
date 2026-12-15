@@ -1,5 +1,6 @@
 """Tela de conferência do dia antes da execução econômica."""
 
+from datetime import date
 from uuid import UUID
 
 from django.contrib.auth.decorators import login_required, permission_required
@@ -15,6 +16,7 @@ from maud.modules.positions.features.preview_daily_processing.handler import (
 )
 from maud.modules.positions.models import ProcessingRun
 from maud.modules.products.api import policy_currency_options, policy_option
+from maud.shared.clock import get_clock
 
 TEMPLATE = "modules/positions/features/preview_daily_processing/page.html"
 
@@ -33,6 +35,13 @@ def _page(raw: str) -> int:
         return 1
 
 
+def _date(raw: str) -> date:
+    try:
+        return date.fromisoformat(raw)
+    except ValueError:
+        return get_clock().now().date()
+
+
 @login_required
 @permission_required("positions.view_closedposition", raise_exception=True)
 @require_GET
@@ -46,6 +55,7 @@ def daily_processing(request: HttpRequest) -> HttpResponse:
         status = ""
     search = request.GET.get("q", "").strip()
     currency = request.GET.get("currency", "").strip().upper()
+    pending_until = _date(request.GET.get("pending_until", ""))
     preview = execute(PreviewDailyProcessingQuery(selected_id)) if selected_id else None
     last_run = (
         ProcessingRun.objects.filter(policy_id=selected_id).order_by("-created_at").first()
@@ -61,6 +71,7 @@ def daily_processing(request: HttpRequest) -> HttpResponse:
                 status=status,
                 currency=currency,
                 page=_page(request.GET.get("page", "1")),
+                pending_until=pending_until,
             )
         )
     )
@@ -80,6 +91,7 @@ def daily_processing(request: HttpRequest) -> HttpResponse:
             "status": status,
             "currency": currency,
             "currencies": policy_currency_options(),
+            "pending_until": pending_until,
             "queue_query": query.urlencode(),
             "can_process": request.user.has_perm("positions.add_processingrun"),
         },

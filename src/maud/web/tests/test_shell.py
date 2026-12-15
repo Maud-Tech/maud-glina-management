@@ -48,6 +48,20 @@ def test_unknown_theme_falls_back_to_dark(admin_client: Client) -> None:
     assert 'data-theme="dark"' in admin_client.get("/").content.decode()
 
 
+def test_decimal_places_cookie_reaches_every_screen(admin_client: Client) -> None:
+    admin_client.cookies["decimal_places"] = "4"
+
+    page = admin_client.get("/").content.decode()
+
+    assert 'value="4" data-decimal-places' in page
+
+
+def test_invalid_decimal_places_cookie_uses_two(admin_client: Client) -> None:
+    admin_client.cookies["decimal_places"] = "99"
+
+    assert 'value="12" data-decimal-places' in admin_client.get("/").content.decode()
+
+
 def test_menu_hides_personalization_from_user_without_permission(
     client: Client, django_user_model: Any
 ) -> None:

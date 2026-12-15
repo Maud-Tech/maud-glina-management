@@ -50,6 +50,52 @@
     total.value = index + 1;
   });
 
+  // Precisão é só visual: o servidor mantém todos os Decimals e a API intactos.
+  document.addEventListener("change", function (event) {
+    const input = event.target.closest("[data-decimal-places]");
+    if (!input) return;
+    const value = Math.max(0, Math.min(12, Number.parseInt(input.value, 10) || 0));
+    document.cookie = "decimal_places=" + value + "; path=/; max-age=31536000; SameSite=Lax";
+    location.reload();
+  });
+
+  function updateBatchCount() {
+    const count = document.querySelectorAll("[data-batch-policy]:checked").length;
+    document.querySelectorAll("[data-batch-count], [data-batch-dialog-count]").forEach(function (item) { item.textContent = count; });
+  }
+  document.addEventListener("change", function (event) {
+    if (event.target.matches("[data-batch-select-all]")) {
+      document.querySelectorAll("[data-batch-policy]").forEach(function (item) { item.checked = event.target.checked; });
+      updateBatchCount();
+    } else if (event.target.matches("[data-batch-policy]")) updateBatchCount();
+  });
+  document.addEventListener("click", function (event) {
+    const opener = event.target.closest("[data-batch-open]");
+    if (!opener) return;
+    const selected = Array.from(document.querySelectorAll("[data-batch-policy]:checked"));
+    if (!selected.length) return;
+    const form = document.querySelector("[data-batch-form]");
+    form.querySelectorAll("[data-batch-policy-hidden]").forEach(function (item) { item.remove(); });
+    selected.forEach(function (item) {
+      const hidden = document.createElement("input");
+      hidden.type = "hidden"; hidden.name = "policy_ids"; hidden.value = item.value;
+      hidden.dataset.batchPolicyHidden = ""; form.appendChild(hidden);
+    });
+    const mode = opener.dataset.batchOpen;
+    form.querySelector("[data-batch-mode]").value = mode;
+    form.querySelector("[data-batch-start]").hidden = mode !== "REPROCESS";
+    form.querySelector("[data-batch-reason]").hidden = mode !== "REPROCESS";
+    form.querySelector("[name=start_date]").required = mode === "REPROCESS";
+    form.querySelector("[name=reason]").required = mode === "REPROCESS";
+    form.querySelector("[data-batch-title]").textContent = mode === "REPROCESS" ? "Reprocessar apólices" : mode === "INITIALIZE" ? "Configurar data inicial" : "Processar apólices";
+    form.querySelector("[data-batch-target-label]").textContent = mode === "INITIALIZE" ? "Primeiro dia aberto" : mode === "REPROCESS" ? "Data final" : "Processar até";
+    form.querySelector("[data-batch-help]").textContent = mode === "REPROCESS" ? "O intervalo será apagado e reconstruído, sem versões paralelas." : mode === "INITIALIZE" ? "Somente apólices ainda não iniciadas serão configuradas." : "Cada apólice começará no próprio dia aberto.";
+    document.getElementById("processing-batch").showModal();
+  });
+  if (document.querySelector("[data-processing-poll]")) {
+    window.setTimeout(function () { location.reload(); }, 2000);
+  }
+
   // Filtro que se aplica sozinho: select com data-autosubmit envia o formulário ao mudar.
   // Campo vazio não vai para o link (fica "?currency=EUR", não "?currency=EUR&situation=").
   document.addEventListener("change", function (event) {

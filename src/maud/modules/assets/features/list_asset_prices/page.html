@@ -1,4 +1,4 @@
-{% extends "web/base.html" %}
+{% extends "web/base.html" %}{% load display %}
 {% block title %}Preços de ativos{% endblock %}
 {% block crumb %}Cadastros / <span>Preços de ativos</span>{% endblock %}
 {% block content %}
@@ -18,7 +18,7 @@
   <button class="btn" type="submit">Filtrar</button>
 </form>
 <div class="registration-table-wrap"><table class="registration-table"><thead><tr><th>Data</th><th>Ativo</th><th>Identificador</th><th>Tipo</th><th>Preço</th><th>Moeda</th><th>Ação</th></tr></thead><tbody>
-{% for row in rows %}<tr><td>{{ row.item.price_date|date:"d/m/Y" }}</td><td>{{ row.item.asset.name }}<small>{{ row.item.asset.short_name }}</small></td><td>{% if row.identifier %}{{ row.identifier.value }}<small>{{ row.identifier.get_identifier_type_display }}</small>{% else %}—{% endif %}</td><td>{{ row.item.get_price_type_display }}</td><td>{{ row.item.price }}</td><td>{{ row.item.currency_id }}</td><td>{% if can_change %}<a class="link" href="{% url 'assets_prices_edit' row.item.id %}">Abrir →</a>{% else %}—{% endif %}</td></tr>{% empty %}<tr><td colspan="7">Nenhum preço encontrado para os filtros informados.</td></tr>{% endfor %}
+{% for row in rows %}<tr><td>{{ row.item.price_date|date:"d/m/Y" }}</td><td>{{ row.item.asset.name }}<small>{{ row.item.asset.short_name }}</small></td><td>{% if row.identifier %}{{ row.identifier.value }}<small>{{ row.identifier.get_identifier_type_display }}</small>{% else %}—{% endif %}</td><td>{{ row.item.get_price_type_display }}</td><td>{{ row.item.price|display_number }}</td><td>{{ row.item.currency_id }}</td><td>{% if can_change %}<a class="link" href="{% url 'assets_prices_edit' row.item.id %}">Abrir →</a>{% else %}—{% endif %}</td></tr>{% empty %}<tr><td colspan="7">Nenhum preço encontrado para os filtros informados.</td></tr>{% endfor %}
 </tbody></table></div>
 <nav class="registration-toolbar" aria-label="Paginação"><span class="msg">{{ page.paginator.count }} registros · Página {{ page.number }} de {{ page.paginator.num_pages }}</span><span class="grow"></span>{% if page.has_previous %}<a class="btn" href="?{{ page_query }}&amp;page={{ page.previous_page_number }}">Anterior</a>{% endif %}{% if page.has_next %}<a class="btn" href="?{{ page_query }}&amp;page={{ page.next_page_number }}">Próxima</a>{% endif %}</nav>
 {% endblock %}

@@ -365,12 +365,24 @@ def _process_day(run: ProcessingRun, on: date, *, advance: bool) -> DailyClosing
     return closing
 
 
-def execute(command: ProcessDailyRangeCommand) -> ProcessingRun:
+def _new_run(
+    command: ProcessDailyRangeCommand, *, status: str = ProcessingRun.Status.RUNNING
+) -> ProcessingRun:
     policy = policy_view(command.policy_id)
     if policy is None:
         raise NotFoundError("Apólice não encontrada.", code="policy_not_found")
     state = processing_state(command.policy_id)
+    if ProcessingRun.objects.filter(
+        policy_id=command.policy_id,
+        status__in=[ProcessingRun.Status.QUEUED, ProcessingRun.Status.RUNNING],
+    ).exists():
+        raise DomainError(
+            "A apólice já possui processamento aguardando ou em andamento.",
+            code="processing_already_active",
+        )
     if command.reprocessing:
+        if state is None:
+            raise DomainError("Configure o primeiro dia da apólice.", code="processing_not_started")
         if not command.reason.strip():
             raise DomainError(
                 "Informe o motivo do reprocessamento.", code="reprocessing_reason_required"
@@ -398,10 +410,18 @@ def execute(command: ProcessDailyRangeCommand) -> ProcessingRun:
         target_date=command.target_date,
         reason=command.reason.strip(),
         created_by_id=command.actor_id,
+        status=status,
     )
+    return run
+
+
+def _execute_run(run: ProcessingRun) -> ProcessingRun:
+    days = business_days(run.start_date, run.target_date)
+    run.status = ProcessingRun.Status.RUNNING
+    run.save(update_fields=["status"])
     try:
         for day in days:
-            _process_day(run, day, advance=mode == ProcessingRun.Mode.NORMAL)
+            _process_day(run, day, advance=run.mode == ProcessingRun.Mode.NORMAL)
             run.last_completed_date = day
             run.save(update_fields=["last_completed_date"])
     except (DomainError, NotFoundError, RuntimeError) as error:
@@ -418,3 +438,22 @@ def execute(command: ProcessDailyRangeCommand) -> ProcessingRun:
     run.finished_at = timezone.now()
     run.save(update_fields=["status", "finished_at"])
     return run
+
+
+def execute(command: ProcessDailyRangeCommand) -> ProcessingRun:
+    return _execute_run(_new_run(command))
+
+
+def enqueue(command: ProcessDailyRangeCommand) -> ProcessingRun:
+    """Valida e persiste uma execução para o Worker, sem bloquear a requisição web."""
+    return _new_run(command, status=ProcessingRun.Status.QUEUED)
+
+
+def execute_next_queued() -> ProcessingRun | None:
+    """Executa a solicitação mais antiga ainda não iniciada."""
+    run = (
+        ProcessingRun.objects.filter(status=ProcessingRun.Status.QUEUED)
+        .order_by("created_at")
+        .first()
+    )
+    return _execute_run(run) if run else None

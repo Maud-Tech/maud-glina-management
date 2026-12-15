@@ -16,6 +16,7 @@ class ProcessingRun(models.Model):
         REPROCESS = "REPROCESS", "Reprocessamento"
 
     class Status(models.TextChoices):
+        QUEUED = "QUEUED", "Aguardando"
         RUNNING = "RUNNING", "Em andamento"
         COMPLETED = "COMPLETED", "Concluída"
         FAILED = "FAILED", "Interrompida"

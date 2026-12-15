@@ -23,10 +23,10 @@ from maud.modules.products.display import (
     DIMENSIONS,
     FLOW_TERMS,
     PROFILE_TERMS,
+    fixed_number,
     limit_rows,
     limit_target_options,
     missing_to_publish,
-    number,
     parse_decimal,
     parse_int,
     term_rows,
@@ -173,7 +173,7 @@ def initial_values(mandate: Mandate) -> dict[str, Any]:
         "min_balance_amount",
     ):
         value = getattr(mandate, name)
-        values[name] = "" if value is None else number(value)
+        values[name] = "" if value is None else fixed_number(value)
     return values
 
 

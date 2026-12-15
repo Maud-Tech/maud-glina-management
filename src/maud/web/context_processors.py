@@ -8,6 +8,7 @@ from django.contrib.staticfiles import finders
 from django.http import HttpRequest
 
 from maud.modules.branding.api import BrandingView, current_branding
+from maud.shared.presentation import decimal_places
 from maud.web.navigation import VisibleGroup, menu_for
 
 THEME_COOKIE = "theme"
@@ -32,6 +33,7 @@ class Shell:
     theme: str
     menu: tuple[VisibleGroup, ...]
     asset_version: str
+    decimal_places: int
 
 
 def shell(request: HttpRequest) -> dict[str, Shell]:
@@ -43,5 +45,6 @@ def shell(request: HttpRequest) -> dict[str, Shell]:
             theme=theme if theme in THEMES else THEMES[0],
             menu=menu,
             asset_version=asset_version(),
+            decimal_places=decimal_places(),
         )
     }

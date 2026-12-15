@@ -25,6 +25,8 @@ Não tem model nem regra de negócio. Lê dos módulos só pelo `api.py` deles.
   permissão de quem pode abrir. `Análise` reúne Métricas, Posições e Extrato. Grupo novo leva um
   `icon` (nome do ícone Tabler).
 - `context_processors.py`: toda tela recebe `shell` (identidade da gestora, tema, menu).
+- `middleware.py`: lê do navegador a quantidade de casas decimais e a disponibiliza somente
+  durante a renderização da requisição.
 - `views.py`, `urls.py`: entrar, sair, painel.
 - `static/web/app.css`: todos os componentes. Tela não traz CSS próprio.
 - `static/web/app.js`: troca de tema, prévia da cor, menu recolhível, confirmação (`data-dialog`), linhas repetidas (`data-row-add`/`data-row-remove`) e alvo do limite filtrado pela dimensão.
@@ -33,6 +35,7 @@ Não tem model nem regra de negócio. Lê dos módulos só pelo `api.py` deles.
 ## Invariantes
 - Tela grava só pelo handler da slice, nunca direto no model.
 - Tema (`dark`/`light`) é escolha de cada pessoa, num cookie; valor desconhecido vira `dark`.
+- Casas decimais (0 a 12) também são escolha do navegador; mudar afeta apenas texto exibido.
 - Toda tela exige login, menos entrar e as imagens da gestora.
 - `app.css` e `app.js` vão com `?v=` (data de modificação): o navegador não usa cópia velha.
 - Conteúdo com no máximo 1200px, centralizado em telas grandes.

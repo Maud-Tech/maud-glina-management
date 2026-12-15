@@ -17,6 +17,8 @@ camadas. Vários custodiantes não exigem campo adicional: cada conta já possui
 - `DailyClosing` é único por apólice e data e nasce `PRELIMINARY`.
 - Processamento em período confirma cada útil numa transação própria; a primeira falha interrompe
   os dias seguintes sem desfazer os anteriores.
+- A tela unificada enfileira até 100 apólices; o Worker consome uma execução por segundo e uma
+  falha não impede as solicitações das outras apólices.
 - Reprocessar exige início, alvo e motivo. Cada dia é apagado e reconstruído na mesma transação;
   se falhar, o resultado anterior daquele dia e dos posteriores permanece.
 - Reprocessamento histórico não move o cursor operacional das boletas.
@@ -39,6 +41,8 @@ _(vazia até outro módulo precisar consultar posições)_
   os efeitos das boletas e os preços necessários.
 - `process_daily_range`: processa vários úteis ou reconstrói um intervalo inclusivo, preservando
   atomicidade por dia e registrando a causa real da primeira falha.
+- `enqueue_processing_batch`: configura a data inicial ou enfileira processamento/reprocessamento
+  para várias apólices, validando cada uma independentemente.
 - `close_and_process_day`: fecha o único dia aberto, calcula o fechamento e abre o próximo útil.
 - `view_product_metrics`: consulta PL, quantidade de cotas, cota e retorno num período.
 - `view_policy_holdings`: consulta a fotografia por conta e lote, separando ativos investidos,
@@ -46,11 +50,14 @@ _(vazia até outro módulo precisar consultar posições)_
 - `view_policy_statement`: consulta os efeitos econômicos processados num período.
 
 ## Telas
-- `/processing/`: fila de apólices com busca, estado, moeda, paginação e indicadores; abrir uma linha
-  mostra a conferência real do dia corrente e preserva os filtros ao voltar.
+- `/processing/`: fila unificada com seleção múltipla, último fechamento, dia aberto, dias
+  pendentes, progresso e erro; abrir uma linha mostra a conferência real do dia corrente.
 - `/analysis/metrics/`: série de PL, cotas, cota e retorno por apólice e período.
 - `/analysis/positions/`: posição processada por apólice, data, conta, custodiante e lote.
 - `/analysis/statement/`: extrato econômico por período, conta e tipo de movimento.
 
 ## domain/
 - `business_calendar.py`: dias úteis e feriados do calendário BR ANBIMA, padrão inicial.
+
+## Worker
+- `jobs.py`: consome a execução `QUEUED` mais antiga; o agendamento fica em `maud/jobs/schedule.py`.

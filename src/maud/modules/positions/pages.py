@@ -3,6 +3,7 @@
 from django.urls import path
 
 from maud.modules.positions.features.close_and_process_day.page import close_and_process_day
+from maud.modules.positions.features.enqueue_processing_batch.page import enqueue_processing_batch
 from maud.modules.positions.features.preview_daily_processing.page import daily_processing
 from maud.modules.positions.features.process_daily_range.page import process_range
 from maud.modules.positions.features.view_policy_holdings.page import policy_holdings
@@ -11,6 +12,11 @@ from maud.modules.positions.features.view_product_metrics.page import product_me
 
 urlpatterns = [
     path("processing/", daily_processing, name="positions_daily_processing"),
+    path(
+        "processing/batch/",
+        enqueue_processing_batch,
+        name="positions_enqueue_batch",
+    ),
     path(
         "processing/<uuid:policy_id>/run/",
         process_range,

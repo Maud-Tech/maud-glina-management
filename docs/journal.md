@@ -15,6 +15,16 @@ Modelo:
 
 ---
 
+## 2026-12-15 · positions, web · processamento unificado e precisão visual
+- **O que mudou:** a fila permite selecionar até 100 apólices, configurar o primeiro dia e
+  enfileirar processamento ou reprocessamento. O Worker executa cada calendário separadamente e a
+  tela acompanha estados e erros. A barra superior controla de 0 a 12 casas decimais exibidas.
+- **Por quê:** operar muitos calendários numa única tela e evitar números sempre apresentados com
+  8 ou 12 casas, sem perder a precisão econômica armazenada.
+- **Pendente / atenção:** o Worker precisa estar ativo em produção. `ProcessingRun.Status` e as
+  fachadas de `transactions` mudaram; não há migration no git conforme a política do projeto.
+- **Autor:** Felipe (+ IA)
+
 ## 2026-12-14 · positions, transactions, web · fechamento calculado e telas de análise
 - **O que mudou:** fechar o dia pela tela de Boletas agora calcula o fechamento e só então abre o
   próximo útil. O novo grupo Análise traz Métricas, Posições e Extrato, com PL, cotas, retorno,

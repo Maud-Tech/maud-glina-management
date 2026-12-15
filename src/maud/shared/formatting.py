@@ -5,13 +5,16 @@ from decimal import Decimal, InvalidOperation
 
 from django.utils import timezone
 
+from maud.shared.presentation import decimal_places
+
 EMPTY = "—"
 
 
-def number(value: Decimal | int | None, places: int = 2) -> str:
+def number(value: Decimal | int | None, places: int | None = None) -> str:
     """1234.5 → "1.234,50"."""
     if value is None:
         return EMPTY
+    places = decimal_places()
     text = f"{Decimal(value):,.{places}f}"
     return text.replace(",", "_").replace(".", ",").replace("_", ".")
 
