@@ -285,9 +285,11 @@
       quotationField.hidden = !(openFund && !transfer);
       ticketForm.querySelector('[data-value-field="unit_price"]').hidden = transfer || openFund;
       ticketForm.querySelector('[data-value-field="financial_amount"]').hidden = transfer;
+      ticketForm.querySelector("[data-settlement-account]").hidden = !transfer;
       ticketForm.querySelector("[data-trade-values-help]").textContent = openFund ? "Em fundo aberto, quantidade e PU podem permanecer pendentes até a cotização." : transfer ? "A quantidade será retirada da conta de origem e creditada na conta de destino." : "Informe quaisquer dois valores entre Quantidade, PU e Financeiro; o terceiro será calculado. O servidor confere novamente ao salvar.";
       ticketForm.querySelector("[data-primary-account-label]").textContent = transfer ? "Conta de origem" : "Conta";
-      ticketForm.querySelector("[data-settlement-account-label]").textContent = transfer ? "Conta de destino" : "Conta de liquidação";
+      ticketForm.querySelector("[data-settlement-account-label]").textContent = "Conta de destino";
+      if (!transfer) settlementAccount.value = account.value;
       updateAvailability(); updateSummary();
     }
     function calculateFromTwo(changed) {
@@ -320,7 +322,7 @@
       [quantity, unitPrice, financial].forEach(function (field) { field.value = ""; }); applyMode();
     });
     [[quantity, "quantity"], [unitPrice, "unit_price"], [financial, "financial_amount"]].forEach(function (entry) { entry[0].addEventListener("input", function () { calculateFromTwo(entry[1]); updateSummary(); }); });
-    account.addEventListener("change", updateAvailability); settlementDate?.addEventListener("change", updateSummary);
+    account.addEventListener("change", function () { if (type.value !== "TRANSFER") settlementAccount.value = account.value; updateAvailability(); }); settlementDate?.addEventListener("change", updateSummary);
     if (!type.value) type.value = "BUY"; applyMode();
   }
 

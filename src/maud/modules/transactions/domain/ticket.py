@@ -214,6 +214,11 @@ def _validate_trade(
         )
     asset_leg = assets[0]
     cash_leg = cash[0]
+    if asset_leg.account_id != cash_leg.account_id:
+        raise DomainError(
+            "A conta do ativo e da liquidação deve ser a mesma.",
+            code="ticket_trade_account_mismatch",
+        )
     if asset_leg.asset_id in open_ended_fund_ids:
         _validate_open_fund_trade(data, ticket_type, asset_leg, cash_leg)
         return

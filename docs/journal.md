@@ -18,7 +18,8 @@ Modelo:
 ## 2026-12-15 · assets, transactions, positions · boleta adaptativa e busca universal
 - **O que mudou:** o cadastro de boletas busca ativos por nome, código, ticker ou identificador,
   adapta os campos à operação e ao ativo e calcula quantidade, PU ou financeiro a partir dos
-  outros dois. A listagem filtra vários ativos e a venda mostra a posição do último fechamento.
+  outros dois. Compra e venda usam uma única conta para ativo e liquidação; transferência mantém
+  origem e destino. A listagem filtra vários ativos e a venda mostra a posição do último fechamento.
 - **Por quê:** reduzir o preenchimento técnico por pernas e tornar a operação compatível com as
   diferenças entre ativos negociáveis, transferências e fundos abertos.
 - **Pendente / atenção:** a posição disponível é uma referência do último fechamento; o

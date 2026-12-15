@@ -211,6 +211,7 @@ class TicketForm(forms.Form):
                         "leg_1_asset", "Cadastre o ativo de caixa da moeda antes de boletar."
                     )
                 else:
+                    cleaned["leg_2_account"] = cleaned.get("leg_1_account")
                     cleaned["leg_2_asset"] = str(cash_id)
                     cleaned["leg_2_quantity"] = (
                         None
@@ -219,8 +220,6 @@ class TicketForm(forms.Form):
                     )
                     cleaned["leg_2_unit_price"] = None
                     cleaned["leg_2_financial_amount"] = financial
-                if not cleaned.get("leg_2_account"):
-                    self.add_error("leg_2_account", "Informe a conta de liquidação.")
         second = [cleaned.get("leg_2_account"), cleaned.get("leg_2_asset")]
         if any(value not in (None, "") for value in second) and not all(
             value not in (None, "") for value in second
@@ -247,5 +246,6 @@ FIELD_BY_CODE = {
     "ticket_price_invalid": "leg_1_unit_price",
     "ticket_financial_invalid": "leg_1_financial_amount",
     "ticket_financial_mismatch": "leg_1_financial_amount",
+    "ticket_trade_account_mismatch": "leg_1_account",
     "processing_not_open": "operation_date",
 }

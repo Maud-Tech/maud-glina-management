@@ -13,6 +13,8 @@ Depende de `products` para a apólice, `accounts` para as contas e `assets` para
 - Caixa é um `CashAsset`, nunca ativo nulo.
 - Compra e venda têm uma perna de ativo e uma de caixa; transferência tem o mesmo ativo em contas
   diferentes e quantidades opostas.
+- Na compra e na venda, as pernas de ativo e caixa usam obrigatoriamente a mesma conta. Somente a
+  transferência possui conta de origem e conta de destino distintas.
 - Aporte e resgate são tipos da boleta: uma perna de caixa; `policy_share_quantity` pode chegar
   preenchida por compatibilidade, mas o processamento recalcula e substitui o valor pela cota de D-1.
 - Fundo aberto usa `quotation_date`. A aplicação pode aguardar quantidade e o resgate pode aguardar
