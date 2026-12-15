@@ -24,6 +24,8 @@ Depende de: `entities` para moedas, países e entidades que exercem papéis no c
 ## Fachada (api.py)
 - `asset_views`: dados simples dos ativos pedidos, incluindo se o ativo é um fundo aberto, para
   validações de boletas sem expor o ORM.
+- `search_asset_options`: busca operacional por nome, código, ticker ou identificador, com família,
+  moeda e vencimento para autocompletes.
 
 ## Slices
 - `list_asset_prices`: consulta autenticada por data exata, UUID e ISIN; com tipo explícito é

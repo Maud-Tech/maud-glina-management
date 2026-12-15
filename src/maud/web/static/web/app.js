@@ -155,6 +155,175 @@
     if (event.target.matches("[data-limit-dimension]")) filterTargets(event.target);
   });
 
+  // Busca universal de ativos, compartilhada pelo filtro e pelo formulário de boletas.
+  function assetMeta(asset) {
+    const identifiers = (asset.identifiers || []).slice(0, 2).map(function (item) { return item.value; });
+    return [asset.ticker, ...identifiers, asset.currency, asset.maturity_date ? "venc. " + asset.maturity_date : null].filter(Boolean).join(" · ");
+  }
+  function addAssetChip(root, asset) {
+    if (root.querySelector('[data-selected-asset="' + asset.id + '"]')) return;
+    const hidden = document.createElement("input");
+    hidden.type = "hidden"; hidden.name = "asset"; hidden.value = asset.id;
+    hidden.dataset.selectedAsset = asset.id; root.appendChild(hidden);
+    const chip = document.createElement("button");
+    chip.type = "button"; chip.className = "asset-chip"; chip.dataset.removeAsset = asset.id;
+    chip.append(asset.short_name + " ");
+    const close = document.createElement("span"); close.setAttribute("aria-hidden", "true"); close.textContent = "×";
+    chip.appendChild(close); root.querySelector("[data-asset-chips]").appendChild(chip);
+  }
+  function selectAsset(root, asset, initial) {
+    const form = root.closest("[data-ticket-form]");
+    if (form && form.dataset.familyLock && form.dataset.familyLock !== asset.family && !initial) {
+      const search = root.querySelector("[data-asset-search]");
+      search.setCustomValidity("Para mudar a família do ativo, exclua a boleta e crie outra.");
+      search.reportValidity(); return;
+    }
+    if (root.dataset.multiple === "true") addAssetChip(root, asset);
+    else {
+      const select = document.getElementById(root.dataset.targetSelect);
+      if (select) {
+        if (!Array.from(select.options).some(function (option) { return option.value === asset.id; })) {
+          select.add(new Option(asset.short_name + " · " + asset.name, asset.id));
+        }
+        select.value = asset.id;
+      }
+      const summary = form && form.querySelector("[data-selected-asset-summary]");
+      if (summary) {
+        summary.hidden = false;
+        summary.querySelector("[data-selected-asset-name]").textContent = asset.short_name + " · " + asset.name;
+        summary.querySelector("[data-selected-asset-meta]").textContent = asset.family_label + " · " + assetMeta(asset);
+      }
+      root.dispatchEvent(new CustomEvent("asset-selected", { bubbles: true, detail: { asset: asset, initial: initial } }));
+    }
+    const search = root.querySelector("[data-asset-search]");
+    search.value = ""; search.setCustomValidity("");
+    root.querySelector("[data-asset-results]").hidden = true;
+  }
+  function renderAssetResults(root, assets) {
+    const results = root.querySelector("[data-asset-results]");
+    results.replaceChildren();
+    assets.forEach(function (asset) {
+      const button = document.createElement("button"); button.type = "button"; button.className = "asset-result";
+      const main = document.createElement("span"); const name = document.createElement("strong");
+      name.textContent = asset.short_name + " · " + asset.name; const meta = document.createElement("small");
+      meta.textContent = assetMeta(asset); main.append(name, meta);
+      const family = document.createElement("span"); family.textContent = asset.family_label;
+      button.append(main, family); button.addEventListener("click", function () { selectAsset(root, asset, false); });
+      results.appendChild(button);
+    });
+    if (!assets.length) { const empty = document.createElement("div"); empty.className = "msg"; empty.textContent = "Nenhum ativo encontrado."; results.appendChild(empty); }
+    results.hidden = false;
+  }
+  document.querySelectorAll("[data-asset-autocomplete]").forEach(function (autocomplete) {
+    const input = autocomplete.querySelector("[data-asset-search]");
+    const searchUrl = autocomplete.dataset.searchUrl || autocomplete.closest("[data-ticket-form]")?.dataset.searchUrl;
+    let timer = null; let controller = null;
+    function load(parameters, initial) {
+      if (!searchUrl) return;
+      if (controller) controller.abort(); controller = new AbortController();
+      fetch(searchUrl + "?" + parameters, { signal: controller.signal, headers: { "X-Requested-With": "XMLHttpRequest" } })
+        .then(function (response) { return response.ok ? response.json() : Promise.reject(); })
+        .then(function (payload) {
+          if (initial && payload.results.length) selectAsset(autocomplete, payload.results[0], true);
+          else renderAssetResults(autocomplete, payload.results);
+        }).catch(function (error) { if (error && error.name !== "AbortError") renderAssetResults(autocomplete, []); });
+    }
+    input.addEventListener("input", function () {
+      input.setCustomValidity(""); clearTimeout(timer);
+      if (input.value.trim().length < 2) { autocomplete.querySelector("[data-asset-results]").hidden = true; return; }
+      timer = setTimeout(function () { load("q=" + encodeURIComponent(input.value.trim()), false); }, 180);
+    });
+    const target = autocomplete.dataset.targetSelect && document.getElementById(autocomplete.dataset.targetSelect);
+    if (target && target.value) load("id=" + encodeURIComponent(target.value), true);
+  });
+  document.addEventListener("click", function (event) {
+    const remove = event.target.closest("[data-remove-asset]");
+    if (remove) {
+      const root = remove.closest("[data-asset-autocomplete]");
+      root.querySelector('[data-selected-asset="' + remove.dataset.removeAsset + '"]')?.remove(); remove.remove();
+    }
+  });
+
+  // Formulário adaptativo: calcula o terceiro valor e monta as pernas sem expor sua estrutura.
+  const ticketForm = document.querySelector("[data-ticket-form]");
+  if (ticketForm) {
+    const type = ticketForm.querySelector("[data-ticket-type]");
+    const quantity = document.getElementById("id_leg_1_quantity");
+    const unitPrice = document.getElementById("id_leg_1_unit_price");
+    const financial = document.getElementById("id_leg_1_financial_amount");
+    const account = document.getElementById("id_leg_1_account");
+    const settlementAccount = document.getElementById("id_leg_2_account");
+    const settlementDate = document.getElementById("id_settlement_date");
+    const quotationField = ticketForm.querySelector("[data-quotation-field]");
+    const selectedSummary = ticketForm.querySelector("[data-selected-asset-summary]");
+    let selectedAsset = null; let lastEdited = [];
+    function parseDecimal(raw) {
+      let value = String(raw || "").trim().replace(/\s/g, "");
+      if (value.includes(",")) value = value.replace(/\./g, "").replace(",", ".");
+      const parsed = Number(value); return Number.isFinite(parsed) ? Math.abs(parsed) : null;
+    }
+    function formatDecimal(value, places) { return value.toFixed(places); }
+    function updateSummary() {
+      ticketForm.querySelector("[data-summary-asset]").textContent = selectedAsset ? selectedAsset.short_name : "—";
+      const labels = { BUY: "Compra", SELL: "Venda", TRANSFER: "Transferência", CONTRIBUTION: "Aporte", REDEMPTION: "Resgate" };
+      const amount = financial && financial.value ? " · " + selectedAsset?.currency + " " + financial.value : "";
+      ticketForm.querySelector("[data-summary-movement]").textContent = (labels[type.value] || "—") + amount;
+      ticketForm.querySelector("[data-summary-settlement]").textContent = settlementDate?.value || "—";
+    }
+    function updateAvailability() {
+      const target = ticketForm.querySelector("[data-available-position]"); target.textContent = "";
+      if (type.value !== "SELL" || !selectedAsset || !account.value || !ticketForm.dataset.positionUrl) return;
+      const params = new URLSearchParams({ account: account.value, asset: selectedAsset.id });
+      fetch(ticketForm.dataset.positionUrl + "?" + params.toString())
+        .then(function (response) { return response.ok ? response.json() : Promise.reject(); })
+        .then(function (payload) { target.textContent = "Disponível em " + (payload.position_date || "posição ainda não processada") + ": " + payload.quantity; })
+        .catch(function () { target.textContent = "Não foi possível consultar a posição disponível."; });
+    }
+    function applyMode() {
+      ticketForm.querySelectorAll("[data-ticket-type-option]").forEach(function (button) { button.classList.toggle("selected", button.dataset.ticketTypeOption === type.value); });
+      const transfer = type.value === "TRANSFER"; const openFund = Boolean(selectedAsset?.is_open_ended_fund);
+      quotationField.hidden = !(openFund && !transfer);
+      ticketForm.querySelector('[data-value-field="unit_price"]').hidden = transfer || openFund;
+      ticketForm.querySelector('[data-value-field="financial_amount"]').hidden = transfer;
+      ticketForm.querySelector("[data-trade-values-help]").textContent = openFund ? "Em fundo aberto, quantidade e PU podem permanecer pendentes até a cotização." : transfer ? "A quantidade será retirada da conta de origem e creditada na conta de destino." : "Informe quaisquer dois valores entre Quantidade, PU e Financeiro; o terceiro será calculado. O servidor confere novamente ao salvar.";
+      ticketForm.querySelector("[data-primary-account-label]").textContent = transfer ? "Conta de origem" : "Conta";
+      ticketForm.querySelector("[data-settlement-account-label]").textContent = transfer ? "Conta de destino" : "Conta de liquidação";
+      updateAvailability(); updateSummary();
+    }
+    function calculateFromTwo(changed) {
+      if (!selectedAsset || selectedAsset.is_open_ended_fund || !["BUY", "SELL"].includes(type.value)) return;
+      lastEdited = lastEdited.filter(function (item) { return item !== changed; }); lastEdited.push(changed);
+      if (lastEdited.length > 2) lastEdited.shift(); if (lastEdited.length < 2) return;
+      const fields = { quantity: quantity, unit_price: unitPrice, financial_amount: financial };
+      const targetName = ["quantity", "unit_price", "financial_amount"].find(function (name) { return !lastEdited.includes(name); });
+      const q = parseDecimal(quantity.value), p = parseDecimal(unitPrice.value), f = parseDecimal(financial.value); let result = null;
+      if (targetName === "financial_amount" && q !== null && p !== null) result = q * p;
+      if (targetName === "unit_price" && q && f !== null) result = f / q;
+      if (targetName === "quantity" && p && f !== null) result = f / p;
+      if (result === null || !Number.isFinite(result)) return;
+      fields[targetName].value = formatDecimal(result, targetName === "financial_amount" ? 2 : 12);
+      ticketForm.querySelectorAll("[data-calculation-message]").forEach(function (message) { message.textContent = ""; message.classList.remove("calculated"); });
+      const message = ticketForm.querySelector('[data-calculation-message="' + targetName + '"]'); message.textContent = "Calculado automaticamente"; message.classList.add("calculated");
+      updateSummary();
+    }
+    ticketForm.querySelectorAll("[data-ticket-type-option]").forEach(function (button) { button.addEventListener("click", function () { type.value = button.dataset.ticketTypeOption; applyMode(); }); });
+    ticketForm.addEventListener("asset-selected", function (event) {
+      selectedAsset = event.detail.asset;
+      if (!event.detail.initial) {
+        [quantity, unitPrice, financial, document.getElementById("id_quotation_date")].forEach(function (field) { if (field) field.value = ""; }); lastEdited = [];
+      }
+      applyMode();
+    });
+    ticketForm.querySelector("[data-change-asset]")?.addEventListener("click", function () {
+      document.getElementById("id_leg_1_asset").value = ""; selectedAsset = null; selectedSummary.hidden = true;
+      const search = ticketForm.querySelector("[data-asset-search]"); search.value = ""; search.focus();
+      [quantity, unitPrice, financial].forEach(function (field) { field.value = ""; }); applyMode();
+    });
+    [[quantity, "quantity"], [unitPrice, "unit_price"], [financial, "financial_amount"]].forEach(function (entry) { entry[0].addEventListener("input", function () { calculateFromTwo(entry[1]); updateSummary(); }); });
+    account.addEventListener("change", updateAvailability); settlementDate?.addEventListener("change", updateSummary);
+    if (!type.value) type.value = "BUY"; applyMode();
+  }
+
   // Tema: cada pessoa escolhe; fica num cookie para o servidor já mandar a página certa.
   document.addEventListener("click", function (event) {
     const button = event.target.closest("[data-theme-toggle]");

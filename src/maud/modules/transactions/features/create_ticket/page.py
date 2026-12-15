@@ -125,6 +125,8 @@ def ticket_new(request: HttpRequest) -> HttpResponse:
             "cancel_url": list_url(policy_id),
             "read_only": not can_create,
             "title": "Nova boleta",
+            "availability_url": reverse("positions_available_position", args=[policy_id]),
+            "asset_family_lock": "",
         },
         status=422 if form.errors else 200,
     )

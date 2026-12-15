@@ -51,10 +51,13 @@ Depende de `products` para a apólice, `accounts` para as contas e `assets` para
 
 ## Telas
 - `/transactions/`: seleciona a apólice, mostra o dia corrente e filtra as boletas; a conta padrão
-  de aportes e resgates é configurada na tela de Contas. Não abre, fecha nem processa dias: apenas
+  de aportes e resgates é configurada na tela de Contas. O filtro de ativo busca por nome, código,
+  ticker ou identificador e aceita múltiplas escolhas. Não abre, fecha nem processa dias: apenas
   informa o calendário e aponta para o menu de Processamento.
 - `/transactions/new/` e o detalhe da boleta: criam, consultam e editam pelo mesmo handler da API;
-  dia fechado ou ausência da permissão de alteração deixa o formulário somente para leitura.
+  dia fechado ou ausência da permissão de alteração deixa o formulário somente para leitura. O
+  formulário adapta datas e valores ao ativo, calcula o terceiro valor entre quantidade, PU e
+  financeiro e mantém aporte/resgate fora da criação manual.
 
 ## domain/
 - `ticket.py`: tipos, formatos e validações puras de boletas e transições do processamento.

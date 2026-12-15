@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 from datetime import date, timedelta
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from enum import StrEnum
 from uuid import UUID
 
@@ -44,6 +44,61 @@ class TicketData:
     settlement_date: date
     policy_share_quantity: Decimal | None
     legs: tuple[LegData, ...]
+
+
+@dataclass(frozen=True)
+class TradeValues:
+    quantity: Decimal | None
+    unit_price: Decimal | None
+    financial_amount: Decimal | None
+    calculated_field: str | None
+
+
+def complete_trade_values(
+    quantity: Decimal | None,
+    unit_price: Decimal | None,
+    financial_amount: Decimal | None,
+) -> TradeValues:
+    """Completa o terceiro valor da negociação e confere arredondamento monetário."""
+    quantity = abs(quantity) if quantity is not None else None
+    unit_price = abs(unit_price) if unit_price is not None else None
+    financial_amount = abs(financial_amount) if financial_amount is not None else None
+    present = sum(value is not None for value in (quantity, unit_price, financial_amount))
+    if present < 2:
+        return TradeValues(quantity, unit_price, financial_amount, None)
+    if quantity == 0 or unit_price == 0:
+        return TradeValues(quantity, unit_price, financial_amount, None)
+    money_step = Decimal("0.01")
+    precision_step = Decimal("0.000000000001")
+    if financial_amount is None and quantity is not None and unit_price is not None:
+        return TradeValues(
+            quantity,
+            unit_price,
+            (quantity * unit_price).quantize(money_step, rounding=ROUND_HALF_UP),
+            "financial_amount",
+        )
+    if unit_price is None and quantity is not None and financial_amount is not None:
+        return TradeValues(
+            quantity,
+            (financial_amount / quantity).quantize(precision_step, rounding=ROUND_HALF_UP),
+            financial_amount,
+            "unit_price",
+        )
+    if quantity is None and unit_price is not None and financial_amount is not None:
+        return TradeValues(
+            (financial_amount / unit_price).quantize(precision_step, rounding=ROUND_HALF_UP),
+            unit_price,
+            financial_amount,
+            "quantity",
+        )
+    assert quantity is not None and unit_price is not None and financial_amount is not None
+    expected = (quantity * unit_price).quantize(money_step, rounding=ROUND_HALF_UP)
+    if abs(expected - financial_amount) > money_step:
+        raise DomainError(
+            "Quantidade, PU e financeiro não correspondem entre si.",
+            code="ticket_financial_mismatch",
+        )
+    return TradeValues(quantity, unit_price, financial_amount, None)
 
 
 def validate_ticket(
@@ -169,6 +224,19 @@ def _validate_trade(
         )
     if asset_leg.quantity is None or cash_leg.quantity is None:
         raise DomainError("Informe a quantidade das duas pernas.", code="ticket_quantity_required")
+    if asset_leg.unit_price is not None:
+        completed = complete_trade_values(
+            asset_leg.quantity,
+            asset_leg.unit_price,
+            asset_leg.financial_amount or abs(cash_leg.quantity),
+        )
+        if completed.financial_amount is not None and (
+            abs(abs(cash_leg.quantity) - completed.financial_amount) > Decimal("0.01")
+        ):
+            raise DomainError(
+                "O financeiro não corresponde à perna de caixa.",
+                code="ticket_financial_mismatch",
+            )
     asset_positive = ticket_type == TransactionType.BUY
     if (asset_leg.quantity > 0) != asset_positive or (cash_leg.quantity > 0) == asset_positive:
         raise DomainError(

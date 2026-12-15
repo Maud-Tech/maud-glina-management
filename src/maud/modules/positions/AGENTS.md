@@ -60,6 +60,8 @@ _(vazia até outro módulo precisar consultar posições)_
   caixa, valores a receber e valores a pagar.
 - `view_policy_statement`: consulta os efeitos econômicos processados num período.
 - `schedule_cost_payment`: agenda o pagamento integral de uma obrigação pela conta pagadora.
+- `get_available_position`: soma os lotes do último fechamento para informar o saldo na boleta de
+  venda, sem expor os lotes ao módulo de transações.
 
 ## Telas
 - `/processing/`: fila unificada com seleção múltipla, último fechamento, dia aberto, dias

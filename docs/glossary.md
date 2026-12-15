@@ -61,6 +61,7 @@ Os termos já implementados têm nome em inglês definido. Os demais permanecem 
 | Perna da boleta | `TransactionLeg` | Efeito assinado da boleta sobre um ativo numa conta; moeda é um `CashAsset`. |
 | Data de cotização | `quotation_date` | Data em que uma aplicação ou resgate de fundo aberto recebe preço e quantidade definitivos. |
 | Origem da quantidade | `quantity_origin` | `INFORMED` quando veio na boleta; `CALCULATED` quando o processamento pode preencher e substituir no reprocessamento. |
+| Posição disponível | `AvailablePosition` | Soma dos lotes de um ativo numa conta no último fechamento corrente, exibida como referência antes de uma venda. |
 | Estado do processamento | `PolicyProcessingState` | Uma linha por apólice com a data corrente e estado `OPEN` ou `CLOSED`; avança sem pular datas. |
 | Aporte | `CONTRIBUTION` | Boleta que aumenta o caixa da apólice e a quantidade de cotas emitidas. |
 | Resgate | `REDEMPTION` | Boleta que reduz o caixa da apólice e a quantidade de cotas emitidas. |

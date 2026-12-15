@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nova boleta adaptativa · Protótipo</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#fff;color:#0a161a;font:14px Inter,Arial,sans-serif}.shell{display:grid;grid-template-columns:244px 1fr;min-height:100vh}.side{background:#f5f8f8;border-right:1px solid #dde4e5;padding:28px 18px}.brand{font:700 25px Jost,Arial;margin:0 10px 38px}.brand b{color:#ff6b18}.group{color:#627477;font-size:12px;font-weight:600;margin:24px 12px 8px}.nav{padding:11px 13px;border-radius:7px;color:#35494d;margin:2px 0}.nav.on{background:#ffe9dc;border-left:3px solid #ff6b18;color:#0a161a;font-weight:600}main{padding:27px 38px 96px;max-width:1420px;width:100%}.crumb{color:#627477;margin-bottom:26px}.head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:25px}h1{font:700 40px Jost,Arial;margin:0 0 7px}mark{background:#ffd8c0;color:#0a161a;padding:0 6px}.lead{color:#4b5d60;font-size:16px;margin:0}.tag{border:1px solid #b9d5cd;color:#157855;border-radius:18px;padding:7px 11px}.tag:before{content:"";display:inline-block;width:7px;height:7px;background:#1b9a70;border-radius:50%;margin-right:7px}.sec{border:1px solid #dde4e5;background:#f8fafa;padding:21px 23px;margin-top:16px}.sec h2{font:600 18px Jost;margin:0 0 18px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px}.grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}.full{grid-column:1/-1}.f{position:relative}.f label{display:block;font-size:14px;margin-bottom:7px}.in{width:100%;height:48px;border:1px solid #bfcdd0;border-radius:6px;background:#fff;color:#0a161a;padding:0 13px;font:15px Inter,Arial}.in.focus{border:2px solid #ff6b18;padding-left:12px}.help{color:#65777a;font-size:12.5px;margin-top:6px}.operation{display:flex;gap:8px}.pill{border:1px solid #bfcdd0;border-radius:22px;padding:10px 16px;background:#fff}.pill.on{border-color:#ff6b18;background:#fff1e8;font-weight:600}.asset-box{position:relative}.results{position:absolute;z-index:3;left:0;right:0;top:76px;background:#fff;border:1px solid #bfcdd0;border-radius:7px;box-shadow:0 12px 26px #17343b1f;overflow:hidden}.result{padding:12px 14px;border-bottom:1px solid #e6ebec;display:flex;justify-content:space-between;gap:20px}.result:last-child{border:0}.result.on{background:#fff5ef;border-left:3px solid #ff6b18;padding-left:11px}.asset-name{font-weight:600;margin-bottom:4px}.meta{font-size:12.5px;color:#65777a}.family{white-space:nowrap;color:#4b5d60;font-size:12.5px}.selected{display:flex;justify-content:space-between;align-items:center;border-left:3px solid #ff6b18;padding:11px 13px;background:#fff4ed;margin-top:10px}.selected strong{display:block}.selected span{color:#627477;font-size:12.5px}.calc{display:flex;gap:8px;align-items:center;color:#157855;font-size:12.5px;margin-top:7px}.calc i{width:7px;height:7px;background:#1b9a70;border-radius:50%}.summary{border-left:3px solid #ff6b18;padding:5px 0 5px 18px}.summary-row{display:flex;justify-content:space-between;gap:30px;padding:7px 0;border-bottom:1px solid #e3e9ea}.summary-row:last-child{border:0}.summary-row span{color:#627477}.summary-row strong{font-variant-numeric:tabular-nums;text-align:right}.bar{position:fixed;bottom:0;left:244px;right:0;background:#fff;border-top:1px solid #dde4e5;padding:14px 38px;display:flex;justify-content:flex-end;gap:10px}.btn{border:1px solid #bfcdd0;border-radius:6px;background:#fff;color:#0a161a;padding:12px 18px;font-weight:600}.btn.primary{background:#ff6b18;border-color:#ff6b18;color:#101010}.note{display:inline-flex;gap:7px;align-items:center;color:#627477;font-size:12.5px}.note b{font-weight:600;color:#0a161a}.readonly{background:#f1f5f5}.spacer{height:126px}@media(max-width:900px){.shell{grid-template-columns:1fr}.side{display:none}main{padding:24px}.grid,.grid.three{grid-template-columns:1fr}.bar{left:0}.results{position:static;margin-top:5px}.spacer{height:0}}
+  </style>
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <div class="brand">GLINA <b>·</b> Gestão</div>
+    <div class="nav">Painel</div>
+    <div class="group">Operação e negociação</div>
+    <div class="nav on">Boletas</div><div class="nav">Processamento</div>
+    <div class="group">Cadastros</div>
+    <div class="nav">Produtos</div><div class="nav">Ativos</div><div class="nav">Contas</div><div class="nav">Prestadores</div>
+    <div class="group">Análise</div><div class="nav">Métricas</div><div class="nav">Posições</div><div class="nav">Extrato</div>
+  </aside>
+  <main>
+    <div class="crumb">Operação e negociação / Boletas / Nova boleta</div>
+    <div class="head">
+      <div><h1>Nova <mark>boleta.</mark></h1><p class="lead">Os campos se adaptam à operação e ao ativo selecionado.</p></div>
+      <span class="tag">Dia 16/12/2026 aberto</span>
+    </div>
+
+    <section class="sec">
+      <h2>Operação</h2>
+      <div class="grid">
+        <div class="f full"><label>Apólice</label><div class="in readonly" style="padding-top:14px">123 · Glina USD Global · USD</div></div>
+        <div class="f full"><label>Tipo</label><div class="operation"><span class="pill on">Compra</span><span class="pill">Venda</span><span class="pill">Transferência</span></div><div class="help">Aportes e resgates de apólice são recebidos automaticamente pelo Gateway.</div></div>
+        <div class="f"><label>Data da operação</label><div class="in" style="padding-top:14px">16/12/2026</div></div>
+        <div class="f"><label>Data de liquidação</label><div class="in" style="padding-top:14px">18/12/2026</div></div>
+      </div>
+    </section>
+
+    <section class="sec">
+      <h2>Ativo</h2>
+      <div class="asset-box">
+        <div class="f"><label>Buscar ativo</label><div class="in focus" style="padding-top:13px">treasury 10</div><div class="help">Busque por nome, código, ticker, ISIN, CNPJ ou outro identificador.</div></div>
+        <div class="results">
+          <div class="result on"><div><div class="asset-name">US Treasury Note 10Y</div><div class="meta">UST10Y · US91282CJZ59 · USD · vencimento 15/11/2036</div></div><div class="family">Renda fixa</div></div>
+          <div class="result"><div><div class="asset-name">iShares 7–10 Year Treasury Bond ETF</div><div class="meta">IEF · US4642874402 · USD</div></div><div class="family">ETF</div></div>
+          <div class="result"><div><div class="asset-name">US Treasury Note 10Y 4.25%</div><div class="meta">UST 4.25 11/34 · US91282CLW90 · USD</div></div><div class="family">Renda fixa</div></div>
+        </div>
+      </div>
+      <div class="spacer"></div>
+      <div class="selected"><div><strong>US Treasury Note 10Y</strong><span>Renda fixa · USD · preço por unidade</span></div><button class="btn">Trocar ativo</button></div>
+    </section>
+
+    <section class="sec">
+      <h2>Valores da operação</h2>
+      <div class="grid three">
+        <div class="f"><label>Quantidade</label><div class="in" style="padding-top:14px">100,00000000</div><div class="help">Informado por você</div></div>
+        <div class="f"><label>PU</label><div class="in" style="padding-top:14px">102,50000000</div><div class="help">Informado por você</div></div>
+        <div class="f"><label>Financeiro</label><div class="in readonly" style="padding-top:14px">USD 10.250,00</div><div class="calc"><i></i>Calculado: Quantidade × PU</div></div>
+        <div class="f"><label>Conta</label><div class="in" style="padding-top:14px">Custódia BTG · USD</div></div>
+        <div class="f"><label>Conta de liquidação</label><div class="in" style="padding-top:14px">Conta BTG USD · USD</div></div>
+        <div class="f"><label>Data de cotização</label><div class="in readonly" style="padding-top:14px">Não se aplica</div></div>
+      </div>
+      <div class="help" style="margin-top:16px">Ao alterar qualquer dois valores entre Quantidade, PU e Financeiro, o terceiro será recalculado. Em fundos abertos, quantidade e PU podem permanecer pendentes até a cotização.</div>
+    </section>
+
+    <section class="sec">
+      <h2>Conferência</h2>
+      <div class="grid">
+        <div class="summary">
+          <div class="summary-row"><span>Entrada</span><strong>100,00000000 UST10Y</strong></div>
+          <div class="summary-row"><span>Saída</span><strong>USD 10.250,00</strong></div>
+          <div class="summary-row"><span>Liquidação</span><strong>18/12/2026</strong></div>
+        </div>
+        <div><p class="note"><b>✓</b> Ativo e contas compatíveis com USD</p><p class="note"><b>✓</b> Dia da boleta aberto para edição</p><p class="note"><b>✓</b> Financeiro conferido com quantidade e PU</p></div>
+      </div>
+    </section>
+  </main>
+  <div class="bar"><button class="btn">Cancelar</button><button class="btn primary">Salvar boleta</button></div>
+</div>
+</body>
+</html>

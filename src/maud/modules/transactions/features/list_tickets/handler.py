@@ -13,6 +13,7 @@ class ListTicketsQuery:
     transaction_type: str | None = None
     date_from: date | None = None
     date_to: date | None = None
+    asset_ids: frozenset[UUID] = frozenset()
     include_internal: bool = False
 
 
@@ -32,4 +33,6 @@ def execute(query: ListTicketsQuery) -> list[TicketResponse]:
         tickets = tickets.filter(operation_date__gte=query.date_from)
     if query.date_to is not None:
         tickets = tickets.filter(operation_date__lte=query.date_to)
+    if query.asset_ids:
+        tickets = tickets.filter(legs__asset_id__in=query.asset_ids).distinct()
     return [ticket_response(ticket) for ticket in tickets]

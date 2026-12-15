@@ -8,7 +8,9 @@ from django.contrib.auth.decorators import login_required, permission_required
 from django.core.exceptions import PermissionDenied
 from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
+from django.urls import reverse
 
+from maud.modules.assets.api import asset_views
 from maud.modules.products.api import policy_view
 from maud.modules.transactions.domain.ticket import LegData, QuantityOrigin
 from maud.modules.transactions.features.create_ticket.page import (
@@ -111,10 +113,20 @@ def ticket_detail(request: HttpRequest, policy_id: UUID, ticket_id: UUID) -> Htt
         state and state.status == "OPEN" and ticket.operation_date >= state.processing_date
     )
     can_edit = editable_day and request.user.has_perm("transactions.change_transactionticket")
+    assets = asset_views({leg.asset_id for leg in ticket.legs})
+    primary_asset = next(
+        (assets[leg.asset_id] for leg in ticket.legs if assets[leg.asset_id].family != "CASH"),
+        assets[ticket.legs[0].asset_id],
+    )
+    asset_family_lock = primary_asset.family
     if request.method == "POST" and not can_edit:
         raise PermissionDenied
     if request.method == "POST":
-        form = TicketForm(request.POST, policy_id=ticket.policy_id)
+        form = TicketForm(
+            request.POST,
+            policy_id=ticket.policy_id,
+            asset_family_lock=asset_family_lock,
+        )
         if form.is_valid():
             try:
                 ticket = update_ticket(_command(form, request, ticket))
@@ -128,6 +140,7 @@ def ticket_detail(request: HttpRequest, policy_id: UUID, ticket_id: UUID) -> Htt
             policy_id=ticket.policy_id,
             initial=_initial(ticket),
             read_only=not can_edit,
+            asset_family_lock=asset_family_lock,
         )
     return render(
         request,
@@ -140,6 +153,8 @@ def ticket_detail(request: HttpRequest, policy_id: UUID, ticket_id: UUID) -> Htt
             "cancel_url": list_url(ticket.policy_id),
             "read_only": not can_edit,
             "title": "Boleta",
+            "availability_url": reverse("positions_available_position", args=[ticket.policy_id]),
+            "asset_family_lock": asset_family_lock,
         },
         status=422 if form.errors else 200,
     )

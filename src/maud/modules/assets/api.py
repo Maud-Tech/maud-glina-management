@@ -9,7 +9,7 @@ from datetime import date
 from decimal import Decimal
 from uuid import UUID
 
-from django.db.models import Case, IntegerField, Value, When
+from django.db.models import Case, IntegerField, Q, Value, When
 
 from maud.modules.assets.models import Asset, AssetClassification, AssetPrice, CashAsset, Fund
 
@@ -30,6 +30,8 @@ class AssetView:
     currency: str
     is_open_ended_fund: bool
     identifiers: tuple[AssetIdentifierView, ...]
+    primary_ticker: str | None
+    maturity_date: date | None
 
 
 @dataclass(frozen=True)
@@ -48,16 +50,44 @@ def asset_options() -> tuple[AssetView, ...]:
     return tuple(sorted(views.values(), key=lambda item: (item.short_name, item.name)))
 
 
+def search_asset_options(query: str, *, limit: int = 20) -> tuple[AssetView, ...]:
+    """Busca operacional por nome, código, ticker ou identificador externo."""
+    assets = Asset.objects.filter(status=Asset.Status.ACTIVE)
+    normalized = query.strip()
+    if normalized:
+        assets = assets.filter(
+            Q(name__icontains=normalized)
+            | Q(short_name__icontains=normalized)
+            | Q(listings__ticker__icontains=normalized, listings__active=True)
+            | Q(identifiers__value__icontains=normalized)
+        ).distinct()
+    asset_ids = set(
+        assets.order_by("short_name", "name").values_list("id", flat=True)[: max(1, limit)]
+    )
+    views = asset_views(asset_ids)
+    return tuple(sorted(views.values(), key=lambda item: (item.short_name, item.name)))
+
+
 def asset_views(asset_ids: set[UUID]) -> dict[UUID, AssetView]:
     """Cadastros dos ativos pedidos, indexados por ID e sem expor ORM."""
-    assets = Asset.objects.filter(id__in=asset_ids).prefetch_related("identifiers")
+    assets = (
+        Asset.objects.filter(id__in=asset_ids)
+        .select_related("debt_details")
+        .prefetch_related("identifiers", "listings")
+    )
     open_ended_fund_ids = set(
         Fund.objects.filter(asset_id__in=asset_ids, open_ended=True).values_list(
             "asset_id", flat=True
         )
     )
-    return {
-        asset.id: AssetView(
+    result: dict[UUID, AssetView] = {}
+    for asset in assets:
+        listings = sorted(
+            (item for item in asset.listings.all() if item.active),
+            key=lambda item: (not item.is_primary, item.ticker),
+        )
+        debt = getattr(asset, "debt_details", None)
+        result[asset.id] = AssetView(
             id=asset.id,
             name=asset.name,
             short_name=asset.short_name,
@@ -74,9 +104,10 @@ def asset_views(asset_ids: set[UUID]) -> dict[UUID, AssetView]:
                     asset.identifiers.all(), key=lambda item: (item.identifier_type, item.value)
                 )
             ),
+            primary_ticker=listings[0].ticker if listings else None,
+            maturity_date=debt.maturity_date if debt is not None else None,
         )
-        for asset in assets
-    }
+    return result
 
 
 def asset_class_codes() -> frozenset[str]:

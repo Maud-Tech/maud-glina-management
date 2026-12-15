@@ -21,9 +21,10 @@
 </section>
 {% endif %}
 
-<form method="get" class="registration-toolbar">
+<form method="get" class="registration-toolbar" data-asset-filter-form>
   <div class="f"><label for="policy">Apólice</label><select class="in" id="policy" name="policy">{% for policy in policies %}<option value="{{ policy.id }}"{% if policy.id == policy_id %} selected{% endif %}>{{ policy.policy_number }} · {{ policy.product_name }}</option>{% endfor %}</select></div>
-  <div class="f"><label for="search">Buscar</label><input class="in" id="search" name="q" value="{{ search }}" placeholder="Ativo, conta ou identificador"></div>
+  <div class="f asset-autocomplete" data-asset-autocomplete data-multiple="true" data-search-url="{% url 'transactions_asset_search' %}"><label for="asset-search">Ativos</label><input class="in" id="asset-search" type="search" autocomplete="off" placeholder="Nome, ticker, ISIN ou código" data-asset-search>{% for asset in selected_assets %}<input type="hidden" name="asset" value="{{ asset.id }}" data-selected-asset="{{ asset.id }}">{% endfor %}<div class="asset-chips" data-asset-chips>{% for asset in selected_assets %}<button class="asset-chip" type="button" data-remove-asset="{{ asset.id }}">{{ asset.short_name }} <span aria-hidden="true">×</span></button>{% endfor %}</div><div class="asset-results" data-asset-results hidden></div></div>
+  <div class="f"><label for="search">Outros dados</label><input class="in" id="search" name="q" value="{{ search }}" placeholder="Conta ou identificador da origem"></div>
   <div class="f"><label for="type">Tipo</label><select class="in" id="type" name="type"><option value="">Todos</option>{% for value, label in transaction_types %}<option value="{{ value }}"{% if transaction_type == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
   <div class="f"><label for="account">Conta</label><select class="in" id="account" name="account"><option value="">Todas</option>{% for account in accounts %}<option value="{{ account.id }}"{% if account.id == account_id %} selected{% endif %}>{{ account.external_id }}</option>{% endfor %}</select></div>
   <div class="f"><label for="from">De</label><input class="in" id="from" name="from" type="date" value="{{ date_from|date:'Y-m-d' }}"></div>
@@ -32,11 +33,11 @@
 </form>
 
 <div class="registration-table-wrap"><table class="registration-table">
-  <thead><tr><th>Operação</th><th>Tipo</th><th>Movimento</th><th>Liquidação</th><th>Ação</th></tr></thead>
+  <thead><tr><th>Operação</th><th>Ativo</th><th>Tipo</th><th>Quantidade</th><th>Financeiro</th><th>Liquidação</th><th>Ação</th></tr></thead>
   <tbody>{% for row in rows %}<tr>
-    <td>{{ row.operation_date }}</td><td>{{ row.type }}</td><td>{{ row.movement }}<small>{{ row.accounts }}</small></td><td>{{ row.settlement_date }}</td>
+    <td>{{ row.operation_date }}<small>{{ row.accounts }}</small></td><td>{{ row.asset.short_name }}<small>{{ row.asset.name }}</small></td><td>{{ row.type }}</td><td>{{ row.quantity }}</td><td>{% if row.financial != "—" %}{{ row.asset.currency }} {{ row.financial }}{% else %}—{% endif %}</td><td>{{ row.settlement_date }}</td>
     <td><a class="link" href="{% url 'transactions_detail' row.item.policy_id row.item.id %}">{% if state.status == 'OPEN' and row.item.operation_date >= state.processing_date %}Abrir{% else %}Ver{% endif %} <span aria-hidden="true">→</span></a></td>
-  </tr>{% empty %}<tr><td colspan="5">Nenhuma boleta encontrada para os filtros informados.</td></tr>{% endfor %}</tbody>
+  </tr>{% empty %}<tr><td colspan="7">Nenhuma boleta encontrada para os filtros informados.</td></tr>{% endfor %}</tbody>
 </table></div>
 {% if page %}<nav class="registration-toolbar" aria-label="Paginação"><span class="msg">{{ page.paginator.count }} registros · Página {{ page.number }} de {{ page.paginator.num_pages }}</span><span class="grow"></span>{% if page.has_previous %}<a class="btn" href="?{{ page_query }}&amp;page={{ page.previous_page_number }}">Anterior</a>{% endif %}{% if page.has_next %}<a class="btn" href="?{{ page_query }}&amp;page={{ page.next_page_number }}">Próxima</a>{% endif %}</nav>{% endif %}
 {% endblock %}

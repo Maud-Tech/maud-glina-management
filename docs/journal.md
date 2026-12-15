@@ -15,6 +15,17 @@ Modelo:
 
 ---
 
+## 2026-12-15 · assets, transactions, positions · boleta adaptativa e busca universal
+- **O que mudou:** o cadastro de boletas busca ativos por nome, código, ticker ou identificador,
+  adapta os campos à operação e ao ativo e calcula quantidade, PU ou financeiro a partir dos
+  outros dois. A listagem filtra vários ativos e a venda mostra a posição do último fechamento.
+- **Por quê:** reduzir o preenchimento técnico por pernas e tornar a operação compatível com as
+  diferenças entre ativos negociáveis, transferências e fundos abertos.
+- **Pendente / atenção:** a posição disponível é uma referência do último fechamento; o
+  processamento continua sendo a validação econômica definitiva. A fachada de `assets` mudou e o
+  time deve ser avisado.
+- **Autor:** Felipe (+ IA)
+
 ## 2026-12-15 · positions · reprocessamento deixa a data-alvo aberta
 - **O que mudou:** reprocessar reconstrói somente os úteis anteriores à data-alvo e deixa essa
   data aberta para editar boletas. Ao voltar ao primeiro dia da apólice, não sobra fechamento
