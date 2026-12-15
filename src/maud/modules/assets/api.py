@@ -43,6 +43,16 @@ class AssetPriceView:
     currency: str
 
 
+@dataclass(frozen=True)
+class ExchangeRateView:
+    source_currency: str
+    target_currency: str
+    rate: Decimal
+    price_date: date
+    price_type: str
+    inverted: bool
+
+
 def asset_options() -> tuple[AssetView, ...]:
     """Ativos ativos, ordenados para seletores operacionais de outros módulos."""
     asset_ids = set(Asset.objects.filter(status=Asset.Status.ACTIVE).values_list("id", flat=True))
@@ -143,6 +153,57 @@ def latest_asset_prices(asset_ids: set[UUID], on: date) -> dict[UUID, AssetPrice
                 price_date=price.price_date,
                 price_type=price.price_type,
                 currency=price.currency_id,
+            )
+    return selected
+
+
+def latest_exchange_rates(
+    pairs: set[tuple[str, str]], on: date
+) -> dict[tuple[str, str], ExchangeRateView]:
+    """Última cotação direta ou inversa entre moedas, usando seus ativos de caixa."""
+    selected: dict[tuple[str, str], ExchangeRateView] = {}
+    for source, target in pairs:
+        if source == target:
+            selected[(source, target)] = ExchangeRateView(
+                source, target, Decimal("1"), on, "", False
+            )
+    foreign_pairs = {pair for pair in pairs if pair[0] != pair[1]}
+    if not foreign_pairs:
+        return selected
+    currencies = {currency for pair in foreign_pairs for currency in pair}
+    cash_by_currency = dict(
+        CashAsset.objects.filter(currency_id__in=currencies).values_list("currency_id", "asset_id")
+    )
+    currency_by_cash = {asset_id: currency for currency, asset_id in cash_by_currency.items()}
+    relevant_cash_ids = set(currency_by_cash)
+    prices = AssetPrice.objects.filter(
+        asset_id__in=relevant_cash_ids,
+        currency_id__in=currencies,
+        price_date__lte=on,
+        price__gt=0,
+    ).order_by("-price_date", "id")
+    priority: dict[str, int] = {
+        AssetPrice.Type.MKT: 3,
+        AssetPrice.Type.MD: 2,
+        AssetPrice.Type.CURVE: 1,
+    }
+    scores: dict[tuple[str, str], tuple[date, int, int]] = {}
+    for price in prices:
+        asset_currency = currency_by_cash[price.asset_id]
+        quote_currency = price.currency_id
+        candidates = (
+            ((asset_currency, quote_currency), price.price, False),
+            ((quote_currency, asset_currency), Decimal("1") / price.price, True),
+        )
+        for pair, rate, inverted in candidates:
+            if pair not in foreign_pairs:
+                continue
+            score = (price.price_date, priority.get(price.price_type, 0), int(not inverted))
+            if pair in scores and scores[pair] >= score:
+                continue
+            scores[pair] = score
+            selected[pair] = ExchangeRateView(
+                pair[0], pair[1], rate, price.price_date, price.price_type, inverted
             )
     return selected
 

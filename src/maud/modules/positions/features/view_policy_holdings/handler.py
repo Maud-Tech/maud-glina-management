@@ -8,7 +8,7 @@ from uuid import UUID
 from django.db.models import Q
 
 from maud.modules.accounts.api import policy_account_options
-from maud.modules.assets.api import asset_views
+from maud.modules.assets.api import asset_views, latest_exchange_rates
 from maud.modules.positions.models import CostPayable, DailyClosing, DailyCostAccrual
 from maud.modules.products.api import policy_view
 from maud.modules.providers.api import provider_names
@@ -92,6 +92,22 @@ def execute(query: PolicyHoldingsQuery) -> PolicyHoldings:
         positions = [item for item in positions if item.account_id == query.account_id]
     assets = asset_views({item.asset_id for item in positions})
     accounts = {item.id: item for item in policy_account_options(query.policy_id)}
+    rate_cache: dict[tuple[str, str], Decimal] = {}
+
+    def in_policy_currency(amount: Decimal, currency: str) -> Decimal:
+        if currency == policy.currency:
+            return amount
+        pair = (currency, policy.currency)
+        if pair not in rate_cache:
+            quote = latest_exchange_rates({pair}, closing.closing_date).get(pair)
+            if quote is None:
+                raise NotFoundError(
+                    "Taxa usada no fechamento não está mais disponível.",
+                    code="exchange_rate_not_available",
+                )
+            rate_cache[pair] = quote.rate
+        return amount * rate_cache[pair]
+
     rows: list[HoldingRow] = []
     invested = Decimal("0")
     cash = Decimal("0")
@@ -135,10 +151,10 @@ def execute(query: PolicyHoldingsQuery) -> PolicyHoldings:
     payable = Decimal("0")
     for obligation in obligations_source:
         if obligation.amount > 0:
-            receivable += obligation.amount
+            receivable += in_policy_currency(obligation.amount, obligation.currency)
             nature = "RECEIVABLE"
         else:
-            payable += -obligation.amount
+            payable += in_policy_currency(-obligation.amount, obligation.currency)
             nature = "PAYABLE"
         obligation_rows.append(
             ObligationRow(
@@ -179,7 +195,7 @@ def execute(query: PolicyHoldingsQuery) -> PolicyHoldings:
             outstanding = item.amount - item.paid_amount
             if outstanding <= 0:
                 continue
-            payable += outstanding
+            payable += in_policy_currency(outstanding, item.currency)
             obligation_rows.append(
                 ObligationRow(
                     None,
@@ -190,21 +206,21 @@ def execute(query: PolicyHoldingsQuery) -> PolicyHoldings:
                     f"{names.get(item.provider_id, 'Prestador')} · {item.competence_start:%m/%Y}",
                 )
             )
-        current: dict[tuple[UUID, UUID | None], Decimal] = {}
+        current: dict[tuple[UUID, UUID | None, str], Decimal] = {}
         for accrual in accrued:
             if (accrual.provider_id, accrual.account_id, month_start) in payable_keys:
                 continue
-            key = (accrual.provider_id, accrual.account_id)
+            key = (accrual.provider_id, accrual.account_id, accrual.currency)
             current[key] = current.get(key, Decimal("0")) + accrual.accrued_amount
-        for (provider_id, account_id), amount in current.items():
+        for (provider_id, account_id, currency), amount in current.items():
             if query.account_id and account_id != query.account_id:
                 continue
-            payable += amount
+            payable += in_policy_currency(amount, currency)
             obligation_rows.append(
                 ObligationRow(
                     None,
                     accounts[account_id].external_id if account_id else "Apólice",
-                    policy.currency,
+                    currency,
                     -amount,
                     "PAYABLE",
                     f"{names.get(provider_id, 'Prestador')} · acumulado do mês",

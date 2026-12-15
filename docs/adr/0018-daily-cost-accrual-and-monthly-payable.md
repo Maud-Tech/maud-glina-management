@@ -29,5 +29,5 @@ o patrimônio do próprio dia; para a Glina foi escolhida uma base anterior mais
 - A memória diária guarda tabela, base, taxa, fator e componentes utilizados no cálculo.
 - Alterar uma tabela por nova vigência não muda silenciosamente os dias anteriores.
 - O pagamento é uma ação financeira separada, rastreável no extrato pelo prestador e competência.
-- A primeira entrega não implementa conversão cambial de custos; moeda diferente da apólice
-  continua exigindo a futura taxa de câmbio.
+- Custos em moeda diferente da apólice seguem a conversão definida no
+  [ADR 0019](0019-currency-conversion-from-cash-asset-prices.md).

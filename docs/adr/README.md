@@ -25,3 +25,4 @@ As decisões 0001–0007 vêm do boilerplate e valem para todo projeto criado a 
 | 0016 | Reprocessamento substitui o único resultado diário | aceito |
 | 0017 | Cache em Redis, invalidado por geração a cada gravação no banco | aceito |
 | 0018 | Custos são apropriados diariamente e consolidados em obrigação mensal | aceito |
+| 0019 | Conversão cambial usa o preço do ativo de caixa da moeda | aceito |

@@ -15,6 +15,17 @@ Modelo:
 
 ---
 
+## 2026-12-15 · assets, positions · conversão cambial no processamento
+- **O que mudou:** preços dos ativos de caixa passam a funcionar como taxas diretas ou inversas.
+  Ativos, caixa, obrigações e custos são convertidos para o fechamento; custos permanecem
+  apropriados e pagos na moeda contratada. A prévia mostra taxa ausente ou antiga.
+- **Por quê:** permitir apólices com exposições e custos em moedas diferentes da moeda-base sem
+  manter um cadastro cambial paralelo
+  ([ADR 0019](adr/0019-currency-conversion-from-cash-asset-prices.md)).
+- **Pendente / atenção:** não há triangulação por terceira moeda; é necessário cadastrar uma taxa
+  direta ou inversa. Fachada de `assets` e contrato de interpretação das posições mudaram; avisar o time.
+- **Autor:** Felipe (+ IA)
+
 ## 2026-12-15 · products, accounts · paridade cadastral no agregado de produtos
 - **O que mudou:** `/products` passou a trazer `pendencies` e `active_accounts` calculados pela
   mesma regra e pela mesma leitura em lote usadas em `/policies`.

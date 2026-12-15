@@ -11,7 +11,13 @@ from django.db.models import Q
 from django.utils import timezone
 
 from maud.modules.accounts.api import cost_payment_account_id, cost_rules_on
-from maud.modules.assets.api import asset_views, latest_asset_prices
+from maud.modules.assets.api import (
+    AssetPriceView,
+    ExchangeRateView,
+    asset_views,
+    latest_asset_prices,
+    latest_exchange_rates,
+)
 from maud.modules.positions.domain.business_calendar import business_days, next_business_day
 from maud.modules.positions.domain.costs import calculate_daily_cost
 from maud.modules.positions.models import (
@@ -63,6 +69,63 @@ class _Lot:
     open_price: Decimal | None
     quantity: Decimal
     sequence: str = ""
+
+
+@dataclass(frozen=True)
+class _ValuationPrice:
+    value: Decimal
+    price_type: str
+    reference_date: date
+
+
+class _ExchangeRates:
+    """Cotações usadas por um fechamento, com aviso único para taxa carregada."""
+
+    def __init__(self, on: date, warnings: list[str]) -> None:
+        self.on = on
+        self.warnings = warnings
+        self.cache: dict[tuple[str, str], ExchangeRateView | None] = {}
+
+    def quote(self, source: str, target: str) -> ExchangeRateView:
+        pair = (source, target)
+        if pair not in self.cache:
+            self.cache[pair] = latest_exchange_rates({pair}, self.on).get(pair)
+        quote = self.cache[pair]
+        if quote is None:
+            raise DomainError(
+                f"Falta taxa de câmbio de {source} para {target}.",
+                code="exchange_rate_missing",
+            )
+        if quote.price_date < self.on:
+            message = f"Câmbio {source}/{target}: usando taxa de {quote.price_date:%d/%m/%Y}."
+            if message not in self.warnings:
+                self.warnings.append(message)
+        return quote
+
+    def convert(self, amount: Decimal, source: str, target: str) -> Decimal:
+        return amount * self.quote(source, target).rate
+
+
+def _valuation_price(
+    asset: Any,
+    price: AssetPriceView | None,
+    *,
+    policy_currency: str,
+    exchange: _ExchangeRates,
+    on: date,
+) -> _ValuationPrice:
+    if asset.family == "CASH":
+        quote = exchange.quote(asset.currency, policy_currency)
+        return _ValuationPrice(quote.rate, quote.price_type, quote.price_date)
+    if price is None:
+        raise DomainError(f"{asset.short_name}: preço não encontrado.", code="price_missing")
+    value = exchange.convert(price.price, price.currency, policy_currency)
+    if price.price_date < on:
+        message = f"{asset.short_name}: usando preço de {price.price_date:%d/%m/%Y}."
+        if message not in exchange.warnings:
+            exchange.warnings.append(message)
+    quote = exchange.quote(price.currency, policy_currency)
+    return _ValuationPrice(value, price.price_type, min(price.price_date, quote.price_date))
 
 
 def _quantity(raw: object) -> Decimal | None:
@@ -168,6 +231,7 @@ def _accrue_costs(
     on: date,
     previous: DailyClosing | None,
     policy_currency: str,
+    exchange: _ExchangeRates,
 ) -> bool:
     """Reconhece o custo de D sobre D-1 e consolida a competência no último útil."""
     first, last, days_in_month = _month_bounds(on)
@@ -175,16 +239,12 @@ def _accrue_costs(
     if previous is not None:
         account_values = _account_values(previous)
         for rule in cost_rules_on(run.policy_id, on):
-            if rule.currency != policy_currency:
-                raise DomainError(
-                    f"Custo em {rule.currency}: falta taxa de câmbio para {policy_currency}.",
-                    code="exchange_rate_missing",
-                )
-            base = (
+            policy_base = (
                 previous.net_asset_value
                 if rule.account_id is None
                 else account_values.get(rule.account_id, Decimal("0"))
             )
+            base = exchange.convert(policy_base, policy_currency, rule.currency)
             cost = calculate_daily_cost(
                 base=base,
                 annual_rate_pct=rule.variable_rate_pct,
@@ -285,13 +345,25 @@ def _accrue_costs(
     return True
 
 
-def _cost_liability(policy_id: UUID, on: date, *, consolidated: bool) -> Decimal:
+def _cost_liability(
+    policy_id: UUID,
+    on: date,
+    *,
+    consolidated: bool,
+    policy_currency: str,
+    exchange: _ExchangeRates,
+) -> Decimal:
     open_payables = sum(
         (
-            item.amount - item.paid_amount
-            for item in CostPayable.objects.filter(policy_id=policy_id).only(
-                "amount", "paid_amount"
+            exchange.convert(
+                item.amount - item.paid_amount,
+                item.currency,
+                policy_currency,
             )
+            for item in CostPayable.objects.filter(policy_id=policy_id).only(
+                "amount", "paid_amount", "currency"
+            )
+            if item.amount > item.paid_amount
         ),
         Decimal("0"),
     )
@@ -299,11 +371,14 @@ def _cost_liability(policy_id: UUID, on: date, *, consolidated: bool) -> Decimal
         return open_payables
     first = on.replace(day=1)
     current_accruals = sum(
-        DailyCostAccrual.objects.filter(
-            policy_id=policy_id,
-            reference_date__gte=first,
-            reference_date__lte=on,
-        ).values_list("accrued_amount", flat=True),
+        (
+            exchange.convert(item.accrued_amount, item.currency, policy_currency)
+            for item in DailyCostAccrual.objects.filter(
+                policy_id=policy_id,
+                reference_date__gte=first,
+                reference_date__lte=on,
+            ).only("accrued_amount", "currency")
+        ),
         Decimal("0"),
     )
     return open_payables + current_accruals
@@ -336,6 +411,7 @@ def _process_day(run: ProcessingRun, on: date, *, advance: bool) -> DailyClosing
         {asset_id for asset_id in asset_ids if assets[asset_id].family != "CASH"}, on
     )
     warnings: list[str] = []
+    exchange = _ExchangeRates(on, warnings)
     calculated_legs: dict[UUID, Decimal] = {}
     share_results: dict[UUID, Decimal] = {}
     share_delta = Decimal("0")
@@ -344,8 +420,13 @@ def _process_day(run: ProcessingRun, on: date, *, advance: bool) -> DailyClosing
         ticket_type = str(ticket["transaction_type"])
         legs = cast(tuple[dict[str, Any], ...], ticket["legs"])
         fund_ticket = any(assets[leg["asset_id"]].is_open_ended_fund for leg in legs)
+        cash_leg = next((leg for leg in legs if assets[leg["asset_id"]].family == "CASH"), None)
 
-        def resolved(leg: dict[str, Any], current_ticket_type: str = ticket_type) -> Decimal:
+        def resolved(
+            leg: dict[str, Any],
+            current_ticket_type: str = ticket_type,
+            cash_leg_for_ticket: dict[str, Any] | None = cash_leg,
+        ) -> Decimal:
             value = _quantity(leg["quantity"])
             if value is not None and leg["quantity_origin"] != "CALCULATED":
                 return value
@@ -370,13 +451,18 @@ def _process_day(run: ProcessingRun, on: date, *, advance: bool) -> DailyClosing
                     raise DomainError(
                         "Financeiro da cotização não informado.", code="financial_missing"
                     )
-                result = (amount / price.price).quantize(QUANTUM)
+                amount_currency = (
+                    assets[cash_leg_for_ticket["asset_id"]].currency
+                    if cash_leg_for_ticket
+                    else asset.currency
+                )
+                converted_amount = exchange.convert(amount, amount_currency, price.currency)
+                result = (converted_amount / price.price).quantize(QUANTUM)
                 if current_ticket_type == "SELL":
                     result = -result
             calculated_legs[cast(UUID, leg["leg_id"])] = result
             return result
 
-        cash_leg = next((leg for leg in legs if assets[leg["asset_id"]].family == "CASH"), None)
         asset_legs = [leg for leg in legs if assets[leg["asset_id"]].family != "CASH"]
         for stage in cast(tuple[str, ...], ticket["effects"]):
             applicable: list[dict[str, Any]]
@@ -428,7 +514,7 @@ def _process_day(run: ProcessingRun, on: date, *, advance: bool) -> DailyClosing
                 if not fund_ticket and stage == "OPERATION":
                     obligations[ticket_id] = (
                         cash_leg["account_id"],
-                        policy.currency,
+                        assets[cash_leg["asset_id"]].currency,
                         cash_quantity,
                     )
                 elif not fund_ticket and stage == "SETTLEMENT":
@@ -436,7 +522,7 @@ def _process_day(run: ProcessingRun, on: date, *, advance: bool) -> DailyClosing
                 elif fund_ticket and ticket_type == "BUY" and stage == "SETTLEMENT":
                     obligations[ticket_id] = (
                         cash_leg["account_id"],
-                        policy.currency,
+                        assets[cash_leg["asset_id"]].currency,
                         -cash_quantity,
                     )
                 elif fund_ticket and ticket_type == "BUY" and stage == "QUOTATION":
@@ -444,7 +530,7 @@ def _process_day(run: ProcessingRun, on: date, *, advance: bool) -> DailyClosing
                 elif fund_ticket and ticket_type == "SELL" and stage == "QUOTATION":
                     obligations[ticket_id] = (
                         cash_leg["account_id"],
-                        policy.currency,
+                        assets[cash_leg["asset_id"]].currency,
                         cash_quantity,
                     )
                 elif fund_ticket and ticket_type == "SELL" and stage == "SETTLEMENT":
@@ -470,41 +556,36 @@ def _process_day(run: ProcessingRun, on: date, *, advance: bool) -> DailyClosing
                 payable.save(update_fields=["paid_amount", "paid_at", "updated_at"])
 
     lots = [item for item in lots if item.quantity != 0]
-    foreign_obligation = next(
-        (currency for _, currency, _ in obligations.values() if currency != policy.currency),
-        None,
-    )
-    if foreign_obligation:
-        raise DomainError(
-            f"Falta taxa de câmbio de {foreign_obligation} para {policy.currency}.",
-            code="exchange_rate_missing",
-        )
     nav = sum(
-        (amount for _, currency, amount in obligations.values() if currency == policy.currency),
+        (
+            exchange.convert(amount, currency, policy.currency)
+            for _, currency, amount in obligations.values()
+        ),
         Decimal("0"),
     )
+    valuations: dict[UUID, _ValuationPrice] = {}
     for lot in lots:
         asset = assets[lot.asset_id]
-        if asset.currency != policy.currency:
-            raise DomainError(
-                f"{asset.short_name}: falta taxa de câmbio para a moeda-base {policy.currency}.",
-                code="exchange_rate_missing",
-            )
-        if asset.family == "CASH":
-            current_price = Decimal("1")
-        else:
-            price = prices.get(asset.id)
-            if price is None:
-                raise DomainError(
-                    f"{asset.short_name}: preço não encontrado.", code="price_missing"
-                )
-            current_price = price.price
-            if price.price_date < on:
-                warnings.append(f"{asset.short_name}: usando preço de {price.price_date:%d/%m/%Y}.")
-        nav += lot.quantity * current_price
+        valuation = valuations.setdefault(
+            asset.id,
+            _valuation_price(
+                asset,
+                prices.get(asset.id),
+                policy_currency=policy.currency,
+                exchange=exchange,
+                on=on,
+            ),
+        )
+        nav += lot.quantity * valuation.value
 
-    consolidated_costs = _accrue_costs(run, on, previous, policy.currency)
-    nav -= _cost_liability(run.policy_id, on, consolidated=consolidated_costs)
+    consolidated_costs = _accrue_costs(run, on, previous, policy.currency, exchange)
+    nav -= _cost_liability(
+        run.policy_id,
+        on,
+        consolidated=consolidated_costs,
+        policy_currency=policy.currency,
+        exchange=exchange,
+    )
 
     previous_shares = previous.share_quantity if previous else Decimal("0")
     shares = previous_shares + share_delta
@@ -526,17 +607,7 @@ def _process_day(run: ProcessingRun, on: date, *, advance: bool) -> DailyClosing
     )
     for lot in lots:
         asset = assets[lot.asset_id]
-        price = prices.get(asset.id)
-        if asset.family == "CASH":
-            current_price = Decimal("1")
-            price_type = ""
-            price_date = on
-        else:
-            if price is None:
-                raise RuntimeError("Preço validado deixou de estar disponível.")
-            current_price = price.price
-            price_type = price.price_type
-            price_date = price.price_date
+        valuation = valuations[asset.id]
         ClosedPosition.objects.create(
             closing=closing,
             account_id=lot.account_id,
@@ -546,9 +617,9 @@ def _process_day(run: ProcessingRun, on: date, *, advance: bool) -> DailyClosing
             open_price=lot.open_price,
             adjusted_open_price=lot.open_price,
             quantity=lot.quantity.quantize(QUANTUM),
-            current_price=current_price,
-            price_type=price_type,
-            price_reference_date=price_date,
+            current_price=valuation.value,
+            price_type=valuation.price_type,
+            price_reference_date=valuation.reference_date,
         )
     for ticket_id, (account_id, currency, amount) in obligations.items():
         ClosedObligation.objects.create(

@@ -60,3 +60,47 @@ def test_holdings_separate_investments_cash_receivables_and_payables() -> None:
     assert result.receivable_value == Decimal("30")
     assert result.payable_value == Decimal("50")
     assert result.net_asset_value == Decimal("1180")
+
+
+def test_holdings_convert_foreign_obligations_to_policy_currency() -> None:
+    setup = create_setup()
+    closing = create_closing(setup, TODAY, nav="108", shares="1.08", unit_price="100")
+    currency_model = apps.get_model("entities", "Currency")
+    asset_model = apps.get_model("assets", "Asset")
+    eur = currency_model.objects.create(code="EUR", name="Euro", symbol="EUR")
+    eur_cash = asset_model.objects.create(
+        asset_family="CASH",
+        name="Euro Cash",
+        short_name="EUR",
+        currency=eur,
+        market_type="NOT_APPLICABLE",
+    )
+    apps.get_model("assets", "CashAsset").objects.create(asset=eur_cash, currency=eur)
+    apps.get_model("assets", "AssetPrice").objects.create(
+        asset=eur_cash,
+        price_date=TODAY,
+        price=Decimal("1.08"),
+        currency_id="USD",
+        price_type="MKT",
+    )
+    ticket = apps.get_model("transactions", "TransactionTicket").objects.create(
+        policy=setup.policy,
+        transaction_type="SELL",
+        operation_date=TODAY,
+        settlement_date=TODAY,
+        created_by=setup.actor,
+        updated_by=setup.actor,
+    )
+    ClosedObligation.objects.create(
+        closing=closing,
+        ticket=ticket,
+        account=setup.account,
+        currency="EUR",
+        amount=Decimal("100"),
+    )
+
+    result = execute(PolicyHoldingsQuery(setup.policy.id, TODAY))
+
+    assert result.receivable_value == Decimal("108.00")
+    assert result.obligations[0].currency == "EUR"
+    assert result.obligations[0].amount == Decimal("100")

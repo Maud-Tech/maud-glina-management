@@ -3,7 +3,7 @@ from datetime import date
 from decimal import Decimal
 
 from maud.modules.accounts.api import policy_account_options
-from maud.modules.assets.api import asset_views
+from maud.modules.assets.api import asset_views, latest_exchange_rates
 from maud.modules.positions.features.list_policy_positions.schemas import (
     AssetIdentifierItem,
     PolicyClosingItem,
@@ -96,13 +96,29 @@ def execute(query: ListPolicyPositionsQuery) -> PolicyPositionsResponse:
     obligation_items: list[PolicyObligationItem] = []
     receivable = Decimal("0")
     payable = Decimal("0")
-    for obligation in closing.obligations.all() if closing is not None else ():
+    obligations = list(closing.obligations.all()) if closing is not None else []
+    pairs = {
+        (obligation.currency, policy.currency)
+        for obligation in obligations
+        if obligation.currency != policy.currency
+    }
+    rates = latest_exchange_rates(pairs, query.at_date)
+    for obligation in obligations:
         account = accounts[obligation.account_id]
         nature = "RECEIVABLE" if obligation.amount > 0 else "PAYABLE"
+        converted = obligation.amount
+        if obligation.currency != policy.currency:
+            rate = rates.get((obligation.currency, policy.currency))
+            if rate is None:
+                raise NotFoundError(
+                    "Taxa usada no fechamento não está mais disponível.",
+                    code="exchange_rate_not_available",
+                )
+            converted *= rate.rate
         if obligation.amount > 0:
-            receivable += obligation.amount
+            receivable += converted
         else:
-            payable += -obligation.amount
+            payable += -converted
         obligation_items.append(
             PolicyObligationItem(
                 ticket_id=obligation.ticket_id,

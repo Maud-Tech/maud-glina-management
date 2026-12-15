@@ -19,6 +19,9 @@ com escopo `write`): `write-api.md`.
 | `GET /api/v1/products/{product_id}` | Um produto. 404 `product_not_found` |
 | `GET /api/v1/products/{product_code}/positions?at_date=...` | Fechamento e posição exata da apólice do produto, por conta e lote |
 
+Na posição, `current_price`, `market_value` e os totais são expressos na `currency` da resposta
+(a moeda-base da apólice). A moeda cadastral do ativo permanece em `asset.currency`.
+
 Cada produto traz: código, nome, status (`DRAFT`, `ACTIVE`, `INACTIVE`, `EXPIRED`, `CLOSED`),
 moeda-base, descrição, data de lançamento e de encerramento, apólice (id, número, status, vigência,
 seguradora), regulamento vigente (versão, início, risco), `accepts_operations`,

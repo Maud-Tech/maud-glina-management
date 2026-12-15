@@ -25,6 +25,8 @@ camadas. Vários custodiantes não exigem campo adicional: cada conta já possui
   for o primeiro dia, não há fechamento anterior. Depois da edição, o processamento normal fecha.
 - Lotes são consumidos por FIFO; uma venda parcial reduz o lote existente.
 - Preço antigo pode ser carregado com aviso, mas cotização exige preço exato.
+- Ativos, caixa, obrigações e custos estrangeiros são convertidos pela cotação direta ou inversa
+  do ativo de caixa; não há triangulação. Preço corrente das posições fica na moeda-base (ADR 0019).
 - Primeiro aporte usa cota 100; os seguintes e os resgates usam a cota de D-1.
 - Processar pelo menu de Processamento fecha o dia e abre o próximo útil somente depois que o
   cálculo econômico termina; uma falha preserva o dia aberto e mostra sua causa real.
@@ -34,6 +36,8 @@ camadas. Vários custodiantes não exigem campo adicional: cada conta já possui
   apenas a data de liquidação; abertura e fechamento vêm da série corrente de `DailyClosing`.
 - Cada custo usa D−1: apólice sobre o PL e conta sobre o patrimônio da própria conta. A primeira
   data não apropria. Linear e exponencial usam a base de dias contratada, sempre com `Decimal`.
+- Custo estrangeiro converte a base para a moeda contratada, guarda apropriação e obrigação nessa
+  moeda e converte a despesa de volta para afetar o PL.
 - `DailyCostAccrual` reduz PL e cota sem caixa. No último útil do mês, o acumulado vira um
   `CostPayable` associado à conta pagadora, sem segunda despesa (ADR 0018).
 - Reprocessar substitui custos e obrigações não pagas; qualquer pagamento na competência bloqueia

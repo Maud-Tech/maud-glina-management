@@ -2,7 +2,7 @@
 {% block title %}Preços de ativos{% endblock %}
 {% block crumb %}Cadastros / <span>Preços de ativos</span>{% endblock %}
 {% block content %}
-<div class="head"><div><h1>Preços de <mark>ativos.</mark></h1><p class="lead">Consulte preços de mercado, última cotação disponível e curva.</p></div>{% if can_add %}<div class="actions"><a class="btn primary" href="{% url 'assets_prices_new' %}">Novo preço</a></div>{% endif %}</div>
+<div class="head"><div><h1>Preços de <mark>ativos.</mark></h1><p class="lead">Consulte preços de mercado, última cotação disponível e curva.</p><p class="msg">Para informar câmbio, precifique o ativo de caixa da moeda de origem na moeda de destino. Exemplo: EUR a 1,08 em USD significa 1 EUR = 1,08 USD.</p></div>{% if can_add %}<div class="actions"><a class="btn primary" href="{% url 'assets_prices_new' %}">Novo preço</a></div>{% endif %}</div>
 {% if can_add %}<section class="sec"><div><h2>Importar XLSX</h2></div><div>
   <p>O lote é atômico: se uma linha falhar, nenhum preço será gravado. Duplicidades não substituem registros existentes.</p>
   <form class="inline-form" method="post" action="{% url 'assets_prices_import' %}" enctype="multipart/form-data">{% csrf_token %}<div class="registration-toolbar">

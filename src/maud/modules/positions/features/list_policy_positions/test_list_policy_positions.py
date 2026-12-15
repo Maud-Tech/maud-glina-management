@@ -4,13 +4,19 @@ from typing import Any
 
 import pytest
 from django.apps import apps
+from django.contrib.auth import get_user_model
 from django.test import Client, override_settings
 
 from maud.modules.positions.features.list_policy_positions.handler import (
     ListPolicyPositionsQuery,
     execute,
 )
-from maud.modules.positions.models import ClosedPosition
+from maud.modules.positions.models import (
+    ClosedObligation,
+    ClosedPosition,
+    DailyClosing,
+    ProcessingRun,
+)
 from maud.shared.errors import NotFoundError
 
 pytestmark = pytest.mark.django_db
@@ -131,6 +137,67 @@ def test_unknown_policy_positions_is_rejected_with_404() -> None:
     with pytest.raises(NotFoundError) as error:
         execute(ListPolicyPositionsQuery("missing", TODAY))
     assert error.value.code == "policy_not_found"
+
+
+def test_policy_position_totals_convert_foreign_obligations(setup: tuple[Any, ...]) -> None:
+    policy, account, _, usd = setup
+    actor = get_user_model().objects.create_user(username="position-operator")
+    run = ProcessingRun.objects.create(
+        policy=policy,
+        mode="NORMAL",
+        start_date=TODAY,
+        target_date=TODAY,
+        status="COMPLETED",
+        last_completed_date=TODAY,
+        created_by=actor,
+    )
+    closing = DailyClosing.objects.create(
+        policy=policy,
+        run=run,
+        closing_date=TODAY,
+        net_asset_value=Decimal("125"),
+        share_quantity=Decimal("1.25"),
+        unit_price=Decimal("100"),
+    )
+    currency_model = apps.get_model("entities", "Currency")
+    asset_model = apps.get_model("assets", "Asset")
+    eur = currency_model.objects.create(code="EUR", name="Euro", symbol="EUR")
+    eur_cash = asset_model.objects.create(
+        asset_family="CASH",
+        name="Euro Cash",
+        short_name="EUR",
+        currency=eur,
+        market_type="NOT_APPLICABLE",
+    )
+    apps.get_model("assets", "CashAsset").objects.create(asset=eur_cash, currency=eur)
+    apps.get_model("assets", "AssetPrice").objects.create(
+        asset=eur_cash,
+        price_date=TODAY,
+        price=Decimal("1.25"),
+        currency=usd,
+        price_type="MKT",
+    )
+    ticket = apps.get_model("transactions", "TransactionTicket").objects.create(
+        policy=policy,
+        transaction_type="SELL",
+        operation_date=TODAY,
+        settlement_date=TODAY,
+        created_by=actor,
+        updated_by=actor,
+    )
+    ClosedObligation.objects.create(
+        closing=closing,
+        ticket=ticket,
+        account=account,
+        currency="EUR",
+        amount=Decimal("100"),
+    )
+
+    result = execute(ListPolicyPositionsQuery("202612000001", TODAY))
+
+    assert result.totals.receivable_value == Decimal("125.000000000000")
+    assert result.obligations[0].currency == "EUR"
+    assert result.obligations[0].amount == Decimal("100")
 
 
 @override_settings(MAUD_API_KEYS=["gateway-key"])

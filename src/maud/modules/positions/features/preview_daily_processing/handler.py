@@ -12,9 +12,9 @@ from maud.modules.accounts.api import (
     cost_rules_on,
     policy_account_options,
 )
-from maud.modules.assets.api import asset_views, latest_asset_prices
+from maud.modules.assets.api import asset_views, latest_asset_prices, latest_exchange_rates
 from maud.modules.positions.domain.business_calendar import business_days, next_business_day
-from maud.modules.positions.models import DailyClosing, ProcessingRun
+from maud.modules.positions.models import CostPayable, DailyClosing, ProcessingRun
 from maud.modules.products.api import paged_policy_options, policy_view
 from maud.modules.transactions.api import (
     processing_policy_ids,
@@ -236,7 +236,18 @@ def execute(query: PreviewDailyProcessingQuery) -> DailyProcessingPreview:
     raw_effects = cast(
         tuple[dict[str, Any], ...], ticket_effects_on(query.policy_id, state.processing_date)
     )
-    asset_ids = {leg["asset_id"] for ticket in raw_effects for leg in ticket["legs"]}
+    effect_asset_ids = {leg["asset_id"] for ticket in raw_effects for leg in ticket["legs"]}
+    previous = (
+        DailyClosing.objects.filter(
+            policy_id=query.policy_id, closing_date__lt=state.processing_date
+        )
+        .order_by("-closing_date")
+        .first()
+    )
+    position_asset_ids = (
+        set(previous.positions.values_list("asset_id", flat=True)) if previous else set()
+    )
+    asset_ids = effect_asset_ids | position_asset_ids
     assets = asset_views(asset_ids)
     accounts = {item.id: item.external_id for item in policy_account_options(query.policy_id)}
     prices = latest_asset_prices(
@@ -303,14 +314,57 @@ def execute(query: PreviewDailyProcessingQuery) -> DailyProcessingPreview:
                     "Preço disponível",
                 )
             )
+    exchange_pairs: set[tuple[str, str]] = set()
+    for asset_id in asset_ids:
+        asset = assets[asset_id]
+        if asset.family == "CASH":
+            if asset.currency != policy.currency:
+                exchange_pairs.add((asset.currency, policy.currency))
+            continue
+        price = prices.get(asset_id)
+        if price is not None and price.currency != policy.currency:
+            exchange_pairs.add((price.currency, policy.currency))
+    if previous is not None:
+        exchange_pairs.update(
+            (currency, policy.currency)
+            for currency in previous.obligations.values_list("currency", flat=True)
+            if currency != policy.currency
+        )
+    cost_currencies = {
+        rule.currency
+        for rule in cost_rules_on(query.policy_id, state.processing_date)
+        if (rule.variable_rate_pct or 0) > 0
+        or (rule.minimum_amount or 0) > 0
+        or (rule.fixed_amount or 0) > 0
+    }
+    cost_currencies.update(
+        CostPayable.objects.filter(policy_id=query.policy_id, paid_at__isnull=True).values_list(
+            "currency", flat=True
+        )
+    )
+    for currency in cost_currencies:
+        if currency != policy.currency:
+            exchange_pairs.add((policy.currency, currency))
+            exchange_pairs.add((currency, policy.currency))
+    exchange_rates = latest_exchange_rates(exchange_pairs, state.processing_date)
+    for source, target in sorted(exchange_pairs):
+        label = f"Câmbio {source}/{target}"
+        rate = exchange_rates.get((source, target))
+        if rate is None:
+            message = f"Falta taxa de câmbio de {source} para {target}."
+            blockers.append(message)
+            price_checks.append(PriceCheck(label, None, "", "BLOCKER", message))
+        elif rate.price_date < state.processing_date:
+            message = f"{label}: usando taxa de {rate.price_date:%d/%m/%Y}."
+            warnings.append(message)
+            price_checks.append(
+                PriceCheck(label, rate.price_date, rate.price_type, "WARNING", message)
+            )
+        else:
+            price_checks.append(
+                PriceCheck(label, rate.price_date, rate.price_type, "READY", "Taxa disponível")
+            )
     if next_business_day(state.processing_date).month != state.processing_date.month:
-        cost_currencies = {
-            rule.currency
-            for rule in cost_rules_on(query.policy_id, state.processing_date)
-            if (rule.variable_rate_pct or 0) > 0
-            or (rule.minimum_amount or 0) > 0
-            or (rule.fixed_amount or 0) > 0
-        }
         for currency in sorted(cost_currencies):
             if cost_payment_account_id(query.policy_id, currency) is None:
                 blockers.append(f"Configure a conta pagadora de custos em {currency}.")
