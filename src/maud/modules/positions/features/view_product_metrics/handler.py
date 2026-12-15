@@ -11,6 +11,8 @@ from maud.modules.products.api import policy_view
 from maud.modules.transactions.api import ticket_effects_between
 from maud.shared.errors import DomainError, NotFoundError
 
+INITIAL_UNIT_PRICE = Decimal("100")
+
 
 @dataclass(frozen=True)
 class ProductMetricsQuery:
@@ -36,6 +38,7 @@ class ProductMetrics:
     requested_start_date: date
     requested_end_date: date
     base_date: date | None
+    base_unit_price: Decimal | None
     effective_end_date: date | None
     period_return: Decimal | None
     initial_net_asset_value: Decimal | None
@@ -69,7 +72,8 @@ def execute(query: ProductMetricsQuery) -> ProductMetrics:
         .order_by("-closing_date")
         .first()
     )
-    previous_price = base.unit_price if base else None
+    base_unit_price = base.unit_price if base else INITIAL_UNIT_PRICE if closings else None
+    previous_price = base_unit_price
     daily: list[DailyMetric] = []
     for closing in closings:
         daily_return = (
@@ -88,11 +92,13 @@ def execute(query: ProductMetricsQuery) -> ProductMetrics:
             )
         )
         previous_price = closing.unit_price
-    period_return = (
-        final.unit_price / base.unit_price - Decimal("1")
-        if base is not None and final is not None and base.closing_date < final.closing_date
-        else None
-    )
+    period_return = None
+    if (
+        final is not None
+        and base_unit_price is not None
+        and (base is None or base.closing_date < final.closing_date)
+    ):
+        period_return = final.unit_price / base_unit_price - Decimal("1")
     contributions = Decimal("0")
     redemptions = Decimal("0")
     closed_dates = {item.closing_date for item in closings}
@@ -121,6 +127,7 @@ def execute(query: ProductMetricsQuery) -> ProductMetrics:
         requested_start_date=query.start_date,
         requested_end_date=query.end_date,
         base_date=base.closing_date if base else None,
+        base_unit_price=base_unit_price,
         effective_end_date=final.closing_date if final else None,
         period_return=period_return,
         initial_net_asset_value=base.net_asset_value if base else None,

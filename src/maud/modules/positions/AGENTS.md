@@ -32,7 +32,7 @@ camadas. Vários custodiantes não exigem campo adicional: cada conta já possui
 - Processar pelo menu de Processamento fecha o dia e abre o próximo útil somente depois que o
   cálculo econômico termina; uma falha preserva o dia aberto e mostra sua causa real.
 - Retorno do período compara a última cota até o fim solicitado com a cota imediatamente anterior
-  ao início solicitado. Sem essa base, o retorno fica indisponível.
+  ao início solicitado. Se o período começa no primeiro fechamento, a base é a cota inicial 100.
 - O extrato mostra efeitos reconhecidos no processamento (operação, cotização e liquidação), não
   apenas a data de liquidação; abertura e fechamento vêm da série corrente de `DailyClosing`.
 - Cada custo usa D−1: apólice sobre o PL e conta sobre o patrimônio da própria conta. A primeira

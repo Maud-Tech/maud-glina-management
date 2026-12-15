@@ -25,3 +25,14 @@ def test_analysis_pages_render_current_closing(admin_client: Any) -> None:
             template.name and template.name.endswith(template_suffix)
             for template in response.templates
         )
+
+
+def test_metrics_page_labels_initial_unit_price_base(admin_client: Any) -> None:
+    setup = create_setup()
+    create_closing(setup, TODAY, nav="83340", shares="1000", unit_price="83.34")
+
+    response = admin_client.get(reverse("positions_metrics"), {"policy": setup.policy.id})
+
+    assert response.status_code == 200
+    assert "cota inicial 100 até" in response.content.decode()
+    assert "-16,66%" in response.content.decode()

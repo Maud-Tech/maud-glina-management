@@ -15,6 +15,14 @@ Modelo:
 
 ---
 
+## 2026-12-15 · positions · rentabilidade desde o primeiro fechamento
+- **O que mudou:** o primeiro retorno diário e o retorno acumulado desde a criação passam a usar
+  a cota inicial 100 como base quando ainda não existe fechamento anterior.
+- **Por quê:** perdas ou ganhos do primeiro dia já afetavam o patrimônio e a cota, mas ficavam
+  invisíveis na rentabilidade exibida.
+- **Pendente / atenção:** nenhuma migração; a série de fechamentos não foi alterada.
+- **Autor:** Felipe (+ IA)
+
 ## 2026-12-15 · assets, positions · conversão cambial cruzada via BRL
 - **O que mudou:** na ausência de taxa direta ou inversa, conversões entre moedas passam a usar
   os preços de seus ativos de caixa em BRL. A perna mais antiga determina a data e o aviso da taxa.
