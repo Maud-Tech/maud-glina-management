@@ -9,6 +9,7 @@ Base de todos os módulos. **Não importa nenhum módulo de negócio.** Mudança
 - `errors.py`: `DomainError` (422), `NotFoundError` (404), `ConflictError` (409), `ForbiddenError` (403); `code` estável
 - `idempotency.py`: `run_idempotent(...)` para comandos com Idempotency-Key
 - `outbox.py`: `publish(...)` (dentro de transação), `claim_batch`/`mark_sent`/`mark_failed`
+- `cache.py`: `cached(namespace, parts, schema, compute)` em Redis; toda gravação no banco troca a geração depois do commit; comando `clear_cache` ([ADR 0017](../../../docs/adr/0017-redis-cache-with-generation.md)). **Leia a docstring antes de cachear:** nunca saldo, reserva, operação ou dado de outro app
 - `db.py`: `@append_only` marca o model de ledger; `apply_protections` cria a função e os triggers a cada `migrate` (ligado ao `post_migrate` no `apps.py`)
 - `http.py`: autenticação por X-Api-Key com escopo (`ApiKey`, `WRITE_KEY`, `api_actor`) (ADR 0013)
 - `api_clients.py` + model `ApiClient`: clientes da API (hash da chave, escopos, usuário de serviço);

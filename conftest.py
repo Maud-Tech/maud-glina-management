@@ -35,6 +35,18 @@ def django_db_setup(django_db_setup: None, django_db_blocker: Any) -> None:
 
 
 @pytest.fixture(autouse=True)
+def no_cache(settings: Any) -> None:
+    """Testes não guardam cache (o banco de teste volta atrás sem trocar a geração).
+
+    Teste do cache liga um cache de memória por conta própria (`maud/shared/tests/test_cache.py`).
+    """
+    from maud.shared.cache import redis_state
+
+    settings.CACHES = {"default": {"BACKEND": "django.core.cache.backends.dummy.DummyCache"}}
+    redis_state.reset()
+
+
+@pytest.fixture(autouse=True)
 def shareholder_open_items() -> Iterator[Any]:
     """Inativar, encerrar e expirar perguntam ao passivo; nos testes, sem rede e nada em aberto.
 

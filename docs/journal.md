@@ -25,6 +25,15 @@ Modelo:
   oferecidas pela interface de Boletas.
 - **Autor:** Felipe (+ IA)
 
+## 2026-12-15 · shared · cache em Redis invalidado por geração
+- **O que mudou:** Redis no compose (sem porta, com senha e ACL, sem disco) e `maud.shared.cache`: toda gravação no banco troca a geração depois do commit, então o cache nunca devolve dado de antes de uma gravação feita pelo app. Rota de preços do período (`daily-prices`) passa a usar o cache.
+- **Por quê:** pedido de cache por app; regra do humano: usar quando possível, sem nunca arriscar dado errado em operação ([ADR 0017](adr/0017-redis-cache-with-generation.md)).
+- **Pendente / atenção:**
+  - Servidor: `REDIS_PASSWORD` no `.env` (`openssl rand -hex 32`) antes do `docker compose up`; sem ela o compose recusa subir.
+  - SQL direto no banco: rodar `python manage.py clear_cache` depois (o compose já roda após o `migrate`).
+  - Mexeu em `shared/` e nas instruções dos agentes: avisar o time.
+- **Autor:** Walter (+ IA)
+
 ## 2026-12-15 · positions, products · cursor e preço coerentes no reprocessamento
 - **O que mudou:** reprocessar agora remove a cauda, reabre a data inicial e avança o cursor a cada
   útil concluído. Uma falha deixa esse dia aberto e fecha somente até o anterior. Preço de dia

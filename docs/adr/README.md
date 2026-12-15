@@ -23,3 +23,4 @@ As decisões 0001–0007 vêm do boilerplate e valem para todo projeto criado a 
 | 0014 | Cada papel de prestador fica num lugar; uma tela só para todos | aceito |
 | 0015 | Inativar, encerrar ou expirar pergunta ao passivo o que está em aberto | aceito |
 | 0016 | Reprocessamento substitui o único resultado diário | aceito |
+| 0017 | Cache em Redis, invalidado por geração a cada gravação no banco | aceito |

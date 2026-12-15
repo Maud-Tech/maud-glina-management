@@ -68,6 +68,29 @@ SHAREHOLDER_API_URL = _env("SHAREHOLDER_API_URL")
 SHAREHOLDER_API_KEY = _env("SHAREHOLDER_API_KEY")
 SHAREHOLDER_API_TIMEOUT_SECONDS = int(_env("SHAREHOLDER_API_TIMEOUT_SECONDS", "5"))
 
+# Cache em Redis (ADR 0017; leia maud/shared/cache.py antes de cachear). Sem REDIS_URL, nada é
+# guardado: nunca use cache de memória do processo, que não vê a troca de geração dos outros.
+REDIS_URL = _env("REDIS_URL")
+CACHE_TTL_SECONDS = int(_env("CACHE_TTL_SECONDS", "300"))
+REDIS_RETRY_SECONDS = int(_env("REDIS_RETRY_SECONDS", "30"))
+CACHES = {
+    "default": (
+        {
+            "BACKEND": "django.core.cache.backends.redis.RedisCache",
+            "LOCATION": REDIS_URL,
+            "KEY_PREFIX": "management",
+            "TIMEOUT": CACHE_TTL_SECONDS,
+            "OPTIONS": {
+                "serializer": "maud.shared.cache.JsonSerializer",
+                "socket_connect_timeout": 1,
+                "socket_timeout": 1,
+            },
+        }
+        if REDIS_URL
+        else {"BACKEND": "django.core.cache.backends.dummy.DummyCache"}
+    )
+}
+
 # Webhook de saída (avisos do outbox). Sem URL, os avisos ficam na fila até configurar.
 WEBHOOK_URL = _env("WEBHOOK_URL")
 WEBHOOK_SECRET = _env("WEBHOOK_SECRET")
