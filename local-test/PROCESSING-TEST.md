@@ -3,7 +3,7 @@
 Roteiro para qualquer dev montar, na própria máquina, o mesmo teste: uma apólice criada do zero,
 processada dia a dia em novembro de 2026, com aportes e resgates nascendo no passivo, e o
 resultado comparado com uma carteira igual no mcore. **O retorno de cada dia tem de ser idêntico
-nos dois.**
+nos dois**, e toda diferença precisa ter explicação (hoje há uma: o dividendo, na etapa 6).
 
 Tudo roda em containers do projeto `glina-local-test`, separados do resto da máquina. Nada aqui
 toca o maud-server nem os bancos de produção, com uma exceção dita na etapa 5 (a carteira de
@@ -18,12 +18,9 @@ teste no mcore).
 | 2 | Ativos e preços (tirados do mcore) | pronta |
 | 3 | Roteiro das boletas do mês | pronta |
 | 4 | Rodar novembro na gestão, com o passivo | pronta |
-| 5 | A mesma carteira no mcore | em construção |
-| 6 | Comparação dia a dia | em construção |
+| 5 | A mesma carteira no mcore | pronta |
+| 6 | Comparação dia a dia, em Excel | pronta |
 | 7 | Segunda rodada: taxas e câmbio | depois que a primeira bater |
-
-As etapas em construção estão descritas abaixo como plano; os comandos entram aqui quando cada
-uma ficar pronta.
 
 ## O que precisa ter na máquina
 
@@ -262,18 +259,70 @@ Roteiro concluído até 2026-11-30.
   Pimco 15.000 × 9,0200001 = 135.300,0015; General Atlantic 100.000 × 1,35801145 = 135.801,145;
   caixa 285.954,84. Total 1.052.118,9865.
 
-## Etapa 5: a mesma carteira no mcore (em construção)
+## Etapa 5: a mesma carteira no mcore
 
-SQL que cria a carteira de teste, a conta e as boletas do roteiro no mcore. Os ativos e os preços
-já existem lá. **Quem roda o SQL é uma pessoa, não o script.** Hoje a carteira é criada no mcore
-de produção e apagada depois do teste.
+Os ativos, os preços e os eventos já existem no mcore. Falta só a carteira. **Quem roda o SQL é uma
+pessoa.** Hoje ela é criada no mcore de produção e apagada depois do teste.
 
-## Etapa 6: comparação (em construção)
+1. Rode [`mcore/create-wallet.sql`](mcore/create-wallet.sql) no banco do mcore. Cria a carteira
+   `TESTE_GLINA_NOV2026`, a conta e as 9 boletas do roteiro, tudo numa transação; no fim lista as 9
+   boletas. Se a carteira já existir ou faltar algum ativo, dá erro e não grava nada.
+2. No mcore, menu **Processamento** (`/wallet_page/unified-processing/`): processe **só** a
+   `TESTE_GLINA_NOV2026`. As datas já estão no cadastro (03/11 a 30/11).
+3. Depois da comparação, rode [`mcore/delete-wallet.sql`](mcore/delete-wallet.sql). Apaga a carteira
+   e o que o processamento gerou.
 
-Script só de leitura que monta, por dia: patrimônio, retorno do dia e retorno acumulado na gestão
-e no mcore, e a diferença. Confere também o passivo: aportes e resgates iguais aos da gestão.
+A carteira fica **ativa** (a tela só lista ativas). Enquanto ela existir, não a inclua em envio ao
+portal do cliente.
 
-Compara-se o **retorno**, não o valor da cota: a gestão começa a cota em 100.
+## Etapa 6: comparação em Excel
+
+```bash
+cd ~/maud/glina/maud-glina-management/local-test && ../.venv/bin/python compare.py --mcore-env ~/maud/mcore/.env
+```
+
+`--mcore-env` é o arquivo com o acesso ao banco do mcore (`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`,
+`DB_PASSWORD`). O script só lê, com a sessão em modo somente leitura. Grava
+`local-test/output/gestao-x-mcore.xlsx` (fora do git), com as abas:
+
+| Aba | O que mostra |
+|---|---|
+| Resumo | PL, cota e retorno do período nos dois, de onde vem a diferença e o resultado por ativo |
+| Dia a dia | PL, cota, retorno do dia e acumulado nos dois, e se o dia é igual |
+| Posições | quantidade, preço, data do preço e valor de cada ativo e do caixa, por dia |
+| Boletas | as boletas dos dois, lado a lado |
+| Passivo | aportes, resgates e cotas do passivo contra os da gestão |
+
+Linha colorida = diferença. Saída esperada:
+
+```
+Dias comparados: 19 | dias diferentes: 30/11
+Diferença no PL final (mcore - gestão): 743.9900
+  explicada por dividendos/eventos:      743.9900
+  sem explicação:                        0.0000
+Passivo x gestão: igual
+```
+
+**A diferença conhecida.** O PIMCO pagou dividendo em 30/11 (data-com 27/11): 15.000 × 0,04959991 =
+US$ 743,99. O mcore aplica os eventos do ativo no processamento; a gestão tem o cadastro de eventos,
+mas o processamento ainda não os aplica. Retorno do mês: 0,2018% na gestão e 0,2727% no mcore.
+Quando a gestão processar eventos, a diferença tem de cair para zero.
+
+**Outra regra diferente, que este roteiro não mostra:** aporte e resgate usam a cota do próprio dia
+no mcore e a de D-1 na gestão. Aqui dá o mesmo valor porque nenhum preço muda em 12/11 e 18/11.
+
+### Ver nas telas
+
+Não há tela que junte os dois sistemas; cada um mostra o seu lado:
+
+| O quê | Gestão local (`http://127.0.0.1:18080`) | mcore |
+|---|---|---|
+| PL, cota e retorno por dia | Análise > Métricas | Resumo de Carteiras (`/wallet_page/summary/`) |
+| Retorno do período | Análise > Métricas | Retornos / Infos Carteiras (`/wallet-returns/`) |
+| Posição de um dia | Análise > Posições | Posição (`/closed_position_page/list/`) |
+| Movimentos | Análise > Extrato | boletas da carteira |
+
+Na gestão, escolha a apólice `AP-202611999901` e o período de 03/11/2026 a 30/11/2026.
 
 ## Zerar e começar de novo
 

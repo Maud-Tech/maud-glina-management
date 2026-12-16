@@ -15,6 +15,16 @@ Modelo:
 
 ---
 
+## 2026-12-16 · local-test · carteira de teste no mcore e comparação em Excel
+- **O que mudou:** SQL que cria e apaga no mcore a carteira igual à do teste (quem roda é uma
+  pessoa) e `local-test/compare.py`, que só lê os dois bancos e o do passivo e grava um Excel:
+  resumo, dia a dia, posições, boletas e passivo.
+- **Por quê:** etapas 5 e 6 do teste gestão x mcore (`local-test/PROCESSING-TEST.md`).
+- **Pendente / atenção:** com a carteira real do mcore, 18 dos 19 dias batem; em 30/11 o mcore tem
+  US$ 743,99 a mais, o dividendo do PIMCO. O processamento da gestão ainda não aplica eventos de
+  ativos (dividendo, cupom, juros).
+- **Autor:** Walter (+ IA)
+
 ## 2026-12-16 · onboarding, transactions, positions · roteiro de teste de processamento
 - **O que mudou:** `local-test/scenario.json` descreve novembro de 2026 (aportes, compras, vendas
   e resgate) e `local-test/run-scenario.sh` roda o mês dia a dia: o passivo cria e liquida os
