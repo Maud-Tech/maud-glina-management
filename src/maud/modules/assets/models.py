@@ -4,6 +4,7 @@ import uuid
 
 from django.db import models
 from django.db.models import F, Q
+from django.utils import timezone
 
 
 class TimestampedModel(models.Model):
@@ -573,11 +574,26 @@ class AssetEvent(models.Model):
         SETTLED = "SETTLED", "Liquidado"
         EXPECTED = "EXPECTED", "Previsto"
         UNSETTLED = "UNSETTLED", "Não liquidado"
+        CANCELED = "CANCELED", "Cancelado"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    economic_id = models.UUIDField(default=uuid.uuid4, editable=False)
+    version = models.PositiveIntegerField(default=1)
+    supersedes = models.OneToOneField(
+        "self",
+        on_delete=models.PROTECT,
+        related_name="superseded_by",
+        null=True,
+        blank=True,
+    )
     asset = models.ForeignKey(Asset, on_delete=models.PROTECT, related_name="events")
     event_type = models.CharField(max_length=30, choices=Type.choices)
+    # Convenção Glina: event_date é o último dia COM (data-base de titularidade).
     event_date = models.DateField()
+    recognition_date = models.DateField(null=True, blank=True)
+    expected_settlement_date = models.DateField(null=True, blank=True)
+    effective_settlement_date = models.DateField(null=True, blank=True)
+    # Campo legado: não é consumido automaticamente pelo processamento de eventos.
     settlement_date = models.DateField(null=True, blank=True)
     percentage_rate = models.DecimalField(
         max_digits=18,
@@ -586,6 +602,12 @@ class AssetEvent(models.Model):
         blank=True,
     )
     amount_paid = models.DecimalField(
+        max_digits=30,
+        decimal_places=12,
+        null=True,
+        blank=True,
+    )
+    gross_amount_per_unit = models.DecimalField(
         max_digits=30,
         decimal_places=12,
         null=True,
@@ -610,16 +632,20 @@ class AssetEvent(models.Model):
         choices=Status.choices,
         default=Status.EXPECTED,
     )
+    source = models.CharField(max_length=100, blank=True, default="")
+    known_at = models.DateTimeField(default=timezone.now)
+    change_reason = models.CharField(max_length=500, blank=True, default="")
+    canceled_at = models.DateTimeField(null=True, blank=True)
+    cancellation_reason = models.CharField(max_length=500, blank=True, default="")
     metadata = models.JSONField(default=dict, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields=["asset", "event_type", "event_date", "settlement_date"],
-                name="uq_asset_event_identity",
-                nulls_distinct=False,
+                fields=["economic_id", "version"], name="uq_asset_event_economic_version"
             ),
+            models.CheckConstraint(condition=Q(version__gt=0), name="ck_asset_event_version_gt_0"),
             models.CheckConstraint(
                 condition=Q(percentage_rate__isnull=True) | Q(percentage_rate__gte=0),
                 name="ck_asset_event_rate_nonnegative",
@@ -627,6 +653,10 @@ class AssetEvent(models.Model):
             models.CheckConstraint(
                 condition=Q(amount_paid__isnull=True) | Q(amount_paid__gte=0),
                 name="ck_asset_event_amount_nonnegative",
+            ),
+            models.CheckConstraint(
+                condition=Q(gross_amount_per_unit__isnull=True) | Q(gross_amount_per_unit__gt=0),
+                name="ck_asset_event_gross_unit_positive",
             ),
             models.CheckConstraint(
                 condition=Q(cum_price__isnull=True) | Q(cum_price__gt=0),
@@ -639,6 +669,30 @@ class AssetEvent(models.Model):
             models.CheckConstraint(
                 condition=Q(settlement_date__isnull=True) | Q(settlement_date__gte=F("event_date")),
                 name="ck_asset_event_settlement_after_event",
+            ),
+            models.CheckConstraint(
+                condition=Q(recognition_date__isnull=True)
+                | Q(recognition_date__gte=F("event_date")),
+                name="ck_asset_event_recognition_after_com",
+            ),
+            models.CheckConstraint(
+                condition=Q(expected_settlement_date__isnull=True)
+                | Q(recognition_date__isnull=True)
+                | Q(expected_settlement_date__gte=F("recognition_date")),
+                name="ck_asset_event_expected_after_recognition",
+            ),
+            models.CheckConstraint(
+                condition=Q(effective_settlement_date__isnull=True)
+                | Q(recognition_date__isnull=True)
+                | Q(effective_settlement_date__gte=F("recognition_date")),
+                name="ck_asset_event_effective_after_recognition",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    Q(event_status="CANCELED", canceled_at__isnull=False)
+                    | (~Q(event_status="CANCELED") & Q(canceled_at__isnull=True))
+                ),
+                name="ck_asset_event_cancellation_consistent",
             ),
         ]
 

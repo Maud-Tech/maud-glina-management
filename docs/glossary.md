@@ -98,8 +98,14 @@ Os termos já implementados têm nome em inglês definido. Os demais permanecem 
 | Última cotação disponível | `AssetPrice.Type.MD` | Última cotação do dia para ativo negociado sem preço médio ANBIMA. |
 | Preço de curva | `AssetPrice.Type.CURVE` | Preço de dívida sem marcação a mercado. |
 | Taxa de câmbio | `ExchangeRateView` | Preço do ativo de caixa da moeda de origem cotado na moeda de destino; pode ser usado diretamente, invertido ou cruzado exclusivamente via BRL (ADR 0020). |
-| Evento do ativo | `AssetEvent` | Evento econômico ou societário associado a um ativo, identificado por tipo, Data COM e liquidação. |
-| Data COM | `event_date` | Data em que nasce o direito econômico do evento. |
+| Evento do ativo | `AssetEvent` | Evento econômico ou societário associado a um ativo. Possui identidade econômica estável e revisões. |
+| Identidade econômica do evento | `economic_id` | Identificador estável que une correções e cancelamentos do mesmo evento. |
+| Data COM | `event_date` | Último dia cuja posição efetiva participa do direito econômico do evento. |
+| Data de reconhecimento do evento | `recognition_date` | Data R em que o direito confirmado entra no patrimônio; na ausência, próximo útil após a Data COM. |
+| Liquidação prevista do evento | `expected_settlement_date` | Data esperada do crédito, sem confirmar caixa. |
+| Liquidação efetiva do evento | `effective_settlement_date` | Data confirmada em que o recebível é baixado e o ativo moeda é creditado. |
+| Direito de evento em aberto | `ClosedAssetEventRight` | Recebível bruto derivado da posição na Data COM, por apólice, conta e evento. |
+| Efeito de evento | `AssetEventEffect` | Memória derivada e única das etapas de reconhecimento e liquidação de um evento. |
 | Preço COM | `cum_price` | Preço do ativo antes do evento, usado no cálculo do fator. |
 | Item | `Item` | Registro do módulo de demonstração `example`. Apague quando o módulo sair. |
 | Criação completa | `onboarding` / `product-setups` | Produto, apólice, custos, regulamento e contas cadastrados numa chamada da API, numa transação só (ADR 0013). |

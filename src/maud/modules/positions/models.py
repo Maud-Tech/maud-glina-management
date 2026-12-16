@@ -241,6 +241,97 @@ class ClosedObligation(models.Model):
         return f"{self.closing_id}:{self.ticket_id}"
 
 
+class ClosedAssetEventRight(models.Model):
+    """Direito bruto de evento ainda aberto ao final de um fechamento."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    closing = models.ForeignKey(
+        DailyClosing, on_delete=models.CASCADE, related_name="asset_event_rights"
+    )
+    event = models.ForeignKey(
+        "assets.AssetEvent", on_delete=models.PROTECT, related_name="closed_rights"
+    )
+    economic_id = models.UUIDField()
+    account = models.ForeignKey(
+        "accounts.PolicyAccount", on_delete=models.PROTECT, related_name="asset_event_rights"
+    )
+    asset = models.ForeignKey(
+        "assets.Asset", on_delete=models.PROTECT, related_name="asset_event_rights"
+    )
+    currency = models.CharField(max_length=3)
+    recognition_date = models.DateField()
+    expected_settlement_date = models.DateField(null=True, blank=True)
+    effective_settlement_date = models.DateField(null=True, blank=True)
+    eligible_quantity = models.DecimalField(max_digits=30, decimal_places=12)
+    amount = models.DecimalField(max_digits=30, decimal_places=12)
+    allocations = models.JSONField(default=list)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["closing", "economic_id", "account"],
+                name="uq_event_right_closing_economic_account",
+            ),
+            models.CheckConstraint(
+                condition=Q(eligible_quantity__gt=0), name="ck_event_right_quantity_positive"
+            ),
+            models.CheckConstraint(
+                condition=Q(amount__gt=0), name="ck_event_right_amount_positive"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.closing_id}:{self.economic_id}:{self.account_id}"
+
+
+class AssetEventEffect(models.Model):
+    """Reconhecimento ou liquidação derivada de evento dentro de um fechamento."""
+
+    class Stage(models.TextChoices):
+        RECOGNITION = "RECOGNITION", "Reconhecimento"
+        SETTLEMENT = "SETTLEMENT", "Liquidação"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    closing = models.ForeignKey(
+        DailyClosing, on_delete=models.CASCADE, related_name="asset_event_effects"
+    )
+    event = models.ForeignKey(
+        "assets.AssetEvent", on_delete=models.PROTECT, related_name="processing_effects"
+    )
+    economic_id = models.UUIDField()
+    account = models.ForeignKey(
+        "accounts.PolicyAccount", on_delete=models.PROTECT, related_name="asset_event_effects"
+    )
+    asset = models.ForeignKey(
+        "assets.Asset", on_delete=models.PROTECT, related_name="asset_event_effects"
+    )
+    stage = models.CharField(max_length=20, choices=Stage.choices)
+    effect_date = models.DateField()
+    currency = models.CharField(max_length=3)
+    eligible_quantity = models.DecimalField(max_digits=30, decimal_places=12)
+    amount = models.DecimalField(max_digits=30, decimal_places=12)
+    allocations = models.JSONField(default=list)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["closing", "economic_id", "account", "stage"],
+                name="uq_event_effect_closing_economic_account_stage",
+            ),
+            models.CheckConstraint(
+                condition=Q(eligible_quantity__gt=0), name="ck_event_effect_quantity_positive"
+            ),
+            models.CheckConstraint(
+                condition=Q(amount__gt=0), name="ck_event_effect_amount_positive"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.closing_id}:{self.economic_id}:{self.stage}:{self.account_id}"
+
+
 class ClosedPosition(models.Model):
     """Estoque diário de um lote de ativo, preservado por conta de custódia."""
 

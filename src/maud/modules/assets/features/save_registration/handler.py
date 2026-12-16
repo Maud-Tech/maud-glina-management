@@ -6,6 +6,7 @@ from typing import Any
 from django.core.exceptions import ValidationError
 from pydantic import BaseModel
 
+from maud.modules.assets.models import AssetEvent
 from maud.modules.assets.registrations import RegistrationForms
 from maud.shared.idempotency import run_idempotent
 
@@ -32,7 +33,15 @@ def execute(command: SaveRegistrationCommand) -> RegistrationResponse:
         if bundle.identity != "new":
             bundle.spec.model.objects.select_for_update().get(pk=bundle.identity)
         # 2. Persiste identidade e detalhe numa única transação (run_idempotent).
-        record = bundle.main.save()
+        record = bundle.main.save(commit=False)
+        if isinstance(record, AssetEvent) and record.supersedes_id:
+            previous = AssetEvent.objects.select_for_update().get(pk=record.supersedes_id)
+            if bundle.identity != "new" and record.economic_id != previous.economic_id:
+                raise ValidationError("Uma revisão deve ser cadastrada como um novo evento.")
+            record.economic_id = previous.economic_id
+            record.version = previous.version + 1
+        record.full_clean()
+        record.save()
         if bundle.detail is not None:
             detail = bundle.detail.save(commit=False)
             setattr(detail, bundle.spec.detail_parent, record)

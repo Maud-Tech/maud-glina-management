@@ -40,13 +40,18 @@ class PolicyPositionItem(Schema):
 
 
 class PolicyObligationItem(Schema):
-    ticket_id: UUID
+    ticket_id: UUID | None = None
+    event_id: UUID | None = None
+    source_type: str = "TICKET"
     account_id: UUID
     account_external_id: str
     custodian_name: str
     currency: str
     amount: Decimal
     nature: str
+    asset_id: UUID | None = None
+    recognition_date: date | None = None
+    eligible_quantity: Decimal | None = None
 
 
 class PolicyClosingItem(Schema):

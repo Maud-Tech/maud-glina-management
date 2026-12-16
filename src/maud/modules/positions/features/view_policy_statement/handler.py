@@ -8,7 +8,12 @@ from uuid import UUID
 
 from maud.modules.accounts.api import policy_account_options
 from maud.modules.assets.api import asset_views
-from maud.modules.positions.models import CostPayable, DailyClosing, DailyCostAccrual
+from maud.modules.positions.models import (
+    AssetEventEffect,
+    CostPayable,
+    DailyClosing,
+    DailyCostAccrual,
+)
 from maud.modules.products.api import policy_view
 from maud.modules.providers.api import provider_names
 from maud.modules.transactions.api import ticket_effects_between
@@ -114,6 +119,15 @@ def execute(query: PolicyStatementQuery) -> PolicyStatement:
         for effect in effects
         for leg in cast(tuple[dict[str, Any], ...], effect["legs"])
     }
+    event_effects = list(
+        AssetEventEffect.objects.filter(
+            closing__policy_id=query.policy_id,
+            effect_date__range=(query.start_date, query.end_date),
+        )
+        .select_related("event")
+        .order_by("effect_date", "stage", "event_id", "account_id")
+    )
+    asset_ids.update(item.asset_id for item in event_effects)
     assets = asset_views(asset_ids)
     accounts = {item.id: item for item in policy_account_options(query.policy_id)}
     payment_names = {
@@ -181,6 +195,38 @@ def execute(query: PolicyStatementQuery) -> PolicyStatement:
                     financial,
                 )
             )
+    for event_effect in event_effects:
+        if query.transaction_type and query.transaction_type != "ASSET_EVENT":
+            continue
+        if query.account_id and event_effect.account_id != query.account_id:
+            continue
+        account = accounts[event_effect.account_id]
+        asset = assets[event_effect.asset_id]
+        _, expected, effective = (
+            event_effect.event.recognition_date,
+            event_effect.event.expected_settlement_date,
+            event_effect.event.effective_settlement_date,
+        )
+        rows.append(
+            StatementRow(
+                event_effect.event_id,
+                event_effect.effect_date,
+                event_effect.stage,
+                "ASSET_EVENT",
+                event_effect.event.event_date,
+                event_effect.event.recognition_date,
+                effective or expected or event_effect.effect_date,
+                event_effect.account_id,
+                account.external_id,
+                account.custodian_name,
+                f"{event_effect.event.get_event_type_display()} · {asset.name}",
+                asset.family,
+                event_effect.currency,
+                event_effect.eligible_quantity,
+                None,
+                event_effect.amount,
+            )
+        )
     cost_accruals = list(
         DailyCostAccrual.objects.filter(
             policy_id=query.policy_id,
@@ -214,7 +260,13 @@ def execute(query: PolicyStatementQuery) -> PolicyStatement:
                 -accrual.accrued_amount,
             )
         )
-    stage_order = {"OPERATION": 0, "QUOTATION": 1, "SETTLEMENT": 2, "ACCRUAL": 3}
+    stage_order = {
+        "OPERATION": 0,
+        "QUOTATION": 1,
+        "RECOGNITION": 2,
+        "SETTLEMENT": 3,
+        "ACCRUAL": 4,
+    }
     rows.sort(
         key=lambda row: (
             row.effect_date,

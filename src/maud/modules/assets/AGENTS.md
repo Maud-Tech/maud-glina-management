@@ -18,7 +18,10 @@ Depende de: `entities` para moedas, países e entidades que exercem papéis no c
 - Cálculos de accrual usam o padrão fixo de 252 dias úteis; não há convenção configurável por ativo.
 - Cada classe de cotas de fundo é um ativo independente e pode apontar para seu fundo pai.
 - Preço é único por ativo, data e tipo (MKT, MD ou CURVE); não há cadastro de fontes.
-- Evento é único por ativo, tipo, Data COM e liquidação; `cum_price` é o Preço COM.
+- Evento conserva uma identidade econômica (`economic_id`) e revisões numeradas. `event_date` é
+  a Data COM; reconhecimento, liquidação prevista e liquidação efetiva são datas distintas.
+- Renda simples em dinheiro usa `gross_amount_per_unit`; `percentage_rate`, `amount_paid`,
+  `cum_price` e `settlement_date` são preservados, mas não são reinterpretados silenciosamente.
 - Escrita será feita pelas slices; o admin é somente leitura.
 
 ## Fachada (api.py)
@@ -33,6 +36,8 @@ Depende de: `entities` para moedas, países e entidades que exercem papéis no c
   moeda e vencimento para autocompletes.
 - `latest_exchange_rates`: última cotação direta, inversa ou cruzada exclusivamente via BRL entre
   pares de moedas, obtida dos preços de seus ativos de caixa (ADR 0020).
+- `current_asset_events`: revisão vigente dos eventos, opcionalmente filtrada por ativos; o
+  processamento usa o universo completo para preservar direitos após venda total.
 
 ## Slices
 - `list_asset_prices`: consulta autenticada por data exata, UUID e ISIN; com tipo explícito é

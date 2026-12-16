@@ -189,17 +189,24 @@ def test_price_is_unique_by_asset_date_and_type(asset: Asset, usd: Any) -> None:
         AssetPrice.objects.create(**price)
 
 
-def test_event_is_unique_by_asset_type_event_date_and_settlement(asset: Asset) -> None:
+def test_event_revision_is_unique_by_economic_id_and_version(asset: Asset) -> None:
     event = {
         "asset": asset,
         "event_type": AssetEvent.Type.DIVIDEND,
         "event_date": date(2026, 11, 26),
         "settlement_date": None,
     }
-    AssetEvent.objects.create(**event)
+    original = AssetEvent.objects.create(**event)
 
     with pytest.raises(IntegrityError), transaction.atomic():
-        AssetEvent.objects.create(**event)
+        AssetEvent.objects.create(economic_id=original.economic_id, version=1, **event)
+
+    AssetEvent.objects.create(
+        economic_id=original.economic_id,
+        version=2,
+        supersedes=original,
+        **event,
+    )
 
 
 def test_event_settlement_cannot_precede_event_date(asset: Asset) -> None:

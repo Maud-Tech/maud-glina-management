@@ -39,7 +39,7 @@ def execute(query: ListPolicyPositionsQuery) -> PolicyPositionsResponse:
     )
     closing = (
         DailyClosing.objects.filter(policy_id=policy.id, closing_date=query.at_date)
-        .prefetch_related("obligations")
+        .prefetch_related("obligations", "asset_event_rights")
         .first()
     )
     assets = asset_views({position.asset_id for position in positions})
@@ -97,11 +97,17 @@ def execute(query: ListPolicyPositionsQuery) -> PolicyPositionsResponse:
     receivable = Decimal("0")
     payable = Decimal("0")
     obligations = list(closing.obligations.all()) if closing is not None else []
+    event_rights = list(closing.asset_event_rights.all()) if closing is not None else []
     pairs = {
         (obligation.currency, policy.currency)
         for obligation in obligations
         if obligation.currency != policy.currency
     }
+    pairs.update(
+        (right.currency, policy.currency)
+        for right in event_rights
+        if right.currency != policy.currency
+    )
     rates = latest_exchange_rates(pairs, query.at_date)
     for obligation in obligations:
         account = accounts[obligation.account_id]
@@ -128,6 +134,33 @@ def execute(query: ListPolicyPositionsQuery) -> PolicyPositionsResponse:
                 currency=obligation.currency,
                 amount=obligation.amount,
                 nature=nature,
+            )
+        )
+    for right in event_rights:
+        account = accounts[right.account_id]
+        converted = right.amount
+        if right.currency != policy.currency:
+            rate = rates.get((right.currency, policy.currency))
+            if rate is None:
+                raise NotFoundError(
+                    "Taxa usada no fechamento não está mais disponível.",
+                    code="exchange_rate_not_available",
+                )
+            converted *= rate.rate
+        receivable += converted
+        obligation_items.append(
+            PolicyObligationItem(
+                event_id=right.event_id,
+                source_type="ASSET_EVENT",
+                account_id=right.account_id,
+                account_external_id=account.external_id,
+                custodian_name=account.custodian_name,
+                currency=right.currency,
+                amount=right.amount,
+                nature="RECEIVABLE",
+                asset_id=right.asset_id,
+                recognition_date=right.recognition_date,
+                eligible_quantity=right.eligible_quantity,
             )
         )
     return PolicyPositionsResponse(

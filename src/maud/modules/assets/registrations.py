@@ -125,12 +125,23 @@ LABELS = {
     "price_type": "Tipo de preço",
     "event_type": "Tipo de evento",
     "event_date": "Data COM",
-    "settlement_date": "Data de liquidação",
+    "recognition_date": "Data de reconhecimento",
+    "expected_settlement_date": "Liquidação esperada",
+    "effective_settlement_date": "Liquidação efetiva",
+    "settlement_date": "Data de liquidação (legado)",
     "percentage_rate": "Taxa percentual",
     "amount_paid": "Valor pago",
+    "gross_amount_per_unit": "Valor bruto por unidade",
     "cum_price": "Preço COM",
     "factor": "Fator",
     "event_status": "Situação do evento",
+    "version": "Versão",
+    "supersedes": "Substitui o evento",
+    "source": "Origem",
+    "known_at": "Conhecido em",
+    "change_reason": "Motivo da alteração",
+    "canceled_at": "Cancelado em",
+    "cancellation_reason": "Motivo do cancelamento",
 }
 
 
@@ -192,12 +203,36 @@ class RegistrationForm(forms.ModelForm):  # type: ignore[type-arg]
             and data["asset"].asset_family != "DEBT"
         ):
             self.add_error("price_type", "Preço de curva é exclusivo de instrumentos de dívida.")
-        if name == "AssetEvent" and (
-            data.get("event_date")
-            and data.get("settlement_date")
-            and data["settlement_date"] < data["event_date"]
-        ):
-            self.add_error("settlement_date", "Liquidação não pode anteceder a Data COM.")
+        if name == "AssetEvent":
+            event_date = data.get("event_date")
+            recognition_date = data.get("recognition_date")
+            if event_date and recognition_date and recognition_date < event_date:
+                self.add_error("recognition_date", "Reconhecimento não pode anteceder a Data COM.")
+            for field_name in (
+                "settlement_date",
+                "expected_settlement_date",
+                "effective_settlement_date",
+            ):
+                value = data.get(field_name)
+                minimum = recognition_date or event_date
+                if value and minimum and value < minimum:
+                    self.add_error(
+                        field_name,
+                        "Liquidação não pode anteceder o reconhecimento ou a Data COM.",
+                    )
+            if (
+                data.get("event_status") == AssetEvent.Status.SETTLED
+                and not data.get("effective_settlement_date")
+                and not data.get("settlement_date")
+            ):
+                self.add_error("effective_settlement_date", "Informe a data de liquidação efetiva.")
+            if data.get("supersedes") and not data.get("change_reason"):
+                self.add_error("change_reason", "Informe o motivo da nova versão.")
+            canceled = data.get("event_status") == AssetEvent.Status.CANCELED
+            if canceled and not data.get("canceled_at"):
+                self.add_error("canceled_at", "Informe quando o evento foi cancelado.")
+            if canceled and not data.get("cancellation_reason"):
+                self.add_error("cancellation_reason", "Informe o motivo do cancelamento.")
         return data
 
 
@@ -210,6 +245,9 @@ def build_form(
     exclude: Any = (),
 ) -> Any:
     excluded = ["created_at", "updated_at", "archived_at", *exclude]
+    if model is AssetEvent:
+        # Gerados pelo sistema: versão segue `supersedes` e conhecimento usa o instante da gravação.
+        excluded.extend(["version", "known_at"])
     form_type = forms.modelform_factory(
         model,
         form=RegistrationForm,

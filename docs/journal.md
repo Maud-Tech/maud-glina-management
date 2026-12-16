@@ -15,6 +15,16 @@ Modelo:
 
 ---
 
+## 2026-12-16 · assets, positions · eventos simples no fechamento diário
+- **O que mudou:** dividendos, juros, cupons, JCP, prêmios e distribuições de fundos passam a
+  reconhecer um direito pela posição da Data COM e transformá-lo em caixa somente na liquidação
+  efetiva. Revisões, cancelamentos, consultas históricas e reprocessamento preservam a memória por lote.
+- **Por quê:** completar o processamento de eventos sem duplicar renda, caixa, cotas ou alterar FIFO.
+- **Pendente / atenção:** o humano deve gerar e aplicar as migrations. Conciliação de crédito
+  importado, impostos, amortização de principal e eventos societários continuam fora do MVP.
+  As fachadas, models e contratos de posição/extrato mudaram; avisar o time.
+- **Autor:** Felipe (+ IA)
+
 ## 2026-12-16 · local-test · carteira de teste no mcore e comparação em Excel
 - **O que mudou:** SQL que cria e apaga no mcore a carteira igual à do teste (quem roda é uma
   pessoa) e `local-test/compare.py`, que só lê os dois bancos e o do passivo e grava um Excel:

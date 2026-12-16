@@ -45,6 +45,14 @@ camadas. Vários custodiantes não exigem campo adicional: cada conta já possui
   a reconstrução com `paid_cost_period_locked`.
 - O pagamento integral nasce de uma única boleta interna, baixa caixa e obrigação no mesmo dia e
   não gera uma segunda despesa. Reprocessar o dia de pagamento zera e reaplica sua baixa uma vez.
+- Renda simples de ativo determina titularidade pelo fechamento da Data COM. Em R reconhece um
+  `ClosedAssetEventRight`; em L efetiva baixa o direito e credita o `CashAsset` da mesma conta.
+  Venda ou transferência posterior à Data COM não muda o beneficiário nem consome seus lotes.
+- `EXPECTED` não afeta valores e bloqueia quando chega a R sem resolução. `UNSETTLED` carrega o
+  recebível e avisa atraso. `SETTLED` exige L efetiva. Correção ou cancelamento após R exige
+  reprocessamento desde o primeiro efeito afetado.
+- Direitos e efeitos de eventos são derivados do fechamento corrente: a remoção da cauda no
+  reprocessamento apaga somente os derivados e os reconstrói pela revisão vigente.
 
 ## Fachada
 - `close_and_process_day(actor, policy)`: fecha e processa o dia aberto, como o menu de
@@ -58,7 +66,8 @@ camadas. Vários custodiantes não exigem campo adicional: cada conta já possui
 - `preview_daily_processing`: lista apólices numa fila paginada e, no detalhe, confere o dia aberto,
   os efeitos das boletas e os preços necessários.
 - `process_daily_range`: processa vários úteis ou reconstrói um intervalo inclusivo, com
-  atomicidade por dia, cursor coerente e causa real da primeira falha.
+  atomicidade por dia, cursor coerente e causa real da primeira falha; também reconhece e liquida
+  eventos simples de ativos.
 - `enqueue_processing_batch`: configura a data inicial ou enfileira processamento/reprocessamento
   para várias apólices, validando cada uma independentemente.
 - `close_and_process_day`: fecha o único dia aberto, calcula o fechamento e abre o próximo útil.
@@ -81,6 +90,7 @@ camadas. Vários custodiantes não exigem campo adicional: cada conta já possui
 
 ## domain/
 - `business_calendar.py`: dias úteis e feriados do calendário BR ANBIMA, padrão inicial.
+- `asset_events.py`: rateio monetário puro por lote, com truncamento e resíduo determinístico.
 
 ## Worker
 - `jobs.py`: consome a execução `QUEUED` mais antiga; o agendamento fica em `maud/jobs/schedule.py`.

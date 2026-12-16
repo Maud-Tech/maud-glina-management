@@ -23,6 +23,7 @@ from maud.modules.assets.features.import_asset_prices.handler import PriceImport
 from maud.modules.assets.models import (
     Asset,
     AssetClassification,
+    AssetEvent,
     AssetIdentifier,
     AssetPrice,
     CashAsset,
@@ -78,6 +79,26 @@ class ExchangeRateView:
     price_type: str
     inverted: bool
     via_currency: str | None = None
+
+
+@dataclass(frozen=True)
+class AssetEventView:
+    id: UUID
+    economic_id: UUID
+    version: int
+    asset_id: UUID
+    event_type: str
+    status: str
+    record_date: date
+    recognition_date: date | None
+    expected_settlement_date: date | None
+    effective_settlement_date: date | None
+    legacy_settlement_date: date | None
+    gross_amount_per_unit: Decimal | None
+    percentage_rate: Decimal | None
+    currency: str | None
+    currency_decimal_places: int | None
+    canceled: bool
 
 
 EXCHANGE_BRIDGE_CURRENCY = "BRL"
@@ -185,6 +206,37 @@ def latest_asset_prices(asset_ids: set[UUID], on: date) -> dict[UUID, AssetPrice
                 currency=price.currency_id,
             )
     return selected
+
+
+def current_asset_events(asset_ids: set[UUID] | None = None) -> tuple[AssetEventView, ...]:
+    """Última revisão de cada evento; sem filtro preserva direitos após a venda."""
+    rows = AssetEvent.objects.all()
+    if asset_ids is not None:
+        rows = rows.filter(asset_id__in=asset_ids)
+    rows = rows.select_related("currency").order_by("economic_id", "-version", "-created_at", "id")
+    selected: dict[UUID, AssetEventView] = {}
+    for event in rows:
+        if event.economic_id in selected:
+            continue
+        selected[event.economic_id] = AssetEventView(
+            id=event.id,
+            economic_id=event.economic_id,
+            version=event.version,
+            asset_id=event.asset_id,
+            event_type=event.event_type,
+            status=event.event_status,
+            record_date=event.event_date,
+            recognition_date=event.recognition_date,
+            expected_settlement_date=event.expected_settlement_date,
+            effective_settlement_date=event.effective_settlement_date,
+            legacy_settlement_date=event.settlement_date,
+            gross_amount_per_unit=event.gross_amount_per_unit,
+            percentage_rate=event.percentage_rate,
+            currency=event.currency_id,
+            currency_decimal_places=(event.currency.decimal_places if event.currency else None),
+            canceled=event.event_status == AssetEvent.Status.CANCELED,
+        )
+    return tuple(selected.values())
 
 
 def _direct_exchange_rates(
