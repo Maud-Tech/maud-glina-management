@@ -20,7 +20,14 @@ from maud.modules.assets.features.ensure_asset.handler import (
     ensure_prices,
 )
 from maud.modules.assets.features.import_asset_prices.handler import PriceImportError
-from maud.modules.assets.models import Asset, AssetClassification, AssetPrice, CashAsset, Fund
+from maud.modules.assets.models import (
+    Asset,
+    AssetClassification,
+    AssetIdentifier,
+    AssetPrice,
+    CashAsset,
+    Fund,
+)
 
 __all__ = [
     "AssetData",
@@ -282,3 +289,12 @@ def latest_exchange_rates(
 def cash_asset_id(currency: str) -> UUID | None:
     """Ativo de caixa cadastrado para a moeda, sem expor o ORM."""
     return CashAsset.objects.filter(currency_id=currency).values_list("asset_id", flat=True).first()
+
+
+def asset_id_by_identifier(identifier_type: str, value: str) -> UUID | None:
+    """O ativo dono do identificador (tipo + valor), se existe."""
+    return (
+        AssetIdentifier.objects.filter(identifier_type=identifier_type, value=value)
+        .values_list("asset_id", flat=True)
+        .first()
+    )

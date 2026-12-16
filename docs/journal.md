@@ -15,6 +15,17 @@ Modelo:
 
 ---
 
+## 2026-12-16 · onboarding, transactions, positions · roteiro de teste de processamento
+- **O que mudou:** `local-test/scenario.json` descreve novembro de 2026 (aportes, compras, vendas
+  e resgate) e `local-test/run-scenario.sh` roda o mês dia a dia: o passivo cria e liquida os
+  aportes e resgates com o relógio parado no dia, a gestão recebe pelo outbox, lança as boletas
+  e processa (comando `scenario_day`). O produto de teste passou a `202611999901` (o passivo só
+  aceita 12 dígitos).
+- **Por quê:** etapas 3 e 4 do teste gestão x mcore (`local-test/PROCESSING-TEST.md`).
+- **Pendente / atenção:** fachadas novas em `transactions` e `positions`; avisar o time. Faltam a
+  carteira igual no mcore e a comparação dia a dia.
+- **Autor:** Walter (+ IA)
+
 ## 2026-12-16 · assets, onboarding · ativos e preços no cadastro básico do ambiente
 - **O que mudou:** o `seed_environment` passa a cadastrar ativos genéricos e seus preços. O
   arquivo do teste local traz quatro ativos da carteira CHAMBANOMASOFFSHOREXXX do mcore, com os

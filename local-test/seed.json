@@ -206,13 +206,13 @@
     {
       "setup": {
         "product": {
-          "code": "TESTE-NOV-2026",
+          "code": "202611999901",
           "name": "Teste de processamento novembro 2026",
           "base_currency": "USD",
           "launch_date": "2026-11-01"
         },
         "policy": {
-          "policy_number": "AP-TESTE-NOV-2026",
+          "policy_number": "AP-202611999901",
           "insurer_entity_id": "@insurer",
           "effective_from": "2026-11-01",
           "insurer_fee": {
@@ -242,7 +242,7 @@
         "accounts": [
           {
             "custodian_id": "@custodian",
-            "external_id": "TESTE-NOV-001",
+            "external_id": "CUST-202611999901",
             "custodian_fee": {
               "effective_from": "2026-11-01",
               "variable_rate_pct": "0"
@@ -255,13 +255,13 @@
       "capital_movement_accounts": [
         {
           "currency": "USD",
-          "account": "TESTE-NOV-001"
+          "account": "CUST-202611999901"
         }
       ],
       "cost_payment_accounts": [
         {
           "currency": "USD",
-          "account": "TESTE-NOV-001"
+          "account": "CUST-202611999901"
         }
       ]
     }

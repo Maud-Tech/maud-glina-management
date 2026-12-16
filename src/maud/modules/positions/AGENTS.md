@@ -47,7 +47,9 @@ camadas. Vários custodiantes não exigem campo adicional: cada conta já possui
   não gera uma segunda despesa. Reprocessar o dia de pagamento zera e reaplica sua baixa uma vez.
 
 ## Fachada
-_(vazia até outro módulo precisar consultar posições)_
+- `close_and_process_day(actor, policy)`: fecha e processa o dia aberto, como o menu de
+  Processamento (mesma slice); devolve situação e erro da execução.
+- `daily_closing(policy, data)`: o fechamento corrente do dia (PL, cotas, cota e avisos).
 
 ## Slices
 - `list_policy_positions`: consulta os lotes de uma apólice em uma data exata, sem consolidação.

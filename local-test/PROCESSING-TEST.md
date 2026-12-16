@@ -16,8 +16,8 @@ teste no mcore).
 | 0 | Ambiente local: gestão + passivo | pronta |
 | 1 | Cadastro básico: moedas, empresas, produto pronto para operar | pronta |
 | 2 | Ativos e preços (tirados do mcore) | pronta |
-| 3 | Roteiro das boletas do mês | em construção |
-| 4 | Rodar novembro na gestão, com o passivo | em construção |
+| 3 | Roteiro das boletas do mês | pronta |
+| 4 | Rodar novembro na gestão, com o passivo | pronta |
 | 5 | A mesma carteira no mcore | em construção |
 | 6 | Comparação dia a dia | em construção |
 | 7 | Segunda rodada: taxas e câmbio | depois que a primeira bater |
@@ -86,10 +86,10 @@ O arquivo [`seed.json`](seed.json) cadastra:
 - países Brasil e Estados Unidos;
 - três empresas de teste e seus papéis: Maud (teste) como gestora e estruturadora, Seguradora
   Teste, Custodiante Teste;
-- o produto `TESTE-NOV-2026` em USD: apólice `AP-TESTE-NOV-2026`, regulamento publicado e conta
-  `TESTE-NOV-001` no custodiante, tudo valendo desde 01/11/2026, com **taxas zeradas** (seguradora
+- o produto `202611999901` em USD (o passivo só aceita código com 12 dígitos): apólice `AP-202611999901`, regulamento publicado e conta
+  `CUST-202611999901` no custodiante, tudo valendo desde 01/11/2026, com **taxas zeradas** (seguradora
   e custodiante a 0%), produto ativo;
-- a conta `TESTE-NOV-001` como conta de aporte e resgate e como conta pagadora de custos em USD;
+- a conta `CUST-202611999901` como conta de aporte e resgate e como conta pagadora de custos em USD;
 - os quatro ativos e seus preços (etapa 2).
 
 Simulação (mostra o que faria, não grava). Troque `SEU_USUARIO` pelo login da etapa 0.3:
@@ -123,14 +123,14 @@ ativo BRAZIL_6625_105756CL2: criado
 ativo PIMCO_GIS_PGINC: criado
 ativo GENERAL_ATLANTIC: criado
 preços: 12 novos, 0 já existiam
-produto TESTE-NOV-2026: criado, situação ACTIVE
-produto TESTE-NOV-2026: conta de aporte e resgate em USD = TESTE-NOV-001
-produto TESTE-NOV-2026: conta pagadora de custos em USD = TESTE-NOV-001
-produto TESTE-NOV-2026: aceita operação
+produto 202611999901: criado, situação ACTIVE
+produto 202611999901: conta de aporte e resgate em USD = CUST-202611999901
+produto 202611999901: conta pagadora de custos em USD = CUST-202611999901
+produto 202611999901: aceita operação
 Gravado.
 ```
 
-A linha que importa é `produto TESTE-NOV-2026: aceita operação`. Rodando de novo, tudo sai como
+A linha que importa é `produto 202611999901: aceita operação`. Rodando de novo, tudo sai como
 `já existe` e nada é criado.
 
 Regras do comando (valem também em produção):
@@ -148,7 +148,7 @@ no servidor e não vai para o git.
 O passivo enxerga o produto pela API da gestão, com a chave dele:
 
 ```bash
-cd ~/maud/glina/maud-glina-management/local-test && docker compose exec -T shareholder-api python -c "import os,urllib.request as u; r=u.Request(os.environ['MANAGEMENT_API_URL']+'/api/v1/products/TESTE-NOV-2026/price?on=2026-11-03&currency=USD', headers={'X-Api-Key': os.environ['MANAGEMENT_API_KEY']}); print(u.urlopen(r).read().decode())"
+cd ~/maud/glina/maud-glina-management/local-test && docker compose exec -T shareholder-api python -c "import os,urllib.request as u; r=u.Request(os.environ['MANAGEMENT_API_URL']+'/api/v1/products/202611999901/price?on=2026-11-03&currency=USD', headers={'X-Api-Key': os.environ['MANAGEMENT_API_KEY']}); print(u.urlopen(r).read().decode())"
 ```
 
 Esperado: `"unit_price": "100.000000000000"` e `"is_default": true`. É o primeiro preço padrão,
@@ -199,25 +199,68 @@ where f.ticker in ('QQQ_US','BRAZIL_6625_105756CL2','PIMCO_GIS_PGINC','GENERAL_A
 order by f.ticker, p.date;
 ```
 
-## Etapa 3: roteiro das boletas (em construção)
+## Etapa 3: roteiro das boletas
 
-Um arquivo único com o que acontece em cada dia (aportes, compras, vendas, resgates). Ele comanda
-a gestão e o passivo, e é a lista para lançar as mesmas boletas no mcore.
+O arquivo [`scenario.json`](scenario.json) diz o que acontece em cada dia de novembro. Ele comanda
+a gestão e o passivo, e é a lista para lançar as mesmas boletas no mcore (etapa 5).
 
-## Etapa 4: rodar novembro na gestão, com o passivo (em construção)
+| Dia | O quê | Onde nasce |
+|---|---|---|
+| 03/11 | Aporte de US$ 1.000.000,00 | passivo |
+| 04/11 | Compra: 400 QQQ_US a 690,49; 3.000 BRAZIL_6625_105756CL2 a 98,85; 20.000 PIMCO_GIS_PGINC a 9,05999996; 100.000 GENERAL_ATLANTIC a 1,24448163 | gestão |
+| 12/11 | Aporte de US$ 200.000,00 | passivo |
+| 13/11 | Venda de 100 QQQ_US a 690,49 | gestão |
+| 18/11 | Resgate de US$ 150.000,00 | passivo |
+| 25/11 | Venda de 5.000 PIMCO_GIS_PGINC a 9,05999996 | gestão |
+| 30/11 | Preços novos de fim de mês (já cadastrados na etapa 2) | |
 
-Dia a dia, de 03/11 a 30/11 (19 dias úteis; 02/11 e 20/11 são feriados no calendário da gestão
-e no do mcore):
+- Compras e vendas usam o preço de 30/10, o que os dois sistemas enxergam no dia: a boleta não
+  cria ganho nem perda.
+- Liquidação no mesmo dia. Financeiro = quantidade × preço, arredondado em centavos (a gestão
+  confere assim). Por isso o PL de 04/11 fica 0,0022 acima do aporte: Pimco vale 181.199,9992 e
+  foi pago 181.200,00; General Atlantic vale 124.448,163 e foi pago 124.448,16.
 
-1. abre o dia na gestão;
-2. aporte ou resgate do dia: criado e liquidado **no passivo**, que entrega à gestão pelo outbox,
-   como em produção;
-3. compras e vendas do dia na gestão;
-4. fecha e processa o dia.
+## Etapa 4: rodar novembro na gestão, com o passivo
 
-O passivo grava a operação com a data de hoje. Para simular novembro, o roteiro roda o passivo
-com o relógio parado no dia do roteiro. Isso só existe no teste; em produção os dias passam de
-verdade. Por isso as operações do passivo não são feitas pelo Insomnia.
+```bash
+~/maud/glina/maud-glina-management/local-test/run-scenario.sh SEU_USUARIO
+```
+
+O que ele faz, dia a dia, de 03/11 a 30/11 (19 dias úteis; 02/11 e 20/11 são feriados nos dois
+calendários):
+
+1. abre o primeiro dia do roteiro na gestão (só na primeira vez);
+2. no passivo, cria e liquida os aportes e resgates da Glina do dia, **com o relógio parado no
+   dia** (comando `scenario_capital_movements`). A liquidação entrega à gestão pelo outbox, como
+   em produção;
+3. na gestão (comando `scenario_day close`), espera até 120 s esses aportes e resgates chegarem,
+   lança as compras e vendas do dia e fecha e processa o dia, como o menu de Processamento.
+
+Pode ser interrompido e rodado de novo: continua do dia aberto, sem duplicar boleta nem operação.
+Relógio parado só existe neste teste; em produção os dias passam de verdade. Por isso as operações
+do passivo não são feitas pelo Insomnia.
+
+Saída esperada (trecho; uma linha por dia):
+
+```
+2026-11-03 CONTRIBUTION 1000000.00 liquidado: 10000.00000000 cotas a 100.000000000000 (preço de 2026-11-03, padrão)
+2026-11-03 fechado: PL 1000000.00 | cotas 10000.00000000 | cota 100.00000000 | aportes/resgates 1 | boletas novas 0
+2026-11-04 fechado: PL 1000000.00 | cotas 10000.00000000 | cota 100.00000022 | aportes/resgates 0 | boletas novas 4 | avisos: 4
+...
+2026-11-12 CONTRIBUTION 200000.00 liquidado: 1999.99999560 cotas a 100.000000220000 (preço de 2026-11-12)
+...
+2026-11-18 REDEMPTION 150000.00 liquidado: 1499.99999670 cotas a 100.000000220000 (preço de 2026-11-18)
+...
+2026-11-30 fechado: PL 1052118.99 | cotas 10499.99999890 | cota 100.20180825 | aportes/resgates 0 | boletas novas 0
+Roteiro concluído até 2026-11-30.
+```
+
+- `avisos: 4` de 04/11 a 27/11: os quatro ativos usam o preço de 30/10 (não há preço diário).
+- O passivo usa o preço do dia que a gestão informa (o fechamento de D-1); no primeiro dia, o
+  padrão 100. As cotas emitidas no passivo (10.499,9999989 em 30/11) são as mesmas da gestão.
+- Conferência do PL de 30/11: QQQ 300 × 658,15 = 197.445,00; Brazil 3.000 × 99,206 = 297.618,00;
+  Pimco 15.000 × 9,0200001 = 135.300,0015; General Atlantic 100.000 × 1,35801145 = 135.801,145;
+  caixa 285.954,84. Total 1.052.118,9865.
 
 ## Etapa 5: a mesma carteira no mcore (em construção)
 

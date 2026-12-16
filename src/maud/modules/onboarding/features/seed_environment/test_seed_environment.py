@@ -72,12 +72,12 @@ def test_seed_applies_registry_and_product_ready_for_operations(actor: User) -> 
     """O arquivo do teste local deixa o produto ativo e aceitando operação."""
     lines = run(actor, local_seed())
 
-    policy = products_api.policy_view_by_product_code("TESTE-NOV-2026")
+    policy = products_api.policy_view_by_product_code("202611999901")
     assert policy is not None
     overview = products_api.policy_overviews(policy_id=policy.id)[0]
     assert overview.product_status == products_api.PRODUCT_ACTIVE
     assert overview.operation_blockers == ()
-    assert "produto TESTE-NOV-2026: aceita operação" in lines
+    assert "produto 202611999901: aceita operação" in lines
     assert provider_roles("TESTE-MAUD-0001") == ["ASSET_MANAGER", "STRUCTURER"]
     cash = apps.get_model("assets", "CashAsset").objects.values_list("currency_id", flat=True)
     assert set(cash) == {"USD", "EUR", "BRL"}
@@ -105,7 +105,7 @@ def test_seed_run_twice_creates_nothing_new(actor: User) -> None:
     lines = run(actor, local_seed())
 
     assert counts() == before
-    assert "produto TESTE-NOV-2026: já existe (não mexi)" in lines
+    assert "produto 202611999901: já existe (não mexi)" in lines
     assert not any("criado" in line for line in lines)
 
 
@@ -136,7 +136,7 @@ def test_existing_product_is_left_untouched(actor: User) -> None:
 
     run(actor, changed)
 
-    product = apps.get_model("products", "Product").objects.get(code="TESTE-NOV-2026")
+    product = apps.get_model("products", "Product").objects.get(code="202611999901")
     assert product.name == data["products"][0]["setup"]["product"]["name"]
 
 
@@ -207,5 +207,5 @@ def test_command_prints_report_and_applies(actor: User) -> None:
         stdout=out,
     )
 
-    assert "produto TESTE-NOV-2026: aceita operação" in out.getvalue()
+    assert "produto 202611999901: aceita operação" in out.getvalue()
     assert "Gravado." in out.getvalue()

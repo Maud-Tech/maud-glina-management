@@ -22,6 +22,7 @@ Depende de: `entities` para moedas, países e entidades que exercem papéis no c
 - Escrita será feita pelas slices; o admin é somente leitura.
 
 ## Fachada (api.py)
+- `asset_id_by_identifier(tipo, valor)`: o ativo dono do identificador.
 - `ensure_asset(AssetData, actor)` e `ensure_prices(PriceData...)`: criam pela slice da tela o
   ativo genérico e os preços que faltam (chave: identificador; preço: ativo, data e tipo) e só
   comparam o que já existe; usadas pelo cadastro básico do ambiente. `PriceImportError` é o erro

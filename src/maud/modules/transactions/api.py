@@ -7,12 +7,17 @@ from uuid import UUID
 
 from django.db import models
 
+from maud.modules.transactions.domain.ticket import LegData as LegData
 from maud.modules.transactions.features.create_cost_payment_ticket.handler import (
     COST_PAYMENT,
     CreateCostPaymentTicketCommand,
 )
 from maud.modules.transactions.features.create_cost_payment_ticket.handler import (
     execute as _create_cost_payment_ticket,
+)
+from maud.modules.transactions.features.create_ticket.handler import CreateTicketCommand
+from maud.modules.transactions.features.create_ticket.handler import (
+    execute as _create_ticket,
 )
 from maud.modules.transactions.features.set_capital_movement_account.handler import (
     SetCapitalMovementAccountCommand,
@@ -349,3 +354,48 @@ def set_capital_movement_account(policy_id: UUID, currency: str, account_id: UUI
             policy_id=policy_id, currency=currency, account_id=account_id
         )
     )
+
+
+def create_ticket(
+    *,
+    actor_id: int,
+    policy_id: UUID,
+    transaction_type: str,
+    operation_date: date,
+    settlement_date: date,
+    legs: tuple[LegData, ...],
+    source_provider: str = "",
+    source_locator: str = "",
+) -> UUID:
+    """Registra uma boleta no dia aberto (mesma slice da tela e da API); devolve o id."""
+    ticket = _create_ticket(
+        CreateTicketCommand(
+            actor_id=actor_id,
+            policy_id=policy_id,
+            transaction_type=transaction_type,
+            operation_date=operation_date,
+            settlement_date=settlement_date,
+            legs=legs,
+            source_provider=source_provider,
+            source_locator=source_locator,
+        )
+    )
+    return ticket.id
+
+
+def ticket_locators(policy_id: UUID, source_provider: str) -> frozenset[str]:
+    """Localizadores já usados por uma origem na apólice (não lançar a mesma boleta duas vezes)."""
+    return frozenset(
+        TransactionTicket.objects.filter(
+            policy_id=policy_id, source_provider=source_provider
+        ).values_list("source_locator", flat=True)
+    )
+
+
+def capital_movement_ticket_count(policy_id: UUID, operation_date: date) -> int:
+    """Quantas boletas de aporte e resgate a apólice tem nesse dia."""
+    return TransactionTicket.objects.filter(
+        policy_id=policy_id,
+        operation_date=operation_date,
+        transaction_type__in=("CONTRIBUTION", "REDEMPTION"),
+    ).count()

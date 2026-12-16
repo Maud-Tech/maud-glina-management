@@ -1,0 +1,20 @@
+{
+  "product_code": "202611999901",
+  "account": "CUST-202611999901",
+  "currency": "USD",
+  "start_date": "2026-11-03",
+  "end_date": "2026-11-30",
+  "capital_movements": [
+    {"date": "2026-11-03", "type": "CONTRIBUTION", "amount": "1000000.00"},
+    {"date": "2026-11-12", "type": "CONTRIBUTION", "amount": "200000.00"},
+    {"date": "2026-11-18", "type": "REDEMPTION", "amount": "150000.00"}
+  ],
+  "trades": [
+    {"date": "2026-11-04", "side": "BUY", "asset": "QQQ_US", "quantity": "400", "unit_price": "690.49"},
+    {"date": "2026-11-04", "side": "BUY", "asset": "BRAZIL_6625_105756CL2", "quantity": "3000", "unit_price": "98.85"},
+    {"date": "2026-11-04", "side": "BUY", "asset": "PIMCO_GIS_PGINC", "quantity": "20000", "unit_price": "9.05999996"},
+    {"date": "2026-11-04", "side": "BUY", "asset": "GENERAL_ATLANTIC", "quantity": "100000", "unit_price": "1.24448163"},
+    {"date": "2026-11-13", "side": "SELL", "asset": "QQQ_US", "quantity": "100", "unit_price": "690.49"},
+    {"date": "2026-11-25", "side": "SELL", "asset": "PIMCO_GIS_PGINC", "quantity": "5000", "unit_price": "9.05999996"}
+  ]
+}

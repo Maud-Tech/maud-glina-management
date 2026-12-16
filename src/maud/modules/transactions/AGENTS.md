@@ -41,6 +41,8 @@ Depende de `products` para a apólice, `accounts` para as contas e `assets` para
 - `initialize_processing_day`: abre o primeiro dia por uma tela de módulo superior.
 - `capital_movement_account_id` e `set_capital_movement_account`: lê e configura a conta padrão de
   aportes e resgates (mesma slice da tela; usada pelo cadastro básico do ambiente).
+- `create_ticket` (com `LegData`), `ticket_locators` e `capital_movement_ticket_count`: registra
+  boleta pela mesma slice da tela e consulta o que já existe (roteiro de teste do `onboarding`).
 - `create_cost_payment_ticket`: cria idempotentemente a boleta interna de pagamento de custo.
 
 ## Slices
