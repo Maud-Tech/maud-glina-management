@@ -15,7 +15,7 @@ teste no mcore).
 |---|---|---|
 | 0 | Ambiente local: gestão + passivo | pronta |
 | 1 | Cadastro básico: moedas, empresas, produto pronto para operar | pronta |
-| 2 | Ativos e preços (tirados do mcore) | em construção |
+| 2 | Ativos e preços (tirados do mcore) | pronta |
 | 3 | Roteiro das boletas do mês | em construção |
 | 4 | Rodar novembro na gestão, com o passivo | em construção |
 | 5 | A mesma carteira no mcore | em construção |
@@ -89,7 +89,8 @@ O arquivo [`seed.json`](seed.json) cadastra:
 - o produto `TESTE-NOV-2026` em USD: apólice `AP-TESTE-NOV-2026`, regulamento publicado e conta
   `TESTE-NOV-001` no custodiante, tudo valendo desde 01/11/2026, com **taxas zeradas** (seguradora
   e custodiante a 0%), produto ativo;
-- a conta `TESTE-NOV-001` como conta de aporte e resgate e como conta pagadora de custos em USD.
+- a conta `TESTE-NOV-001` como conta de aporte e resgate e como conta pagadora de custos em USD;
+- os quatro ativos e seus preços (etapa 2).
 
 Simulação (mostra o que faria, não grava). Troque `SEU_USUARIO` pelo login da etapa 0.3:
 
@@ -117,6 +118,11 @@ empresa Seguradora Teste: criado
 empresa Seguradora Teste: prestador criado (INSURER)
 empresa Custodiante Teste: criado
 empresa Custodiante Teste: prestador criado (CUSTODIAN)
+ativo QQQ_US: criado
+ativo BRAZIL_6625_105756CL2: criado
+ativo PIMCO_GIS_PGINC: criado
+ativo GENERAL_ATLANTIC: criado
+preços: 12 novos, 0 já existiam
 produto TESTE-NOV-2026: criado, situação ACTIVE
 produto TESTE-NOV-2026: conta de aporte e resgate em USD = TESTE-NOV-001
 produto TESTE-NOV-2026: conta pagadora de custos em USD = TESTE-NOV-001
@@ -148,21 +154,50 @@ cd ~/maud/glina/maud-glina-management/local-test && docker compose exec -T share
 Esperado: `"unit_price": "100.000000000000"` e `"is_default": true`. É o primeiro preço padrão,
 igual à cota inicial 100 da gestão (`DEFAULT_POLICY_PRICE=100` em `management.env`).
 
-## Etapa 2: ativos e preços (em construção)
+## Etapa 2: ativos e preços
 
-Quatro ativos reais da carteira `CHAMBANOMASOFFSHOREXXX` do mcore, todos em USD, com o cadastro e
-os preços lidos do mcore (só leitura) e gravados num arquivo que vai para o git. Assim o preço é o
-mesmo nos dois sistemas por construção.
+Já vem no mesmo [`seed.json`](seed.json) da etapa 1 (seção `assets`) e entra pelo mesmo comando.
+Se a etapa 1 foi feita antes desta seção existir, rode o comando da etapa 1 de novo, com
+`--apply`: ele só acrescenta os ativos e preços.
 
-| Ativo no mcore | O que é | 30/10/2026 | 30/11/2026 |
-|---|---|---|---|
-| `QQQ_US` | ETF de ações (Invesco QQQ) | 690,49 | 658,15 |
-| `BRAZIL_6625_105756CL2` | Título do governo brasileiro, 2035 | 98,85 | 99,206 |
-| `PIMCO_GIS_PGINC` | Fundo (Pimco Income) | 9,06 | 9,02 |
-| `GENERAL_ATLANTIC` | Private equity | 1,2445 | 1,358 |
+Quatro ativos reais da carteira `CHAMBANOMASOFFSHOREXXX` do mcore, todos em USD:
 
-Esses ativos só têm preço no último dia útil de cada mês. Nos dias do meio, os dois sistemas
-repetem o último preço; o retorno de preço aparece todo em 30/11.
+| Ativo (identificador `INTERNAL`) | O que é | 30/09/2026 | 30/10/2026 | 30/11/2026 |
+|---|---|---|---|---|
+| `QQQ_US` | ETF de ações (Invesco QQQ) | 739,77 | 690,49 | 658,15 |
+| `BRAZIL_6625_105756CL2` | Título do governo brasileiro, 2035 | 97,651 | 98,85 | 99,206 |
+| `PIMCO_GIS_PGINC` | Fundo (Pimco Income) | 8,93 | 9,05999996 | 9,0200001 |
+| `GENERAL_ATLANTIC` | Private equity | 1,244481605 | 1,24448163 | 1,35801145 |
+
+- Os preços foram copiados do mcore (tabela `close_price`, fonte `maud`) com todas as casas, só
+  com leitura. Estão no arquivo, que vai para o git: ninguém precisa acessar o mcore para montar
+  a gestão.
+- Na gestão os quatro são **ativo genérico** (família `GENERIC`), com o tipo do mcore em
+  "Tipo genérico". É a mesma conta do mcore para esses ativos: valor = quantidade × preço.
+- Só existe preço no último dia útil de cada mês. Nos dias do meio, os dois sistemas usam o
+  último preço; o retorno de preço de novembro aparece todo em 30/11.
+
+Saída esperada (trecho):
+
+```
+ativo QQQ_US: criado
+ativo BRAZIL_6625_105756CL2: criado
+ativo PIMCO_GIS_PGINC: criado
+ativo GENERAL_ATLANTIC: criado
+preços: 12 novos, 0 já existiam
+```
+
+Rodando de novo: `ativo ...: já existe` e `preços: 0 novos, 12 já existiam`.
+
+Para refazer a cópia a partir do mcore (só leitura), esta é a consulta usada:
+
+```sql
+select f.id, f.ticker, f.name, f.type, f.currency, p.date, p.close_price
+from financial_instrument_generic f join close_price p on p.object_id = f.id
+where f.ticker in ('QQQ_US','BRAZIL_6625_105756CL2','PIMCO_GIS_PGINC','GENERAL_ATLANTIC')
+  and p.date in ('2026-09-30','2026-10-30','2026-11-30')
+order by f.ticker, p.date;
+```
 
 ## Etapa 3: roteiro das boletas (em construção)
 

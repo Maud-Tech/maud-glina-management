@@ -1,9 +1,9 @@
 """Cadastro básico de um ambiente a partir de um arquivo. Slice de COMANDO (só linha de comando).
 
-Deixa um ambiente pronto para operar: moedas, países, empresas com seus papéis de prestador e
-produtos completos (produto, apólice, regulamento, contas e custos), mais as contas padrão de
-aporte/resgate e de pagamento de custos. Serve para o teste local e para produção: muda só o
-arquivo.
+Deixa um ambiente pronto para operar: moedas, países, empresas com seus papéis de prestador,
+ativos com seus preços e produtos completos (produto, apólice, regulamento, contas e custos),
+mais as contas padrão de aporte/resgate e de pagamento de custos. Serve para o teste local e
+para produção: muda só o arquivo.
 
 Regras:
     - Só cria o que falta. O que já existe nunca é alterado nem apagado; se estiver diferente do
@@ -16,11 +16,11 @@ Regras:
 
 Passo a passo:
     1. confere o arquivo inteiro antes de gravar (chaves, referências e corpo dos produtos)
-    2. moedas, países e empresas (`entities`), papéis (`providers`)
+    2. moedas, países e empresas (`entities`), papéis (`providers`), ativos e preços (`assets`)
     3. produtos pela criação completa (`set_up_product`) e contas padrão (`transactions`,
        `accounts`)
 
-Erros: 422 seed_file_invalid (arquivo), e os `code` das slices chamadas.
+Erros: 422 seed_file_invalid (arquivo), seed_prices_invalid (preços), e os `code` das slices.
 """
 
 from dataclasses import dataclass, field
@@ -31,8 +31,10 @@ from django.db import transaction
 from pydantic import ValidationError as PydanticValidationError
 
 from maud.modules.accounts import api as accounts_api
+from maud.modules.assets import api as assets_api
 from maud.modules.entities import api as entities_api
 from maud.modules.onboarding.features.seed_environment.schemas import (
+    AssetSeed,
     CompanySeed,
     ProductSeed,
     SeedFile,
@@ -132,6 +134,7 @@ def execute(command: SeedEnvironmentCommand) -> SeedReport:
     with transaction.atomic():
         _seed_registry(command.actor_id, seed, report)
         companies = _seed_companies(command.actor_id, seed.companies, report)
+        _seed_assets(command.actor_id, seed.assets, report)
         for product in seed.products:
             _seed_product(command.actor_id, product, companies, report)
         if not command.apply:
@@ -188,6 +191,48 @@ def _seed_companies(actor: int, companies: list[CompanySeed], report: SeedReport
             else:
                 report.add(f"{label}: prestador já tem os papéis")
     return found
+
+
+def _seed_assets(actor: int, assets: list[AssetSeed], report: SeedReport) -> None:
+    # 2. Ativos e preços
+    prices: list[assets_api.PriceData] = []
+    for asset in assets:
+        done = assets_api.ensure_asset(
+            assets_api.AssetData(
+                identifier_type=asset.identifier_type,
+                identifier=asset.identifier,
+                name=asset.name,
+                short_name=asset.short_name,
+                currency=asset.currency,
+                market_type=asset.market_type,
+                asset_family=asset.asset_family,
+                generic_type=asset.generic_type,
+                description=asset.description,
+                raw_data=asset.raw_data or None,
+            ),
+            actor,
+        )
+        report.add(_describe(f"ativo {asset.identifier}", done.created, done.differences))
+        prices.extend(
+            assets_api.PriceData(
+                identifier_type=asset.identifier_type,
+                identifier=asset.identifier,
+                price_date=item.date,
+                price=item.price,
+                currency=asset.currency,
+                price_type=item.type,
+            )
+            for item in asset.prices
+        )
+    if not prices:
+        return
+    try:
+        done_prices = assets_api.ensure_prices(tuple(prices))
+    except assets_api.PriceImportError as error:
+        raise DomainError("Preços: " + " ".join(error.errors), code="seed_prices_invalid") from None
+    report.add(f"preços: {done_prices.created} novos, {done_prices.existing} já existiam")
+    for line in done_prices.differences:
+        report.add(f"{line} (DIFERENTE do arquivo, não mexi)")
 
 
 def _seed_product(

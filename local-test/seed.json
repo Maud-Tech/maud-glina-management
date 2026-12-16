@@ -1,12 +1,32 @@
 {
   "currencies": [
-    {"code": "USD", "name": "Dólar americano", "symbol": "US$"},
-    {"code": "EUR", "name": "Euro", "symbol": "€"},
-    {"code": "BRL", "name": "Real", "symbol": "R$"}
+    {
+      "code": "USD",
+      "name": "Dólar americano",
+      "symbol": "US$"
+    },
+    {
+      "code": "EUR",
+      "name": "Euro",
+      "symbol": "€"
+    },
+    {
+      "code": "BRL",
+      "name": "Real",
+      "symbol": "R$"
+    }
   ],
   "countries": [
-    {"code": "BR", "name": "Brasil", "currency": "BRL"},
-    {"code": "US", "name": "Estados Unidos", "currency": "USD"}
+    {
+      "code": "BR",
+      "name": "Brasil",
+      "currency": "BRL"
+    },
+    {
+      "code": "US",
+      "name": "Estados Unidos",
+      "currency": "USD"
+    }
   ],
   "companies": [
     {
@@ -16,7 +36,10 @@
       "registration_country": "BR",
       "registration_number": "TESTE-MAUD-0001",
       "sector": "financials",
-      "roles": ["ASSET_MANAGER", "STRUCTURER"]
+      "roles": [
+        "ASSET_MANAGER",
+        "STRUCTURER"
+      ]
     },
     {
       "key": "insurer",
@@ -25,7 +48,9 @@
       "registration_country": "BR",
       "registration_number": "TESTE-SEG-0001",
       "sector": "insurance",
-      "roles": ["INSURER"]
+      "roles": [
+        "INSURER"
+      ]
     },
     {
       "key": "custodian",
@@ -34,7 +59,147 @@
       "registration_country": "US",
       "registration_number": "TESTE-CUST-0001",
       "sector": "financials",
-      "roles": ["CUSTODIAN"]
+      "roles": [
+        "CUSTODIAN"
+      ]
+    }
+  ],
+  "assets": [
+    {
+      "identifier_type": "INTERNAL",
+      "identifier": "QQQ_US",
+      "name": "Invesco Qqq Trust",
+      "short_name": "QQQ_US",
+      "currency": "USD",
+      "market_type": "LISTED",
+      "asset_family": "GENERIC",
+      "generic_type": "EQUITY",
+      "description": "Copiado do mcore para o teste de processamento (gestão x mcore).",
+      "raw_data": {
+        "source": "mcore",
+        "mcore_id": "99cefbc5-51a5-42a8-b500-ccb640b2ee99",
+        "mcore_ticker": "QQQ_US",
+        "mcore_type": "EQUITY"
+      },
+      "prices": [
+        {
+          "date": "2026-09-30",
+          "price": "739.77",
+          "type": "MKT"
+        },
+        {
+          "date": "2026-10-30",
+          "price": "690.49",
+          "type": "MKT"
+        },
+        {
+          "date": "2026-11-30",
+          "price": "658.15",
+          "type": "MKT"
+        }
+      ]
+    },
+    {
+      "identifier_type": "INTERNAL",
+      "identifier": "BRAZIL_6625_105756CL2",
+      "name": "Brazil Treasury 03/2035",
+      "short_name": "BRAZIL_6625_105756CL2",
+      "currency": "USD",
+      "market_type": "OTC",
+      "asset_family": "GENERIC",
+      "generic_type": "GOVERNMENT_BOND",
+      "description": "Copiado do mcore para o teste de processamento (gestão x mcore).",
+      "raw_data": {
+        "source": "mcore",
+        "mcore_id": "c16182ea-7aec-4022-8f09-f09848624d2b",
+        "mcore_ticker": "BRAZIL_6625_105756CL2",
+        "mcore_type": "GOVERNMENT_BOND"
+      },
+      "prices": [
+        {
+          "date": "2026-09-30",
+          "price": "97.651",
+          "type": "MKT"
+        },
+        {
+          "date": "2026-10-30",
+          "price": "98.85",
+          "type": "MKT"
+        },
+        {
+          "date": "2026-11-30",
+          "price": "99.206",
+          "type": "MKT"
+        }
+      ]
+    },
+    {
+      "identifier_type": "INTERNAL",
+      "identifier": "PIMCO_GIS_PGINC",
+      "name": "Pimco Gis Income (Pginc)",
+      "short_name": "PIMCO_GIS_PGINC",
+      "currency": "USD",
+      "market_type": "PRIVATE",
+      "asset_family": "GENERIC",
+      "generic_type": "ALTERNATIVES",
+      "description": "Copiado do mcore para o teste de processamento (gestão x mcore).",
+      "raw_data": {
+        "source": "mcore",
+        "mcore_id": "a1cb998b-d37a-4478-918a-ded5ab272508",
+        "mcore_ticker": "PIMCO_GIS_PGINC",
+        "mcore_type": "ALTERNATIVES"
+      },
+      "prices": [
+        {
+          "date": "2026-09-30",
+          "price": "8.93",
+          "type": "MKT"
+        },
+        {
+          "date": "2026-10-30",
+          "price": "9.05999996",
+          "type": "MKT"
+        },
+        {
+          "date": "2026-11-30",
+          "price": "9.0200001",
+          "type": "MKT"
+        }
+      ]
+    },
+    {
+      "identifier_type": "INTERNAL",
+      "identifier": "GENERAL_ATLANTIC",
+      "name": "General Atlantic Pe",
+      "short_name": "GENERAL_ATLANTIC",
+      "currency": "USD",
+      "market_type": "PRIVATE",
+      "asset_family": "GENERIC",
+      "generic_type": "ALTERNATIVES",
+      "description": "Copiado do mcore para o teste de processamento (gestão x mcore).",
+      "raw_data": {
+        "source": "mcore",
+        "mcore_id": "6b5403d8-891d-417c-83d3-31febf732649",
+        "mcore_ticker": "GENERAL_ATLANTIC",
+        "mcore_type": "ALTERNATIVES"
+      },
+      "prices": [
+        {
+          "date": "2026-09-30",
+          "price": "1.244481605",
+          "type": "MKT"
+        },
+        {
+          "date": "2026-10-30",
+          "price": "1.24448163",
+          "type": "MKT"
+        },
+        {
+          "date": "2026-11-30",
+          "price": "1.35801145",
+          "type": "MKT"
+        }
+      ]
     }
   ],
   "products": [
@@ -50,7 +215,10 @@
           "policy_number": "AP-TESTE-NOV-2026",
           "insurer_entity_id": "@insurer",
           "effective_from": "2026-11-01",
-          "insurer_fee": {"effective_from": "2026-11-01", "variable_rate_pct": "0"}
+          "insurer_fee": {
+            "effective_from": "2026-11-01",
+            "variable_rate_pct": "0"
+          }
         },
         "mandate": {
           "terms": {
@@ -58,7 +226,12 @@
             "target_return_spread_pct": "2.0000",
             "liquidity_days": 30,
             "max_average_term_years": "10.00",
-            "eligible_asset_classes": ["CASH", "FIXED_INCOME", "EQUITY", "ALTERNATIVES"],
+            "eligible_asset_classes": [
+              "CASH",
+              "FIXED_INCOME",
+              "EQUITY",
+              "ALTERNATIVES"
+            ],
             "min_initial_amount": "10000.00",
             "subscription_settlement_days": 0,
             "redemption_settlement_days": 0
@@ -70,14 +243,27 @@
           {
             "custodian_id": "@custodian",
             "external_id": "TESTE-NOV-001",
-            "custodian_fee": {"effective_from": "2026-11-01", "variable_rate_pct": "0"},
+            "custodian_fee": {
+              "effective_from": "2026-11-01",
+              "variable_rate_pct": "0"
+            },
             "activate": true
           }
         ],
         "activate": true
       },
-      "capital_movement_accounts": [{"currency": "USD", "account": "TESTE-NOV-001"}],
-      "cost_payment_accounts": [{"currency": "USD", "account": "TESTE-NOV-001"}]
+      "capital_movement_accounts": [
+        {
+          "currency": "USD",
+          "account": "TESTE-NOV-001"
+        }
+      ],
+      "cost_payment_accounts": [
+        {
+          "currency": "USD",
+          "account": "TESTE-NOV-001"
+        }
+      ]
     }
   ]
 }

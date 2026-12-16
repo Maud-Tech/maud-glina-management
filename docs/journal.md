@@ -15,6 +15,16 @@ Modelo:
 
 ---
 
+## 2026-12-16 · assets, onboarding · ativos e preços no cadastro básico do ambiente
+- **O que mudou:** o `seed_environment` passa a cadastrar ativos genéricos e seus preços. O
+  arquivo do teste local traz quatro ativos da carteira CHAMBANOMASOFFSHOREXXX do mcore, com os
+  preços de 30/09, 30/10 e 30/11/2026 copiados de lá.
+- **Por quê:** etapa 2 do teste de processamento gestão x mcore: mesmo preço nos dois por
+  construção. Ativo genérico faz a mesma conta do mcore (quantidade × preço).
+- **Pendente / atenção:** fachada nova em `assets`; avisar o time. Cadastro automático só de
+  ativo genérico.
+- **Autor:** Walter (+ IA)
+
 ## 2026-12-16 · onboarding, entities, providers, accounts, transactions · cadastro básico do ambiente
 - **O que mudou:** comando `seed_environment` lê um arquivo JSON e deixa o ambiente pronto para
   operar: moedas, países, empresas com papéis, produto completo e contas padrão de aporte/resgate

@@ -22,6 +22,10 @@ Depende de: `entities` para moedas, países e entidades que exercem papéis no c
 - Escrita será feita pelas slices; o admin é somente leitura.
 
 ## Fachada (api.py)
+- `ensure_asset(AssetData, actor)` e `ensure_prices(PriceData...)`: criam pela slice da tela o
+  ativo genérico e os preços que faltam (chave: identificador; preço: ativo, data e tipo) e só
+  comparam o que já existe; usadas pelo cadastro básico do ambiente. `PriceImportError` é o erro
+  da importação de preços.
 - `asset_views`: dados simples dos ativos pedidos, incluindo se o ativo é um fundo aberto, para
   validações de boletas sem expor o ORM.
 - `search_asset_options`: busca operacional por nome, código, ticker ou identificador, com família,
@@ -37,6 +41,7 @@ Depende de: `entities` para moedas, países e entidades que exercem papéis no c
   retorna à lista do próprio cadastro. Natureza/família fixa após a criação.
   O formulário de ativo inclui identificadores opcionais, com inclusão, edição e remoção
   conforme permissões próprias, gravados na mesma transação do ativo.
+- `ensure_asset`: ativo genérico pelo identificador e preços que faltam, sem alterar o que existe.
 - `synchronize_currency_cash_assets`: cria ou atualiza o ativo de caixa ao gravar uma moeda
   e preenche moedas antigas de forma idempotente após `migrate`.
 

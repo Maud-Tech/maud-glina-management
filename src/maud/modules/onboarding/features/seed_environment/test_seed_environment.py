@@ -2,6 +2,8 @@
 
 import copy
 import json
+from datetime import date
+from decimal import Decimal
 from io import StringIO
 from typing import Any
 
@@ -27,6 +29,8 @@ COUNTED = (
     ("entities", "Currency"),
     ("entities", "Country"),
     ("entities", "Entity"),
+    ("assets", "Asset"),
+    ("assets", "AssetPrice"),
     ("providers", "ServiceProvider"),
     ("products", "Product"),
     ("products", "Policy"),
@@ -77,6 +81,21 @@ def test_seed_applies_registry_and_product_ready_for_operations(actor: User) -> 
     assert provider_roles("TESTE-MAUD-0001") == ["ASSET_MANAGER", "STRUCTURER"]
     cash = apps.get_model("assets", "CashAsset").objects.values_list("currency_id", flat=True)
     assert set(cash) == {"USD", "EUR", "BRL"}
+
+
+def test_seed_registers_assets_with_mcore_prices(actor: User) -> None:
+    """Os ativos do teste entram como genéricos, com os preços de fim de mês copiados do mcore."""
+    lines = run(actor, local_seed())
+
+    prices = apps.get_model("assets", "AssetPrice").objects.filter(
+        asset__identifiers__value="QQQ_US"
+    )
+    assert sorted(prices.values_list("price_date", "price")) == [
+        (date(2026, 9, 30), Decimal("739.77")),
+        (date(2026, 10, 30), Decimal("690.49")),
+        (date(2026, 11, 30), Decimal("658.15")),
+    ]
+    assert "preços: 12 novos, 0 já existiam" in lines
 
 
 def test_seed_run_twice_creates_nothing_new(actor: User) -> None:

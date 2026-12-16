@@ -4,6 +4,8 @@ O mesmo formato serve para o teste local e para produção; muda só o conteúdo
 empresa do próprio arquivo: `"@chave"` (ex.: `"insurer_entity_id": "@insurer"`).
 """
 
+from datetime import date
+from decimal import Decimal
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -37,6 +39,26 @@ class CompanySeed(SeedModel):
     roles: list[str] = Field(default_factory=list, description="Papéis de prestador.")
 
 
+class PriceSeed(SeedModel):
+    date: date
+    price: Decimal
+    type: str = "MKT"
+
+
+class AssetSeed(SeedModel):
+    identifier_type: str = Field(description="Tipo do identificador (ex.: INTERNAL, ISIN).")
+    identifier: str = Field(description="Valor do identificador; é a chave do ativo.")
+    name: str
+    short_name: str
+    currency: str
+    market_type: str
+    asset_family: str = "GENERIC"
+    generic_type: str = ""
+    description: str = ""
+    raw_data: dict[str, Any] = Field(default_factory=dict, description="Origem do cadastro.")
+    prices: list[PriceSeed] = Field(default_factory=list)
+
+
 class PolicyAccountSeed(SeedModel):
     currency: str
     account: str = Field(description="Número da conta no custodiante (`external_id`).")
@@ -54,4 +76,5 @@ class SeedFile(SeedModel):
     currencies: list[CurrencySeed] = Field(default_factory=list)
     countries: list[CountrySeed] = Field(default_factory=list)
     companies: list[CompanySeed] = Field(default_factory=list)
+    assets: list[AssetSeed] = Field(default_factory=list)
     products: list[ProductSeed] = Field(default_factory=list)
