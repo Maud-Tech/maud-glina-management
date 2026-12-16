@@ -24,6 +24,8 @@ Depende de: `entities` (empresa, pela fachada `reference_queryset`). Usado por `
 - `provider_view(provider_id)`, `provider_names(ids)`: leitura para outros módulos.
 - `ensure_insurer_role(entity_id, actor_id)`: a seguradora da apólice entra (ou ganha o papel)
   no cadastro de prestadores; chamada pelo `products` ao cadastrar ou trocar a seguradora.
+- `ensure_service_provider(entity_id, roles, actor_id)`: cria o prestador ou acrescenta só os
+  papéis que faltam (nunca tira papel nem muda BIC/observações); usada pelo cadastro básico.
 - `provider_choices(role)`: opções (id, nome) dos ativos com o papel.
 - `structurer()`: a estruturadora (empresa dona da instalação), ou None se ainda não definida.
 - `insurer_provider_id(entity_id)`: o prestador da empresa, se já cadastrado.
@@ -34,6 +36,7 @@ Depende de: `entities` (empresa, pela fachada `reference_queryset`). Usado por `
 ## Slices
 - `register_service_provider`: cadastra a empresa com seus papéis.
 - `update_service_provider`: altera papéis, BIC/SWIFT e observações.
+- `ensure_service_provider`: cadastra ou acrescenta os papéis que faltam, pelas duas slices acima.
 - `archive_service_provider`: arquiva.
 - `list_service_providers`: lista por papel e nome, sem os arquivados por padrão.
 

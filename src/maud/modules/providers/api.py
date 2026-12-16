@@ -10,6 +10,13 @@ from uuid import UUID
 from django.db import transaction
 
 from maud.modules.providers.domain.provider import ProviderRole, check_active
+from maud.modules.providers.features.ensure_service_provider.handler import (
+    EnsuredServiceProvider,
+    EnsureServiceProviderCommand,
+)
+from maud.modules.providers.features.ensure_service_provider.handler import (
+    execute as _ensure_service_provider,
+)
 from maud.modules.providers.history import (
     changed_fields,
     provider_snapshot,
@@ -145,3 +152,15 @@ def ensure_insurer_role(entity_id: UUID, actor_id: int) -> UUID:
                 reason="Seguradora de apólice.",
             )
         return provider.id
+
+
+def ensure_service_provider(
+    entity_id: UUID, roles: tuple[str, ...], actor_id: int
+) -> EnsuredServiceProvider:
+    """A empresa vira prestador com os papéis pedidos: cria ou acrescenta o que falta.
+
+    Nunca tira papel nem muda BIC/SWIFT e observações. Usada pelo cadastro básico de um ambiente.
+    """
+    return _ensure_service_provider(
+        EnsureServiceProviderCommand(actor_id=actor_id, entity_id=entity_id, roles=roles)
+    )

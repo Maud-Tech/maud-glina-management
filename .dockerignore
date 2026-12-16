@@ -11,3 +11,6 @@ logs/
 *.log
 staticfiles/
 media/
+
+# Ambiente de teste local: configurações com senhas, não entram na imagem.
+local-test/

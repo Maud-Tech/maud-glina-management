@@ -14,7 +14,14 @@ from maud.modules.transactions.features.create_cost_payment_ticket.handler impor
 from maud.modules.transactions.features.create_cost_payment_ticket.handler import (
     execute as _create_cost_payment_ticket,
 )
+from maud.modules.transactions.features.set_capital_movement_account.handler import (
+    SetCapitalMovementAccountCommand,
+)
+from maud.modules.transactions.features.set_capital_movement_account.handler import (
+    execute as _set_capital_movement_account,
+)
 from maud.modules.transactions.models import (
+    CapitalMovementAccount,
     PolicyProcessingState,
     TransactionLeg,
     TransactionTicket,
@@ -324,3 +331,21 @@ __all__ = [
     "ticket_effects_between",
     "ticket_effects_on",
 ]
+
+
+def capital_movement_account_id(policy_id: UUID, currency: str) -> UUID | None:
+    """A conta padrão de aportes e resgates da apólice nessa moeda, se configurada."""
+    return (
+        CapitalMovementAccount.objects.filter(policy_id=policy_id, currency_id=currency)
+        .values_list("account_id", flat=True)
+        .first()
+    )
+
+
+def set_capital_movement_account(policy_id: UUID, currency: str, account_id: UUID) -> None:
+    """Configura a conta padrão de aportes e resgates (mesma slice da tela e da API)."""
+    _set_capital_movement_account(
+        SetCapitalMovementAccountCommand(
+            policy_id=policy_id, currency=currency, account_id=account_id
+        )
+    )

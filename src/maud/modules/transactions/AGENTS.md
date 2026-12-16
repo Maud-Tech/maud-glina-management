@@ -39,6 +39,8 @@ Depende de `products` para a apólice, `accounts` para as contas e `assets` para
 - `lock_processing_policy` e `advance_processing_day`: serializam o escritor econômico e avançam
   o único cursor operacional após um fechamento normal.
 - `initialize_processing_day`: abre o primeiro dia por uma tela de módulo superior.
+- `capital_movement_account_id` e `set_capital_movement_account`: lê e configura a conta padrão de
+  aportes e resgates (mesma slice da tela; usada pelo cadastro básico do ambiente).
 - `create_cost_payment_ticket`: cria idempotentemente a boleta interna de pagamento de custo.
 
 ## Slices

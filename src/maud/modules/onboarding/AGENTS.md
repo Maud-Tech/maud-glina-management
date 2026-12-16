@@ -1,7 +1,7 @@
 # onboarding: criação completa pela API
 
-Cadastra um produto inteiro numa chamada da API (ADR 0013).
-**Não tem regra própria nem tabelas:** só orquestra as slices de `products` e `accounts`, pelas fachadas.
+Cadastra um produto inteiro numa chamada da API (ADR 0013) e o cadastro básico de um ambiente.
+**Não tem regra própria nem tabelas:** só orquestra as slices dos módulos donos, pelas fachadas.
 
 Responsável por: produto, apólice, custo da seguradora, regulamento, contas (com custo do
 custodiante) e ativação, numa transação.
@@ -11,7 +11,10 @@ Não faz: alteração depois da criação (é pelas rotas de cada recurso) nem r
 - Uma transação: ou tudo entra, ou nada.
 - Cada parte chama a slice da tela; o erro é o da slice (mesmo `code`) e a mensagem começa pela
   parte que falhou (`"conta 2 (CUST-002): ..."`).
-- Só fala com `products` e `accounts` pelo `api.py` deles.
+- Só fala com os outros módulos pelo `api.py` deles: `products` e `accounts` na criação completa;
+  também `entities`, `providers` e `transactions` no cadastro básico do ambiente.
+- Cadastro básico do ambiente só cria o que falta: nunca altera nem apaga, e a diferença entre o
+  que existe e o arquivo sai no relatório. Rodar de novo não duplica nada.
 
 ## Fachada (api.py)
 _(vazia: ninguém depende do onboarding)_
@@ -19,6 +22,9 @@ _(vazia: ninguém depende do onboarding)_
 ## Slices
 - `set_up_product/`: `POST /api/v1/product-setups` (escopo `write`, `Idempotency-Key`,
   `?dry_run=true`). Contrato: `docs/contracts/write-api.md`.
+- `seed_environment/`: comando `manage.py seed_environment --file <json> --actor <usuário>
+  [--apply]`. Moedas, países, empresas e papéis, produtos completos e contas padrão de
+  aporte/resgate e de custos. Sem `--apply` só mostra. Arquivo de exemplo: `local-test/seed.json`.
 
 ## domain/
 _(vazio: as regras estão nos módulos donos)_

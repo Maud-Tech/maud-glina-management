@@ -15,6 +15,17 @@ Modelo:
 
 ---
 
+## 2026-12-16 · onboarding, entities, providers, accounts, transactions · cadastro básico do ambiente
+- **O que mudou:** comando `seed_environment` lê um arquivo JSON e deixa o ambiente pronto para
+  operar: moedas, países, empresas com papéis, produto completo e contas padrão de aporte/resgate
+  e de custos. Só cria o que falta, nunca altera; sem `--apply` só mostra. Exemplo de teste em
+  `local-test/seed.json`; ambiente local com gestão e passivo em `local-test/`.
+- **Por quê:** subir um ambiente de teste do zero para processar um período e comparar com o
+  mcore, e repetir o mesmo cadastro em produção com outro arquivo.
+- **Pendente / atenção:** fachadas novas em `entities`, `providers`, `accounts` e `transactions`;
+  avisar o time. Próximas etapas: ativos e preços, roteiro de boletas e comparação com o mcore.
+- **Autor:** Walter (+ IA)
+
 ## 2026-12-15 · positions · rentabilidade desde o primeiro fechamento
 - **O que mudou:** o primeiro retorno diário e o retorno acumulado desde a criação passam a usar
   a cota inicial 100 como base quando ainda não existe fechamento anterior.

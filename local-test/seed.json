@@ -1,0 +1,83 @@
+{
+  "currencies": [
+    {"code": "USD", "name": "Dólar americano", "symbol": "US$"},
+    {"code": "EUR", "name": "Euro", "symbol": "€"},
+    {"code": "BRL", "name": "Real", "symbol": "R$"}
+  ],
+  "countries": [
+    {"code": "BR", "name": "Brasil", "currency": "BRL"},
+    {"code": "US", "name": "Estados Unidos", "currency": "USD"}
+  ],
+  "companies": [
+    {
+      "key": "maud",
+      "display_name": "Maud (teste)",
+      "legal_name": "Maud Gestora Teste Ltda.",
+      "registration_country": "BR",
+      "registration_number": "TESTE-MAUD-0001",
+      "sector": "financials",
+      "roles": ["ASSET_MANAGER", "STRUCTURER"]
+    },
+    {
+      "key": "insurer",
+      "display_name": "Seguradora Teste",
+      "legal_name": "Seguradora Teste S.A.",
+      "registration_country": "BR",
+      "registration_number": "TESTE-SEG-0001",
+      "sector": "insurance",
+      "roles": ["INSURER"]
+    },
+    {
+      "key": "custodian",
+      "display_name": "Custodiante Teste",
+      "legal_name": "Custodiante Teste Inc.",
+      "registration_country": "US",
+      "registration_number": "TESTE-CUST-0001",
+      "sector": "financials",
+      "roles": ["CUSTODIAN"]
+    }
+  ],
+  "products": [
+    {
+      "setup": {
+        "product": {
+          "code": "TESTE-NOV-2026",
+          "name": "Teste de processamento novembro 2026",
+          "base_currency": "USD",
+          "launch_date": "2026-11-01"
+        },
+        "policy": {
+          "policy_number": "AP-TESTE-NOV-2026",
+          "insurer_entity_id": "@insurer",
+          "effective_from": "2026-11-01",
+          "insurer_fee": {"effective_from": "2026-11-01", "variable_rate_pct": "0"}
+        },
+        "mandate": {
+          "terms": {
+            "risk_level": 3,
+            "target_return_spread_pct": "2.0000",
+            "liquidity_days": 30,
+            "max_average_term_years": "10.00",
+            "eligible_asset_classes": ["CASH", "FIXED_INCOME", "EQUITY", "ALTERNATIVES"],
+            "min_initial_amount": "10000.00",
+            "subscription_settlement_days": 0,
+            "redemption_settlement_days": 0
+          },
+          "limits": [],
+          "publish_from": "2026-11-01"
+        },
+        "accounts": [
+          {
+            "custodian_id": "@custodian",
+            "external_id": "TESTE-NOV-001",
+            "custodian_fee": {"effective_from": "2026-11-01", "variable_rate_pct": "0"},
+            "activate": true
+          }
+        ],
+        "activate": true
+      },
+      "capital_movement_accounts": [{"currency": "USD", "account": "TESTE-NOV-001"}],
+      "cost_payment_accounts": [{"currency": "USD", "account": "TESTE-NOV-001"}]
+    }
+  ]
+}

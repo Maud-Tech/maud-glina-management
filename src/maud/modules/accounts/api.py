@@ -39,6 +39,12 @@ from maud.modules.accounts.features.get_operations_panel.handler import (
 from maud.modules.accounts.features.open_account.handler import OpenAccountCommand
 from maud.modules.accounts.features.open_account.handler import execute as _open_account
 from maud.modules.accounts.features.open_account.schemas import OpenAccountRequest
+from maud.modules.accounts.features.set_cost_payment_account.handler import (
+    SetCostPaymentAccountCommand,
+)
+from maud.modules.accounts.features.set_cost_payment_account.handler import (
+    execute as _set_cost_payment_account,
+)
 from maud.modules.accounts.models import CostPaymentAccount, FeeSchedule, PolicyAccount
 from maud.modules.accounts.responses import AccountResponse, FeeScheduleResponse
 from maud.modules.accounts.screen_extensions import (
@@ -75,6 +81,7 @@ __all__ = [
     "policy_account_options",
     "policy_account_options_by_id",
     "register_policy_accounts_panel",
+    "set_cost_payment_account",
 ]
 
 
@@ -142,6 +149,17 @@ def cost_payment_account_id(policy_id: UUID, currency: str) -> UUID | None:
         CostPaymentAccount.objects.filter(policy_id=policy_id, currency_id=currency)
         .values_list("account_id", flat=True)
         .first()
+    )
+
+
+def set_cost_payment_account(
+    actor_id: int, policy_id: UUID, currency: str, account_id: UUID
+) -> None:
+    """Escolhe a conta ativa que paga os custos da apólice nessa moeda (mesma slice da tela)."""
+    _set_cost_payment_account(
+        SetCostPaymentAccountCommand(
+            actor_id=actor_id, policy_id=policy_id, currency=currency, account_id=account_id
+        )
     )
 
 

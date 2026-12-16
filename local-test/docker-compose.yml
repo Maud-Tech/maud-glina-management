@@ -1,0 +1,132 @@
+# Ambiente de teste local: gestão + passivo na mesma rede, bancos e Redis próprios.
+# Mesmas imagens e mesma configuração de produção; zerar tudo = ./reset.sh (docker compose down -v).
+# Passo a passo: local-test/README.md. Nunca aponte isto para um banco de produção.
+name: glina-local-test
+
+x-redis: &redis
+  image: redis:7.4-alpine
+  user: redis
+  command:
+    - sh
+    - -c
+    - >-
+      printf 'user default off\nuser app on >%s ~* &* +@all -@dangerous\n' "$$REDIS_PASSWORD"
+      > /tmp/users.acl
+      && exec redis-server --aclfile /tmp/users.acl --save '' --appendonly no
+      --maxmemory 128mb --maxmemory-policy allkeys-lru
+  read_only: true
+  tmpfs:
+    - /tmp
+    - /data
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+
+x-db: &db
+  image: postgres:16
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+    interval: 2s
+    timeout: 3s
+    retries: 30
+
+x-management: &management
+  build: ..
+  env_file: management.env
+  environment:
+    REDIS_URL: redis://app:${MANAGEMENT_REDIS_PASSWORD:?rode ./up.sh}@management-redis:6379/0
+
+x-shareholder: &shareholder
+  build: ../../maud-glina-shareholder
+  env_file: shareholder.env
+  environment:
+    REDIS_URL: redis://app:${SHAREHOLDER_REDIS_PASSWORD:?rode ./up.sh}@shareholder-redis:6379/0
+
+services:
+  # ---------------------------------------------------------------- gestão
+  management-db:
+    <<: *db
+    env_file: management.env
+    ports:
+      - "127.0.0.1:15435:5432" # só a sua máquina, para consultar (SELECT) e conferir com o mcore
+    volumes:
+      - management-pgdata:/var/lib/postgresql/data
+
+  management-redis:
+    <<: *redis
+    environment:
+      REDIS_PASSWORD: ${MANAGEMENT_REDIS_PASSWORD:?rode ./up.sh}
+
+  management-migrate:
+    <<: *management
+    command: sh -c 'python manage.py migrate --noinput && python manage.py clear_cache'
+    restart: "no"
+    depends_on:
+      management-db:
+        condition: service_healthy
+      management-redis:
+        condition: service_started
+
+  management-api:
+    <<: *management
+    command: sh -c 'exec gunicorn maud.config.wsgi -b 0.0.0.0:8080 -w 3 -k gthread --threads 4 --timeout 60'
+    ports:
+      - "127.0.0.1:18080:8080"
+    volumes:
+      - management-media:/app/media
+    depends_on:
+      management-migrate:
+        condition: service_completed_successfully
+
+  management-worker:
+    <<: *management
+    command: python manage.py worker
+    depends_on:
+      management-migrate:
+        condition: service_completed_successfully
+
+  # ---------------------------------------------------------------- passivo
+  shareholder-db:
+    <<: *db
+    env_file: shareholder.env
+    ports:
+      - "127.0.0.1:15434:5432"
+    volumes:
+      - shareholder-pgdata:/var/lib/postgresql/data
+
+  shareholder-redis:
+    <<: *redis
+    environment:
+      REDIS_PASSWORD: ${SHAREHOLDER_REDIS_PASSWORD:?rode ./up.sh}
+
+  shareholder-migrate:
+    <<: *shareholder
+    command: sh -c 'python manage.py migrate --noinput && python manage.py clear_cache'
+    restart: "no"
+    depends_on:
+      shareholder-db:
+        condition: service_healthy
+      shareholder-redis:
+        condition: service_started
+
+  shareholder-api:
+    <<: *shareholder
+    command: gunicorn maud.config.wsgi -b 0.0.0.0:8000 -w 3
+    ports:
+      - "127.0.0.1:18001:8000"
+    depends_on:
+      shareholder-migrate:
+        condition: service_completed_successfully
+
+  shareholder-worker:
+    <<: *shareholder
+    command: python manage.py worker
+    depends_on:
+      shareholder-migrate:
+        condition: service_completed_successfully
+
+volumes:
+  management-pgdata:
+  management-media:
+  shareholder-pgdata:

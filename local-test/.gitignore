@@ -1,0 +1,3 @@
+# Configuração gerada pelo ./up.sh: tem senhas e chaves. Só os modelos vão para o git.
+*.env
+.env

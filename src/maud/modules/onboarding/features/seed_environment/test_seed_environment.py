@@ -1,0 +1,192 @@
+"""Cadastro básico do ambiente: cria o que falta, nunca altera, e roda de novo sem duplicar."""
+
+import copy
+import json
+from io import StringIO
+from typing import Any
+
+import pytest
+from django.apps import apps
+from django.conf import settings
+from django.contrib.auth.models import User
+from django.core.management import call_command
+from django.core.management.base import CommandError
+
+from maud.modules.onboarding.features.seed_environment.handler import (
+    SeedEnvironmentCommand,
+    execute,
+)
+from maud.modules.onboarding.features.seed_environment.schemas import SeedFile
+from maud.modules.products import api as products_api
+from maud.shared.errors import DomainError
+
+pytestmark = pytest.mark.django_db
+
+LOCAL_SEED = settings.BASE_DIR / "local-test" / "seed.json"
+COUNTED = (
+    ("entities", "Currency"),
+    ("entities", "Country"),
+    ("entities", "Entity"),
+    ("providers", "ServiceProvider"),
+    ("products", "Product"),
+    ("products", "Policy"),
+    ("accounts", "PolicyAccount"),
+    ("accounts", "FeeSchedule"),
+    ("accounts", "CostPaymentAccount"),
+    ("transactions", "CapitalMovementAccount"),
+)
+
+
+@pytest.fixture
+def actor() -> User:
+    return User.objects.create_user("seed-operator")
+
+
+def local_seed() -> dict[str, Any]:
+    return dict(json.loads(LOCAL_SEED.read_text()))
+
+
+def run(actor: User, data: dict[str, Any], *, apply: bool = True) -> list[str]:
+    report = execute(
+        SeedEnvironmentCommand(actor_id=actor.pk, seed=SeedFile.model_validate(data), apply=apply)
+    )
+    return report.lines
+
+
+def counts() -> dict[str, int]:
+    return {model: apps.get_model(app, model).objects.count() for app, model in COUNTED}
+
+
+def provider_roles(registration_number: str) -> list[str]:
+    provider = apps.get_model("providers", "ServiceProvider").objects.get(
+        entity__registration_number=registration_number
+    )
+    return sorted(provider.roles)
+
+
+def test_seed_applies_registry_and_product_ready_for_operations(actor: User) -> None:
+    """O arquivo do teste local deixa o produto ativo e aceitando operação."""
+    lines = run(actor, local_seed())
+
+    policy = products_api.policy_view_by_product_code("TESTE-NOV-2026")
+    assert policy is not None
+    overview = products_api.policy_overviews(policy_id=policy.id)[0]
+    assert overview.product_status == products_api.PRODUCT_ACTIVE
+    assert overview.operation_blockers == ()
+    assert "produto TESTE-NOV-2026: aceita operação" in lines
+    assert provider_roles("TESTE-MAUD-0001") == ["ASSET_MANAGER", "STRUCTURER"]
+    cash = apps.get_model("assets", "CashAsset").objects.values_list("currency_id", flat=True)
+    assert set(cash) == {"USD", "EUR", "BRL"}
+
+
+def test_seed_run_twice_creates_nothing_new(actor: User) -> None:
+    run(actor, local_seed())
+    before = counts()
+
+    lines = run(actor, local_seed())
+
+    assert counts() == before
+    assert "produto TESTE-NOV-2026: já existe (não mexi)" in lines
+    assert not any("criado" in line for line in lines)
+
+
+def test_seed_without_apply_reports_and_writes_nothing(actor: User) -> None:
+    before = counts()
+
+    lines = run(actor, local_seed(), apply=False)
+
+    assert counts() == before
+    assert "moeda USD: criado" in lines
+
+
+def test_existing_record_with_different_data_is_reported_not_changed(actor: User) -> None:
+    apps.get_model("entities", "Currency").objects.create(code="USD", name="Dolar", symbol="$")
+
+    lines = run(actor, {"currencies": [{"code": "USD", "name": "Dólar", "symbol": "US$"}]})
+
+    currency = apps.get_model("entities", "Currency").objects.get(code="USD")
+    assert (currency.name, currency.symbol) == ("Dolar", "$")
+    assert any(line.startswith("moeda USD: já existe, DIFERENTE") for line in lines)
+
+
+def test_existing_product_is_left_untouched(actor: User) -> None:
+    data = local_seed()
+    run(actor, data)
+    changed = copy.deepcopy(data)
+    changed["products"][0]["setup"]["product"]["name"] = "Outro nome"
+
+    run(actor, changed)
+
+    product = apps.get_model("products", "Product").objects.get(code="TESTE-NOV-2026")
+    assert product.name == data["products"][0]["setup"]["product"]["name"]
+
+
+def test_missing_role_is_added_extra_role_is_kept(actor: User) -> None:
+    data = local_seed()
+    data["products"] = []
+    run(actor, data)
+    custodian = next(item for item in data["companies"] if item["key"] == "custodian")
+    custodian["roles"] = ["BROKER"]
+
+    lines = run(actor, data)
+
+    assert provider_roles("TESTE-CUST-0001") == ["BROKER", "CUSTODIAN"]
+    assert "empresa Custodiante Teste: papel acrescentado (BROKER)" in lines
+
+
+def test_unknown_actor_is_rejected_before_any_write() -> None:
+    before = counts()
+
+    with pytest.raises(CommandError, match="não existe"):
+        call_command(
+            "seed_environment",
+            "--file",
+            str(LOCAL_SEED),
+            "--actor",
+            "ninguem",
+            "--apply",
+            stdout=StringIO(),
+        )
+
+    assert counts() == before
+
+
+def test_invalid_file_is_rejected_before_any_write(actor: User) -> None:
+    data = local_seed()
+    data["products"][0]["setup"]["policy"]["insurer_entity_id"] = "@unknown"
+    before = counts()
+
+    with pytest.raises(DomainError) as error:
+        run(actor, data)
+
+    assert error.value.code == "seed_file_invalid"
+    assert counts() == before
+
+
+def test_failure_midway_rolls_back_everything(actor: User) -> None:
+    """A conta pede um custodiante que não tem o papel: a falha vem depois de gravar moedas."""
+    data = local_seed()
+    data["products"][0]["setup"]["accounts"][0]["custodian_id"] = "@insurer"
+    before = counts()
+
+    with pytest.raises(DomainError):
+        run(actor, data)
+
+    assert counts() == before
+
+
+def test_command_prints_report_and_applies(actor: User) -> None:
+    out = StringIO()
+
+    call_command(
+        "seed_environment",
+        "--file",
+        str(LOCAL_SEED),
+        "--actor",
+        actor.username,
+        "--apply",
+        stdout=out,
+    )
+
+    assert "produto TESTE-NOV-2026: aceita operação" in out.getvalue()
+    assert "Gravado." in out.getvalue()
