@@ -14,12 +14,14 @@ from django.contrib.auth.models import User
 from django.core.management import call_command
 from django.core.management.base import CommandError
 
+from maud.modules.accounts import api as accounts_api
 from maud.modules.onboarding.features.seed_environment.handler import (
     SeedEnvironmentCommand,
     execute,
 )
 from maud.modules.onboarding.features.seed_environment.schemas import SeedFile
 from maud.modules.products import api as products_api
+from maud.modules.providers.api import provider_names
 from maud.shared.errors import DomainError
 
 pytestmark = pytest.mark.django_db
@@ -209,3 +211,52 @@ def test_command_prints_report_and_applies(actor: User) -> None:
 
     assert "produto 202611999901: aceita operação" in out.getvalue()
     assert "Gravado." in out.getvalue()
+
+
+def test_seed_registers_asset_events_copied_from_mcore(actor: User) -> None:
+    """Os dividendos dos ativos do teste entram como eventos liquidados, uma vez só."""
+    run(actor, local_seed())
+    lines = run(actor, local_seed())
+
+    events = apps.get_model("assets", "AssetEvent").objects.filter(
+        asset__identifiers__value="PIMCO_GIS_PGINC"
+    )
+    november = events.get(event_date=date(2026, 11, 27))
+    assert events.count() == 3
+    assert (november.event_type, november.event_status) == ("DIVIDEND", "SETTLED")
+    assert (november.effective_settlement_date, november.gross_amount_per_unit) == (
+        date(2026, 11, 30),
+        Decimal("0.04959991"),
+    )
+    assert "evento PIMCO_GIS_PGINC DIVIDEND 2026-11-27: já existe" in lines
+
+
+@pytest.mark.parametrize(
+    ("code", "rates"),
+    [
+        (
+            "202611999902",
+            {"Seguradora Teste": "0", "Custodiante Teste": "0", "Maud (teste)": "0.6"},
+        ),
+        (
+            "202611999903",
+            {"Seguradora Teste": "0.2", "Custodiante Teste": "0.2", "Maud (teste)": "0.2"},
+        ),
+    ],
+)
+def test_seed_registers_the_cost_of_each_provider(
+    actor: User, code: str, rates: dict[str, str]
+) -> None:
+    """Os dois testes de custo: 0,6% só da Maud e 0,2% para cada prestador."""
+    run(actor, local_seed())
+
+    policy = products_api.policy_view_by_product_code(code)
+    assert policy is not None
+    rules = accounts_api.cost_rules_on(policy.id, date(2026, 11, 3))
+    names = provider_names([rule.provider_id for rule in rules])
+    assert {names[rule.provider_id]: rule.variable_rate_pct for rule in rules} == {
+        name: Decimal(rate) for name, rate in rates.items()
+    }
+    assert {(rule.rate_convention, rule.day_count_basis) for rule in rules} == {
+        ("EXPONENTIAL", 252)
+    }

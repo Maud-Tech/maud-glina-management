@@ -24,8 +24,8 @@ _(vazia: ninguém depende do onboarding)_
 - `set_up_product/`: `POST /api/v1/product-setups` (escopo `write`, `Idempotency-Key`,
   `?dry_run=true`). Contrato: `docs/contracts/write-api.md`.
 - `seed_environment/`: comando `manage.py seed_environment --file <json> --actor <usuário>
-  [--apply]`. Moedas, países, empresas e papéis, ativos e preços, produtos completos e contas
-  padrão de aporte/resgate e de custos. Sem `--apply` só mostra. Exemplo: `local-test/seed.json`.
+  [--apply]`. Moedas, países, empresas e papéis, ativos, preços e eventos, produtos completos,
+  demais prestadores da apólice com seus custos e contas padrão de aporte/resgate e de custos. Sem `--apply` só mostra. Exemplo: `local-test/seed.json`.
 
 - `run_scenario_day/`: comando `manage.py scenario_day --file <roteiro> [--actor <usuário>]
   status|open|close [--date]`, **só para o teste local** gestão x mcore: abre o primeiro dia do

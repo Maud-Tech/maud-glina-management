@@ -1,9 +1,9 @@
 """Cadastro básico de um ambiente a partir de um arquivo. Slice de COMANDO (só linha de comando).
 
 Deixa um ambiente pronto para operar: moedas, países, empresas com seus papéis de prestador,
-ativos com seus preços e produtos completos (produto, apólice, regulamento, contas e custos),
-mais as contas padrão de aporte/resgate e de pagamento de custos. Serve para o teste local e
-para produção: muda só o arquivo.
+ativos com seus preços e eventos, e produtos completos (produto, apólice, regulamento, contas e
+custos), mais as contas padrão de aporte/resgate e de pagamento de custos. Serve para o teste local
+e para produção: muda só o arquivo.
 
 Regras:
     - Só cria o que falta. O que já existe nunca é alterado nem apagado; se estiver diferente do
@@ -16,9 +16,10 @@ Regras:
 
 Passo a passo:
     1. confere o arquivo inteiro antes de gravar (chaves, referências e corpo dos produtos)
-    2. moedas, países e empresas (`entities`), papéis (`providers`), ativos e preços (`assets`)
-    3. produtos pela criação completa (`set_up_product`) e contas padrão (`transactions`,
-       `accounts`)
+    2. moedas, países e empresas (`entities`), papéis (`providers`), ativos, preços e
+       eventos (`assets`)
+    3. produtos pela criação completa (`set_up_product`), demais prestadores
+       (`accounts`) e contas padrão (`transactions`, `accounts`)
 
 Erros: 422 seed_file_invalid (arquivo), seed_prices_invalid (preços), e os `code` das slices.
 """
@@ -118,6 +119,13 @@ def _check_file(seed: SeedFile) -> None:
             request = SetUpProductRequest.model_validate(_resolve(product.setup, placeholder))
         except PydanticValidationError as error:
             raise _invalid(f"produto {number}: {error}") from None
+        for link in product.service_links:
+            _resolve(link.provider_id, placeholder, "provider_id")
+            try:
+                if link.fee is not None:
+                    accounts_api.FeeTermsRequest.model_validate(link.fee)
+            except PydanticValidationError as error:
+                raise _invalid(f"produto {number}, custo de {link.role}: {error}") from None
         numbers = {account.external_id for account in request.accounts}
         for item in (*product.capital_movement_accounts, *product.cost_payment_accounts):
             if item.account not in numbers:
@@ -224,6 +232,21 @@ def _seed_assets(actor: int, assets: list[AssetSeed], report: SeedReport) -> Non
             )
             for item in asset.prices
         )
+        for event in asset.events:
+            done = assets_api.ensure_event(
+                assets_api.EventData(
+                    identifier_type=asset.identifier_type,
+                    identifier=asset.identifier,
+                    event_type=event.type,
+                    event_date=event.event_date,
+                    effective_settlement_date=event.effective_settlement_date,
+                    gross_amount_per_unit=event.gross_amount_per_unit,
+                    currency=asset.currency,
+                ),
+                actor,
+            )
+            label = f"evento {asset.identifier} {event.type} {event.event_date}"
+            report.add(_describe(label, done.created, done.differences))
     if not prices:
         return
     try:
@@ -248,6 +271,19 @@ def _seed_product(
     policy_id = created.policy.id
     report.add(f"produto {code}: criado, situação {created.product.status}")
     accounts = {item.account.external_id: item.account for item in created.accounts}
+
+    for link in product.service_links:
+        provider_id = UUID(_resolve(link.provider_id, companies, "provider_id"))
+        accounts_api.link_service_provider(actor, policy_id, provider_id, link.role)
+        report.add(f"produto {code}: {link.role} = {link.provider_id}")
+        if link.fee is not None:
+            accounts_api.create_fee_schedule(
+                actor,
+                accounts_api.FeeTermsRequest.model_validate(link.fee),
+                policy_id=policy_id,
+                provider_id=provider_id,
+            )
+            report.add(f"produto {code}: custo de {link.provider_id} cadastrado")
 
     for item in product.capital_movement_accounts:
         transactions_api.set_capital_movement_account(

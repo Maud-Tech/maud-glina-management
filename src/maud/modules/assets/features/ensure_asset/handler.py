@@ -1,4 +1,4 @@
-"""Garantir ativos e preços: cria o que falta, nunca altera o que já existe. Slice de COMANDO.
+"""Garantir ativos, preços e eventos: cria o que falta e nunca altera. Slice de COMANDO.
 
 Usada pelo cadastro básico de um ambiente (`onboarding.seed_environment`), que roda de novo sem
 duplicar nada, inclusive em produção.
@@ -9,6 +9,8 @@ Passo a passo:
        (`save_registration`), com o identificador como principal
     2. preços: os que já existem (ativo, data, tipo) só são comparados; os que faltam entram
        todos juntos pela importação de preços (`import_asset_prices`)
+    3. eventos de renda já pagos: chave = ativo, tipo e Data COM. Achou: só compara a revisão
+       vigente. Não achou: grava pelo formulário da tela
 
 Erros: os do formulário da tela (`ValidationError`) e `PriceImportError` da importação.
 """
@@ -29,7 +31,7 @@ from maud.modules.assets.features.save_registration.handler import SaveRegistrat
 from maud.modules.assets.features.save_registration.handler import (
     execute as save_registration,
 )
-from maud.modules.assets.models import Asset, AssetIdentifier, AssetPrice
+from maud.modules.assets.models import Asset, AssetEvent, AssetIdentifier, AssetPrice
 from maud.modules.assets.registrations import registration_forms
 
 IDENTIFIER_RIGHTS = {"view": True, "add": True, "change": False, "delete": False}
@@ -57,6 +59,19 @@ class PriceData:
     price: Decimal
     currency: str
     price_type: str = AssetPrice.Type.MKT
+
+
+@dataclass(frozen=True)
+class EventData:
+    """Evento de renda já pago; a data de reconhecimento fica para a regra do processamento."""
+
+    identifier_type: str
+    identifier: str
+    event_type: str
+    event_date: date
+    effective_settlement_date: date
+    gross_amount_per_unit: Decimal
+    currency: str
 
 
 @dataclass(frozen=True)
@@ -185,3 +200,61 @@ def ensure_prices(prices: tuple[PriceData, ...]) -> EnsuredPrices:
             )
     created = import_asset_prices(tuple(missing)) if missing else 0
     return EnsuredPrices(created, existing, tuple(differences))
+
+
+def ensure_event(event: EventData, actor_id: int) -> EnsuredAsset:
+    # 3. Chave: ativo, tipo e Data COM
+    asset_id = (
+        AssetIdentifier.objects.filter(
+            identifier_type=event.identifier_type, value=event.identifier
+        )
+        .values_list("asset_id", flat=True)
+        .first()
+    )
+    if asset_id is None:
+        raise ValidationError(f"evento: ativo {event.identifier} não cadastrado.")
+    found = (
+        AssetEvent.objects.filter(
+            asset_id=asset_id, event_type=event.event_type, event_date=event.event_date
+        )
+        .order_by("-version", "-created_at")
+        .first()
+    )
+    if found is not None:
+        wanted = {
+            "effective_settlement_date": event.effective_settlement_date,
+            "gross_amount_per_unit": event.gross_amount_per_unit,
+            "currency_id": event.currency,
+            "event_status": AssetEvent.Status.SETTLED,
+        }
+        differences = tuple(
+            f"{name}: gravado {getattr(found, name)}, arquivo {value}"
+            for name, value in wanted.items()
+            if getattr(found, name) != value
+        )
+        return EnsuredAsset(str(found.pk), False, differences)
+    data = {
+        "main-asset": str(asset_id),
+        "main-event_type": event.event_type,
+        "main-event_date": event.event_date.isoformat(),
+        "main-effective_settlement_date": event.effective_settlement_date.isoformat(),
+        "main-gross_amount_per_unit": str(event.gross_amount_per_unit),
+        "main-currency": event.currency,
+        "main-event_status": AssetEvent.Status.SETTLED.value,
+        "main-metadata": "{}",
+    }
+    bundle = registration_forms("events", data=data)
+    if not bundle.is_valid():
+        raise ValidationError(f"evento de {event.identifier}: {_form_errors(bundle)}")
+    response = save_registration(
+        SaveRegistrationCommand(
+            bundle=bundle,
+            key=(
+                f"seed:event:{event.identifier_type}:{event.identifier}:{event.event_type}"
+                f":{event.event_date}"
+            ),
+            user_id=str(actor_id),
+            payload=data,
+        )
+    )
+    return EnsuredAsset(response.id, True)

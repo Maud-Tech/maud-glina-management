@@ -45,6 +45,15 @@ class PriceSeed(SeedModel):
     type: str = "MKT"
 
 
+class EventSeed(SeedModel):
+    """Evento de renda já pago (ver `docs/asset-events.md`)."""
+
+    type: str = Field(description="Tipo do evento (ex.: DIVIDEND).")
+    event_date: date = Field(description="Data COM.")
+    effective_settlement_date: date = Field(description="Dia em que o dinheiro entrou.")
+    gross_amount_per_unit: Decimal = Field(gt=0, description="Valor por unidade, moeda do ativo.")
+
+
 class AssetSeed(SeedModel):
     identifier_type: str = Field(description="Tipo do identificador (ex.: INTERNAL, ISIN).")
     identifier: str = Field(description="Valor do identificador; é a chave do ativo.")
@@ -57,6 +66,7 @@ class AssetSeed(SeedModel):
     description: str = ""
     raw_data: dict[str, Any] = Field(default_factory=dict, description="Origem do cadastro.")
     prices: list[PriceSeed] = Field(default_factory=list)
+    events: list[EventSeed] = Field(default_factory=list)
 
 
 class PolicyAccountSeed(SeedModel):
@@ -64,9 +74,20 @@ class PolicyAccountSeed(SeedModel):
     account: str = Field(description="Número da conta no custodiante (`external_id`).")
 
 
+class ServiceLinkSeed(SeedModel):
+    provider_id: str = Field(description='Prestador, como "@chave".')
+    role: str = Field(description="Papel na apólice (ex.: ASSET_MANAGER).")
+    fee: dict[str, Any] | None = Field(
+        default=None, description="Custo do prestador (corpo de POST /api/v1/fee-schedules)."
+    )
+
+
 class ProductSeed(SeedModel):
     setup: dict[str, Any] = Field(
         description='Corpo de POST /api/v1/product-setups, com "@chave" no lugar dos ids.'
+    )
+    service_links: list[ServiceLinkSeed] = Field(
+        default_factory=list, description="Gestora, estruturadora e securitizadora da apólice."
     )
     capital_movement_accounts: list[PolicyAccountSeed] = Field(default_factory=list)
     cost_payment_accounts: list[PolicyAccountSeed] = Field(default_factory=list)

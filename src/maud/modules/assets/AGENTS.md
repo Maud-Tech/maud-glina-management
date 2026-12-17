@@ -30,6 +30,8 @@ Depende de: `entities` para moedas, países e entidades que exercem papéis no c
   ativo genérico e os preços que faltam (chave: identificador; preço: ativo, data e tipo) e só
   comparam o que já existe; usadas pelo cadastro básico do ambiente. `PriceImportError` é o erro
   da importação de preços.
+- `ensure_event(EventData, actor)`: cria pela slice da tela o evento liquidado que falta (chave:
+  ativo, tipo e Data COM) e só compara a revisão vigente; cadastro básico do ambiente.
 - `asset_views`: dados simples dos ativos pedidos, incluindo se o ativo é um fundo aberto, para
   validações de boletas sem expor o ORM.
 - `search_asset_options`: busca operacional por nome, código, ticker ou identificador, com família,

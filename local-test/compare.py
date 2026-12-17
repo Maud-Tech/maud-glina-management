@@ -1,6 +1,9 @@
 """Compara o teste da gestão com a mesma carteira no mcore e grava um Excel. Só lê (SELECT).
 
-    ../.venv/bin/python compare.py --mcore-env ~/maud/mcore/.env
+    ../.venv/bin/python compare.py --mcore-env ~/maud/mcore/.env [--product 202611999902]
+
+Sem `--product`, usa o produto do roteiro. A carteira do mcore é sempre a mesma; a taxa dela é a
+que estiver cadastrada lá.
 
 Lê o ambiente `glina-local-test` (gestão e passivo, pelas portas locais) e o banco do mcore
 apontado por `--mcore-env` (variáveis DB_HOST, DB_PORT, DB_NAME, DB_USER e DB_PASSWORD). Todas as
@@ -99,6 +102,19 @@ def read_management(product_code: str, start: date, end: date) -> dict[str, Rows
                ORDER BY c.closing_date""",
             args,
         ).fetchall()
+        costs = db.execute(
+            """SELECT a.reference_date AS day, e.display_name AS provider,
+                      a.accrued_amount AS amount, a.annual_rate_pct AS rate
+               FROM positions_dailycostaccrual a
+               JOIN products_policy p ON p.id = a.policy_id
+               JOIN products_product pr ON pr.id = p.product_id
+               JOIN providers_serviceprovider sp ON sp.id = a.provider_id
+               JOIN entities_entity e ON e.id = sp.entity_id
+               WHERE pr.code = %(product)s
+                 AND a.reference_date BETWEEN %(start)s AND %(end)s
+               ORDER BY 1, 2""",
+            args,
+        ).fetchall()
         positions = db.execute(
             """SELECT cp.position_date AS day, coalesce(i.value, %(cash)s) AS asset,
                       sum(cp.quantity) AS quantity, max(cp.current_price) AS price,
@@ -133,7 +149,29 @@ def read_management(product_code: str, start: date, end: date) -> dict[str, Rows
                ORDER BY 1, 2, 3""",
             args,
         ).fetchall()
-    return {"days": days, "positions": positions, "tickets": tickets}
+        # Eventos: o direito entra no patrimônio no reconhecimento e vira caixa na liquidação.
+        events = db.execute(
+            """SELECT coalesce(s.effect_date, ev.effective_settlement_date, r.effect_date) AS day,
+                      'EVENT' AS type, i.value AS asset, r.effect_date AS recognized,
+                      ev.event_date, ev.gross_amount_per_unit AS amount_paid,
+                      r.eligible_quantity AS quantity, NULL::numeric AS price, r.amount,
+                      NULL::numeric AS shares
+               FROM positions_asseteventeffect r
+               JOIN positions_dailyclosing c ON c.id = r.closing_id
+               JOIN products_policy p ON p.id = c.policy_id
+               JOIN products_product pr ON pr.id = p.product_id
+               JOIN assets_assetevent ev ON ev.id = r.event_id
+               LEFT JOIN positions_asseteventeffect s
+                 ON s.economic_id = r.economic_id AND s.account_id = r.account_id
+                AND s.stage = 'SETTLEMENT'
+               LEFT JOIN assets_assetidentifier i
+                 ON i.asset_id = r.asset_id AND i.identifier_type = 'INTERNAL'
+               WHERE pr.code = %(product)s AND r.stage = 'RECOGNITION'
+                 AND r.effect_date BETWEEN %(start)s AND %(end)s
+               ORDER BY 1, 3""",
+            args,
+        ).fetchall()
+    return {"days": days, "positions": positions, "tickets": tickets + events, "costs": costs}
 
 
 def read_mcore(env_path: Path, start: date, end: date) -> dict[str, Rows]:
@@ -141,7 +179,7 @@ def read_mcore(env_path: Path, start: date, end: date) -> dict[str, Rows]:
     with connect_mcore(env_path) as db:
         days = db.execute(
             """SELECT s.summary_date AS day, n.nav, s.total_quote_number AS shares,
-                      s.current_quote_value AS quota
+                      s.current_quote_value AS quota, n.daily_fee AS cost
                FROM wallet w
                JOIN wallet_summary s ON s.wallet_id = w.id
                JOIN nav n ON n.wallet_id = w.id AND n.date = s.summary_date
@@ -185,6 +223,13 @@ def read_mcore(env_path: Path, start: date, end: date) -> dict[str, Rows]:
                ORDER BY 1, 2, 3""",
             args,
         ).fetchall()
+    # O dia em que o evento entra no patrimônio: o útil seguinte à data-com, ou ela mesma se paga
+    # no próprio dia.
+    for row in tickets:
+        if row["type"] == "EVENT":
+            later = [d["day"] for d in days if d["day"] > row["event_date"]]
+            same_day = row["day"] == row["event_date"]
+            row["recognized"] = row["day"] if same_day or not later else min(later)
     return {"days": days, "positions": positions, "tickets": tickets}
 
 
@@ -228,6 +273,11 @@ def with_returns(days: Rows) -> dict[date, dict[str, Any]]:
     return result
 
 
+def running_total(rows: Rows, date_key: str, amount_key: str, days: list[date]) -> list[Decimal]:
+    """Acumulado até cada dia."""
+    return [sum((r[amount_key] for r in rows if r[date_key] <= day), ZERO) for day in days]
+
+
 def result_by_asset(source: dict[str, Rows], last_day: date) -> dict[str, dict[str, Decimal]]:
     """Resultado do período por ativo: valor final + vendas - compras, e os eventos à parte."""
     result: dict[str, dict[str, Decimal]] = defaultdict(lambda: {"price": ZERO, "event": ZERO})
@@ -255,6 +305,7 @@ DATE = "dd/mm/yyyy"
 LINE = Border(bottom=Side(style="thin", color="D0D0D0"))
 HEADER_LINE = Border(bottom=Side(style="medium", color="333333"))
 DIFFERENT = PatternFill("solid", fgColor="FCE4D6")
+EXPLAINED = PatternFill("solid", fgColor="FFF9E5")
 
 
 class Sheet:
@@ -282,7 +333,14 @@ class Sheet:
         if freeze:
             self.ws.freeze_panes = self.ws.cell(self.line, 2)
 
-    def row(self, values: list[Any], formats: list[str | None], *, different: bool = False) -> None:
+    def row(
+        self,
+        values: list[Any],
+        formats: list[str | None],
+        *,
+        different: bool = False,
+        explained: bool = False,
+    ) -> None:
         for column, (value, number_format) in enumerate(zip(values, formats, strict=True), start=1):
             cell = self.ws.cell(self.line, column, value)
             cell.border = LINE
@@ -291,7 +349,7 @@ class Sheet:
             if column > 1:
                 cell.alignment = Alignment(horizontal="right")
             if different:
-                cell.fill = DIFFERENT
+                cell.fill = EXPLAINED if explained else DIFFERENT
         self.line += 1
 
 
@@ -311,7 +369,16 @@ def build_workbook(
     days = sorted(set(ours) | set(theirs))
     last = days[-1]
     empty: dict[str, Any] = {}
-    events = [t for t in mcore["tickets"] if t["type"] == "EVENT" and t["day"] <= last]
+    events = {}
+    for name, source in (("ours", management), ("theirs", mcore)):
+        events[name] = [
+            t for t in source["tickets"] if t["type"] == "EVENT" and t["recognized"] <= last
+        ]
+    event_totals = {k: running_total(v, "recognized", "amount", days) for k, v in events.items()}
+    cost_totals = {
+        "ours": running_total(management["costs"], "day", "amount", days),
+        "theirs": running_total(mcore["days"], "day", "cost", days),
+    }
     book = Workbook()
     if book.active is not None:
         book.remove(book.active)
@@ -363,29 +430,44 @@ def build_workbook(
     summary.row(
         ["Diferença (mcore - gestão)", nav_difference, None, None], [None, EXACT, None, None]
     )
-    explained = ZERO
-    for event in events:
-        explained += event["amount"]
-        shares = (event["amount"] / event["amount_paid"]).quantize(Decimal("1"))
-        summary.row(
-            [
-                f"Dividendo/evento {event['asset']} (data-com {event['event_date']:%d/%m/%Y}, "
-                f"pago em {event['day']:%d/%m/%Y}): {shares} x {event['amount_paid'].normalize()}",
-                event["amount"],
-                None,
-                None,
-            ],
-            [None, EXACT, None, None],
-        )
-        cell = summary.ws.cell(summary.line - 1, 1)
-        cell.alignment = Alignment(wrap_text=True, vertical="top")
-        summary.ws.row_dimensions[summary.line - 1].height = 46
+    event_gap = event_totals["theirs"][-1] - event_totals["ours"][-1]
+    cost_gap = cost_totals["theirs"][-1] - cost_totals["ours"][-1]
+    explained = event_gap - cost_gap
+    for label, value in (
+        ("Dividendos/eventos a mais no mcore", event_gap),
+        ("Custo cobrado a mais no mcore (reduz o PL)", -cost_gap),
+    ):
+        summary.row([label, value, None, None], [None, EXACT, None, None])
     unexplained = nav_difference - explained
     summary.row(["Diferença sem explicação", unexplained, None, None], [None, EXACT, None, None])
     summary.ws.cell(summary.line - 1, 1).font = Font(bold=True)
     summary.ws.cell(summary.line - 1, 2).font = Font(bold=True)
-    if events:
-        summary.text("O mcore aplica os eventos dos ativos no processamento; a gestão ainda não.")
+    summary.line += 1
+
+    summary.text("Custos e eventos no período (US$)", bold=True)
+    summary.header(["", "Gestão", "mcore", "Diferença (mcore - gestão)"])
+    for label, totals_by_side in (
+        ("Dividendos/eventos", event_totals),
+        ("Custo apropriado", cost_totals),
+    ):
+        left, right = totals_by_side["ours"][-1], totals_by_side["theirs"][-1]
+        summary.row([label, left, right, right - left], [None, EXACT, EXACT, EXACT])
+    charged = {
+        "ours": len({c["day"] for c in management["costs"] if c["amount"]}),
+        "theirs": len([d for d in mcore["days"] if d["cost"]]),
+    }
+    summary.row(
+        [
+            "Dias com custo",
+            charged["ours"],
+            charged["theirs"],
+            charged["theirs"] - charged["ours"],
+        ],
+        [None, "0", "0", "0"],
+    )
+    if any(charged.values()):
+        summary.text("Gestão: custo de cada dia sobre o PL do dia anterior; o primeiro não tem.")
+        summary.text("mcore: custo de cada dia sobre o PL do próprio dia, desde o primeiro.")
     summary.line += 1
 
     summary.text("Resultado por ativo no período (US$)", bold=True)
@@ -410,7 +492,9 @@ def build_workbook(
         summary.ws.cell(summary.line - 1, column).font = Font(bold=True)
 
     # -- Dia a dia
-    daily = Sheet(book, "Dia a dia", [13, 17, 17, 14, 16, 16, 12, 12, 13, 12, 12, 13, 12])
+    daily = Sheet(
+        book, "Dia a dia", [13, 17, 17, 14, 16, 16, 12, 12, 13, 12, 12, 13, 14, 14, 14, 13]
+    )
     daily.header(
         [
             "Dia",
@@ -425,22 +509,32 @@ def build_workbook(
             "Acumulado gestão",
             "Acumulado mcore",
             "Diferença acumulado",
+            "PL: por eventos",
+            "PL: por custo",
+            "PL: sem explicação",
             "Situação",
         ],
         freeze=True,
     )
-    different_days = []
-    for day in days:
+    different_days, unexplained_days = [], []
+    for index, day in enumerate(days):
         left, right = ours.get(day, empty), theirs.get(day, empty)
         nav_gap = difference(left.get("nav"), right.get("nav"))
         day_gap = difference(left.get("day_return"), right.get("day_return"))
         total_gap = difference(left.get("total_return"), right.get("total_return"))
+        by_events = event_totals["theirs"][index] - event_totals["ours"][index]
+        by_costs = cost_totals["ours"][index] - cost_totals["theirs"][index]
+        rest = nav_gap - by_events - by_costs
         if not left or not right:
             status = "só na gestão" if left else "só no mcore"
         elif abs(nav_gap) < CENT and abs(day_gap) < RETURN_TOLERANCE:
             status = "igual"
+        elif abs(rest) < CENT:
+            status = "explicada"
         else:
             status = "diferente"
+        if status not in ("igual", "explicada"):
+            unexplained_days.append(day)
         if status != "igual":
             different_days.append(day)
         daily.row(
@@ -457,16 +551,57 @@ def build_workbook(
                 left.get("total_return"),
                 right.get("total_return"),
                 total_gap,
+                by_events,
+                by_costs,
+                rest,
                 status,
             ],
-            [DATE, EXACT, EXACT, EXACT, EXACT, EXACT, *[PERCENT] * 6, None],
+            [DATE, *[EXACT] * 5, *[PERCENT] * 6, *[EXACT] * 3, None],
             different=status != "igual",
+            explained=status == "explicada",
         )
     daily.line += 1
     daily.text(
         "Igual = PL com diferença menor que 1 centavo e retorno do dia igual até a 6ª casa "
         "(o mcore corta a cota em 8 casas; a gestão guarda 12)."
     )
+    daily.text(
+        "Explicada = a diferença de PL acumulada até o dia é a soma das diferenças de eventos e de "
+        "custo, com menos de 1 centavo de sobra."
+    )
+
+    # -- Custos
+    providers = sorted({c["provider"] for c in management["costs"]})
+    amounts = {(c["day"], c["provider"]): c["amount"] for c in management["costs"]}
+    rates = {c["provider"]: c["rate"] for c in management["costs"]}
+    sheet = Sheet(book, "Custos", [13, *[18] * len(providers), 18, 18, 18, 18, 18])
+    sheet.header(
+        [
+            "Dia",
+            *[f"{name} ({(rates[name] or ZERO).normalize():f}% a.a.)" for name in providers],
+            "Total gestão",
+            "mcore",
+            "Acumulado gestão",
+            "Acumulado mcore",
+            "Diferença acumulada",
+        ],
+        freeze=True,
+    )
+    for index, day in enumerate(days):
+        by_provider = [amounts.get((day, name), ZERO) for name in providers]
+        left, right = cost_totals["ours"][index], cost_totals["theirs"][index]
+        sheet.row(
+            [
+                day,
+                *by_provider,
+                sum(by_provider, ZERO),
+                theirs.get(day, empty).get("cost"),
+                left,
+                right,
+                right - left,
+            ],
+            [DATE, *[EXACT] * (len(providers) + 5)],
+        )
 
     # -- Posições
     sheet = Sheet(book, "Posições", [13, 26, 17, 17, 16, 16, 14, 14, 18, 18, 15])
@@ -577,10 +712,13 @@ def build_workbook(
     }
     by_key = {(o["day"], o["type"]): o for o in operations}
     shareholder_ok = True
+    share_gaps, amount_gaps = [ZERO], [ZERO]
     for key in sorted(set(capital) | set(by_key)):
         left, right = by_key.get(key, empty), capital.get(key, empty)
         amount_gap = difference(left.get("amount"), right.get("amount"))
         share_gap = difference(left.get("shares"), right.get("shares"))
+        share_gaps.append(abs(share_gap))
+        amount_gaps.append(abs(amount_gap))
         different = bool(amount_gap or share_gap)
         shareholder_ok = shareholder_ok and not different
         sheet.row(
@@ -607,12 +745,17 @@ def build_workbook(
     return book, {
         "days": len(days),
         "different_days": different_days,
+        "unexplained_days": unexplained_days,
+        "event_gap": event_gap,
+        "cost_gap": cost_gap,
+        "final": (final_ours, final_theirs),
         "nav_difference": nav_difference,
         "return_difference": return_difference,
-        "explained": explained,
         "unexplained": unexplained,
         "ticket_gaps": ticket_gaps,
         "shareholder_ok": shareholder_ok,
+        "share_gap": max(*share_gaps, abs(share_gap)),
+        "amount_gap": max(amount_gaps),
     }
 
 
@@ -621,11 +764,13 @@ def main() -> None:
     parser.add_argument("--mcore-env", type=Path, required=True, help="arquivo com DB_HOST etc.")
     parser.add_argument("--mcore-label", default=f"carteira {MCORE_WALLET}")
     parser.add_argument("--scenario", type=Path, default=HERE / "scenario.json")
-    parser.add_argument("--output", type=Path, default=HERE / "output" / "gestao-x-mcore.xlsx")
+    parser.add_argument("--product", help="código do produto; sem ele, o do roteiro")
+    parser.add_argument("--output", type=Path, help="Excel de saída")
     options = parser.parse_args()
 
     scenario = json.loads(options.scenario.read_text())
-    product = scenario["product_code"]
+    product = options.product or scenario["product_code"]
+    output = options.output or HERE / "output" / f"gestao-x-mcore-{product}.xlsx"
     start, end = (date.fromisoformat(scenario[k]) for k in ("start_date", "end_date"))
 
     management = read_management(product, start, end)
@@ -637,16 +782,29 @@ def main() -> None:
     operations, issued_shares = read_shareholder(product)
 
     book, result = build_workbook(management, mcore, operations, issued_shares, options.mcore_label)
-    options.output.parent.mkdir(parents=True, exist_ok=True)
-    book.save(options.output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    book.save(output)
 
-    different = ", ".join(f"{day:%d/%m}" for day in result["different_days"]) or "nenhum"
-    print(f"Dias comparados: {result['days']} | dias diferentes: {different}")
+    def names(days: list[date]) -> str:
+        return ", ".join(f"{day:%d/%m}" for day in days) or "nenhum"
+
+    ours, theirs = result["final"]
+    print(f"Produto {product} x {options.mcore_label}")
+    print(f"Dias comparados: {result['days']}")
+    print(f"  com alguma diferença:  {names(result['different_days'])}")
+    print(f"  sem explicação:        {names(result['unexplained_days'])}")
+    for label, side in (("gestão", ours), ("mcore", theirs)):
+        if side:
+            print(f"PL final {label}: {side['nav']:,.4f} | retorno {side['total_return']:.4%}")
     print(f"Diferença no PL final (mcore - gestão): {result['nav_difference']:,.4f}")
-    print(f"  explicada por dividendos/eventos:      {result['explained']:,.4f}")
+    print(f"  por dividendos/eventos:                {result['event_gap']:,.4f}")
+    print(f"  por custo:                             {-result['cost_gap']:,.4f}")
     print(f"  sem explicação:                        {result['unexplained']:,.4f}")
     print(f"Passivo x gestão: {'igual' if result['shareholder_ok'] else 'DIFERENTE'}")
-    print(f"Excel: {options.output}")
+    if not result["shareholder_ok"]:
+        print(f"  maior diferença em valor: {result['amount_gap']:,.2f}")
+        print(f"  maior diferença em cotas: {result['share_gap']:.12f}")
+    print(f"Excel: {output}")
 
 
 if __name__ == "__main__":

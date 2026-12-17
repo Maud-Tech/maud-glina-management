@@ -9,7 +9,7 @@ Passo a passo de um dia D (o dia aberto da apólice):
        nascem lá e entram pelo caminho real), lança as compras e vendas do dia que ainda não
        foram lançadas e fecha e processa o dia, como o menu de Processamento
 
-Rodar de novo não duplica boleta: cada uma leva o localizador `roteiro:<data>:<n>`.
+Rodar de novo não duplica boleta: cada uma leva o localizador `roteiro:<produto>:<data>:<n>`.
 
 Erros: 422 scenario_invalid, scenario_day_mismatch, scenario_capital_missing,
        scenario_processing_failed e os `code` das slices chamadas.
@@ -113,7 +113,7 @@ def close_day(actor_id: int, scenario: ScenarioFile, on: date) -> ClosedDay:
     done = transactions_api.ticket_locators(context.policy_id, SOURCE)
     created = 0
     for number, trade in enumerate(scenario.trades, start=1):
-        locator = f"roteiro:{trade.date.isoformat()}:{number}"
+        locator = f"roteiro:{scenario.product_code}:{trade.date.isoformat()}:{number}"
         if trade.date != on or locator in done:
             continue
         asset_id = assets_api.asset_id_by_identifier(ASSET_IDENTIFIER_TYPE, trade.asset)

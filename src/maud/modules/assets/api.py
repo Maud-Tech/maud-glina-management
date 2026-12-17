@@ -15,8 +15,10 @@ from maud.modules.assets.features.ensure_asset.handler import (
     AssetData,
     EnsuredAsset,
     EnsuredPrices,
+    EventData,
     PriceData,
     ensure_asset,
+    ensure_event,
     ensure_prices,
 )
 from maud.modules.assets.features.import_asset_prices.handler import PriceImportError
@@ -34,9 +36,11 @@ __all__ = [
     "AssetData",
     "EnsuredAsset",
     "EnsuredPrices",
+    "EventData",
     "PriceData",
     "PriceImportError",
     "ensure_asset",
+    "ensure_event",
     "ensure_prices",
 ]
 

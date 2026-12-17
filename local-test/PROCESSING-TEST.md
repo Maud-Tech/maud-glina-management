@@ -2,8 +2,9 @@
 
 Roteiro para qualquer dev montar, na própria máquina, o mesmo teste: uma apólice criada do zero,
 processada dia a dia em novembro de 2026, com aportes e resgates nascendo no passivo, e o
-resultado comparado com uma carteira igual no mcore. **O retorno de cada dia tem de ser idêntico
-nos dois**, e toda diferença precisa ter explicação (hoje há uma: o dividendo, na etapa 6).
+resultado comparado com uma carteira igual no mcore. **Sem custo, o retorno de cada dia tem de ser
+idêntico nos dois.** Com custo há uma diferença conhecida de regra, e ela precisa fechar sem sobra
+(etapa 7).
 
 Tudo roda em containers do projeto `glina-local-test`, separados do resto da máquina. Nada aqui
 toca o maud-server nem os bancos de produção, com uma exceção dita na etapa 5 (a carteira de
@@ -20,7 +21,8 @@ teste no mcore).
 | 4 | Rodar novembro na gestão, com o passivo | pronta |
 | 5 | A mesma carteira no mcore | pronta |
 | 6 | Comparação dia a dia, em Excel | pronta |
-| 7 | Segunda rodada: taxas e câmbio | depois que a primeira bater |
+| 7 | Os dois testes de custo (0,6% e 0,2% + 0,2% + 0,2%) | pronta |
+| 8 | Câmbio | não começou |
 
 ## O que precisa ter na máquina
 
@@ -87,7 +89,8 @@ O arquivo [`seed.json`](seed.json) cadastra:
   `CUST-202611999901` no custodiante, tudo valendo desde 01/11/2026, com **taxas zeradas** (seguradora
   e custodiante a 0%), produto ativo;
 - a conta `CUST-202611999901` como conta de aporte e resgate e como conta pagadora de custos em USD;
-- os quatro ativos e seus preços (etapa 2).
+- os quatro ativos, seus preços e seus eventos (etapa 2);
+- os produtos `202611999902` e `202611999903`, iguais ao primeiro e com custo (etapa 7).
 
 Simulação (mostra o que faria, não grava). Troque `SEU_USUARIO` pelo login da etapa 0.3:
 
@@ -116,14 +119,19 @@ empresa Seguradora Teste: prestador criado (INSURER)
 empresa Custodiante Teste: criado
 empresa Custodiante Teste: prestador criado (CUSTODIAN)
 ativo QQQ_US: criado
+evento QQQ_US DIVIDEND 2026-10-08: criado
 ativo BRAZIL_6625_105756CL2: criado
 ativo PIMCO_GIS_PGINC: criado
+evento PIMCO_GIS_PGINC DIVIDEND 2026-09-29: criado
+evento PIMCO_GIS_PGINC DIVIDEND 2026-10-29: criado
+evento PIMCO_GIS_PGINC DIVIDEND 2026-11-27: criado
 ativo GENERAL_ATLANTIC: criado
 preços: 12 novos, 0 já existiam
 produto 202611999901: criado, situação ACTIVE
 produto 202611999901: conta de aporte e resgate em USD = CUST-202611999901
 produto 202611999901: conta pagadora de custos em USD = CUST-202611999901
 produto 202611999901: aceita operação
+... (as mesmas linhas para 202611999902 e 202611999903, mais o vínculo e o custo da Maud)
 Gravado.
 ```
 
@@ -186,7 +194,12 @@ preços: 12 novos, 0 já existiam
 
 Rodando de novo: `ativo ...: já existe` e `preços: 0 novos, 12 já existiam`.
 
-Para refazer a cópia a partir do mcore (só leitura), esta é a consulta usada:
+**Eventos.** O mesmo arquivo traz os dividendos desses ativos no mcore. Só um cai no período: PIMCO,
+Data COM 27/11/2026, pago em 30/11/2026, US$ 0,04959991 por cota. Quem tem o ativo no fim da Data
+COM recebe; o valor entra no PL no dia útil seguinte e vira caixa no pagamento
+([regras](../docs/asset-events.md)).
+
+Para refazer a cópia dos preços a partir do mcore (só leitura), esta é a consulta usada:
 
 ```sql
 select f.id, f.ticker, f.name, f.type, f.currency, p.date, p.close_price
@@ -248,7 +261,7 @@ Saída esperada (trecho; uma linha por dia):
 ...
 2026-11-18 REDEMPTION 150000.00 liquidado: 1499.99999670 cotas a 100.000000220000 (preço de 2026-11-18)
 ...
-2026-11-30 fechado: PL 1052118.99 | cotas 10499.99999890 | cota 100.20180825 | aportes/resgates 0 | boletas novas 0
+2026-11-30 fechado: PL 1052862.98 | cotas 10499.99999890 | cota 100.27266444 | aportes/resgates 0 | boletas novas 0
 Roteiro concluído até 2026-11-30.
 ```
 
@@ -257,7 +270,8 @@ Roteiro concluído até 2026-11-30.
   padrão 100. As cotas emitidas no passivo (10.499,9999989 em 30/11) são as mesmas da gestão.
 - Conferência do PL de 30/11: QQQ 300 × 658,15 = 197.445,00; Brazil 3.000 × 99,206 = 297.618,00;
   Pimco 15.000 × 9,0200001 = 135.300,0015; General Atlantic 100.000 × 1,35801145 = 135.801,145;
-  caixa 285.954,84. Total 1.052.118,9865.
+  caixa 286.698,83 (285.954,84 mais o dividendo: 15.000 × 0,04959991 = 743,99). Total
+  1.052.862,9765.
 
 ## Etapa 5: a mesma carteira no mcore
 
@@ -272,6 +286,8 @@ pessoa.** Hoje ela é criada no mcore de produção e apagada depois do teste.
 3. Depois da comparação, rode [`mcore/delete-wallet.sql`](mcore/delete-wallet.sql). Apaga a carteira
    e o que o processamento gerou.
 
+Ela nasce com taxa zero, para a comparação da etapa 6. A taxa entra só na etapa 7.
+
 A carteira fica **ativa** (a tela só lista ativas). Enquanto ela existir, não a inclua em envio ao
 portal do cliente.
 
@@ -283,33 +299,40 @@ cd ~/maud/glina/maud-glina-management/local-test && ../.venv/bin/python compare.
 
 `--mcore-env` é o arquivo com o acesso ao banco do mcore (`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`,
 `DB_PASSWORD`). O script só lê, com a sessão em modo somente leitura. Grava
-`local-test/output/gestao-x-mcore.xlsx` (fora do git), com as abas:
+`local-test/output/gestao-x-mcore-<produto>.xlsx` (fora do git), com as abas:
 
 | Aba | O que mostra |
 |---|---|
 | Resumo | PL, cota e retorno do período nos dois, de onde vem a diferença e o resultado por ativo |
-| Dia a dia | PL, cota, retorno do dia e acumulado nos dois, e se o dia é igual |
+| Dia a dia | PL, cota, retorno do dia e acumulado nos dois, e quanto da diferença vem de eventos e de custo |
+| Custos | custo de cada dia por prestador na gestão e o total do mcore |
 | Posições | quantidade, preço, data do preço e valor de cada ativo e do caixa, por dia |
 | Boletas | as boletas dos dois, lado a lado |
 | Passivo | aportes, resgates e cotas do passivo contra os da gestão |
 
-Linha colorida = diferença. Saída esperada:
+Linha laranja = diferença sem explicação; amarela = diferença explicada por eventos ou custo. Saída
+esperada, com a carteira do mcore ainda sem taxa:
 
 ```
-Dias comparados: 19 | dias diferentes: 30/11
-Diferença no PL final (mcore - gestão): 743.9900
-  explicada por dividendos/eventos:      743.9900
+Produto 202611999901 x carteira TESTE_GLINA_NOV2026
+Dias comparados: 19
+  com alguma diferença:  nenhum
+  sem explicação:        nenhum
+PL final gestão: 1,052,862.9765 | retorno 0.2727%
+PL final mcore: 1,052,862.9765 | retorno 0.2727%
+Diferença no PL final (mcore - gestão): 0.0000
+  por dividendos/eventos:                0.0000
+  por custo:                             0.0000
   sem explicação:                        0.0000
 Passivo x gestão: igual
 ```
 
-**A diferença conhecida.** O PIMCO pagou dividendo em 30/11 (data-com 27/11): 15.000 × 0,04959991 =
-US$ 743,99. O mcore aplica os eventos do ativo no processamento; a gestão tem o cadastro de eventos,
-mas o processamento ainda não os aplica. Retorno do mês: 0,2018% na gestão e 0,2727% no mcore.
-Quando a gestão processar eventos, a diferença tem de cair para zero.
+**Se a diferença for de 743,99 por dividendos/eventos**, a gestão foi processada antes de o evento
+estar cadastrado. Reprocesse a apólice a partir de 27/11/2026 no menu Processamento.
 
-**Outra regra diferente, que este roteiro não mostra:** aporte e resgate usam a cota do próprio dia
-no mcore e a de D-1 na gestão. Aqui dá o mesmo valor porque nenhum preço muda em 12/11 e 18/11.
+**Regra diferente:** aporte e resgate usam a cota do próprio dia no mcore e a de D-1 na gestão. Sem
+custo dá o mesmo valor, porque nenhum preço muda em 12/11 e 18/11; com custo (etapa 7) a quantidade
+de cotas muda um pouco.
 
 ### Ver nas telas
 
@@ -323,6 +346,64 @@ Não há tela que junte os dois sistemas; cada um mostra o seu lado:
 | Movimentos | Análise > Extrato | boletas da carteira |
 
 Na gestão, escolha a apólice `AP-202611999901` e o período de 03/11/2026 a 30/11/2026.
+
+## Etapa 7: os dois testes de custo
+
+O mesmo roteiro, com custo. Cada teste é um produto do `seed.json`; no mcore é a mesma carteira, com
+taxa de 0,6% ao ano.
+
+| Teste | Produto na gestão | Maud | Seguradora | Custodiante | mcore |
+|---|---|---|---|---|---|
+| 1 | `202611999902` | 0,6% | 0% | 0% | 0,6% |
+| 2 | `202611999903` | 0,2% | 0,2% | 0,2% | 0,6% |
+
+Todos exponenciais, base 252, como o mcore.
+
+1. Faça antes a comparação da etapa 6: ela precisa da carteira do mcore sem taxa.
+2. Rode novembro nos dois produtos:
+
+```bash
+~/maud/glina/maud-glina-management/local-test/run-scenario.sh SEU_USUARIO 202611999902
+```
+
+```bash
+~/maud/glina/maud-glina-management/local-test/run-scenario.sh SEU_USUARIO 202611999903
+```
+
+3. No mcore, uma pessoa roda [`mcore/set-fee.sql`](mcore/set-fee.sql). Ele coloca a taxa na carteira
+   `TESTE_GLINA_NOV2026` e volta a data de processamento para 03/11. Depois processe **só** essa
+   carteira, como na etapa 5.
+4. Compare cada um:
+
+```bash
+cd ~/maud/glina/maud-glina-management/local-test && ../.venv/bin/python compare.py --mcore-env ~/maud/mcore/.env --product 202611999902
+```
+
+```bash
+cd ~/maud/glina/maud-glina-management/local-test && ../.venv/bin/python compare.py --mcore-env ~/maud/mcore/.env --product 202611999903
+```
+
+Resultado esperado em 30/11, sempre com `sem explicação: 0.0000`:
+
+| | Custo no mês (US$) | PL (US$) | Retorno |
+|---|---|---|---|
+| mcore, 0,6% | 479,4875 | 1.052.383,4890 | 0,2274% |
+| Teste 1: 0,6% só Maud | 454,5047 | 1.052.408,4718 | 0,2300% |
+| Teste 2: 0,2% + 0,2% + 0,2% | 455,4382 | 1.052.407,5383 | 0,2299% |
+
+**Por que não é idêntico.** O mcore cobra cada dia sobre o PL do próprio dia, desde o primeiro. A
+gestão cobra sobre o PL do dia anterior, e o primeiro dia não tem custo
+([ADR 0018](../docs/adr/0018-daily-cost-accrual-and-monthly-payable.md)). No teste 1 os valores são
+os mesmos, um dia útil depois: a diferença de US$ 24,98 é o custo do último dia no mcore.
+
+**Por que o teste 2 custa US$ 0,93 a mais que o teste 1.** A taxa é composta: três taxas de 0,2%
+por dia somam um pouco mais que uma de 0,6%. Além disso, o custodiante cobra sobre o patrimônio da
+conta, que não desconta os custos ainda não pagos; os outros dois cobram sobre o PL.
+
+**Passivo x gestão sai `DIFERENTE` nos dois testes**, por arredondamento: até 0,00000001 cota por
+movimento, com os valores em dinheiro iguais. O passivo corta a quantidade de cotas em 8 casas; a
+gestão recalcula a quantidade com 12 casas e arredonda. Sem custo não aparece, porque a conta dá
+exata. Está em aberto qual regra vale para os dois.
 
 ## Zerar e começar de novo
 

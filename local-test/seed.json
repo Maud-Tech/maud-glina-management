@@ -97,6 +97,14 @@
           "price": "658.15",
           "type": "MKT"
         }
+      ],
+      "events": [
+        {
+          "type": "DIVIDEND",
+          "event_date": "2026-10-08",
+          "effective_settlement_date": "2026-10-08",
+          "gross_amount_per_unit": "0.526"
+        }
       ]
     },
     {
@@ -164,6 +172,26 @@
           "date": "2026-11-30",
           "price": "9.0200001",
           "type": "MKT"
+        }
+      ],
+      "events": [
+        {
+          "type": "DIVIDEND",
+          "event_date": "2026-09-29",
+          "effective_settlement_date": "2026-09-30",
+          "gross_amount_per_unit": "0.0496"
+        },
+        {
+          "type": "DIVIDEND",
+          "event_date": "2026-10-29",
+          "effective_settlement_date": "2026-10-30",
+          "gross_amount_per_unit": "0.04959991"
+        },
+        {
+          "type": "DIVIDEND",
+          "event_date": "2026-11-27",
+          "effective_settlement_date": "2026-11-30",
+          "gross_amount_per_unit": "0.04959991"
         }
       ]
     },
@@ -262,6 +290,168 @@
         {
           "currency": "USD",
           "account": "CUST-202611999901"
+        }
+      ]
+    },
+    {
+      "setup": {
+        "product": {
+          "code": "202611999902",
+          "name": "Teste novembro 2026: custo 0,6% só Maud",
+          "base_currency": "USD",
+          "launch_date": "2026-11-01"
+        },
+        "policy": {
+          "policy_number": "AP-202611999902",
+          "insurer_entity_id": "@insurer",
+          "effective_from": "2026-11-01",
+          "insurer_fee": {
+            "effective_from": "2026-11-01",
+            "variable_rate_pct": "0",
+            "rate_convention": "EXPONENTIAL",
+            "day_count_basis": 252,
+            "calculation_base": "NET_ASSETS"
+          }
+        },
+        "mandate": {
+          "terms": {
+            "risk_level": 3,
+            "target_return_spread_pct": "2.0000",
+            "liquidity_days": 30,
+            "max_average_term_years": "10.00",
+            "eligible_asset_classes": [
+              "CASH",
+              "FIXED_INCOME",
+              "EQUITY",
+              "ALTERNATIVES"
+            ],
+            "min_initial_amount": "10000.00",
+            "subscription_settlement_days": 0,
+            "redemption_settlement_days": 0
+          },
+          "limits": [],
+          "publish_from": "2026-11-01"
+        },
+        "accounts": [
+          {
+            "custodian_id": "@custodian",
+            "external_id": "CUST-202611999902",
+            "custodian_fee": {
+              "effective_from": "2026-11-01",
+              "variable_rate_pct": "0",
+              "rate_convention": "EXPONENTIAL",
+              "day_count_basis": 252,
+              "calculation_base": "MARKET_VALUE"
+            },
+            "activate": true
+          }
+        ],
+        "activate": true
+      },
+      "service_links": [
+        {
+          "provider_id": "@maud",
+          "role": "ASSET_MANAGER",
+          "fee": {
+            "effective_from": "2026-11-01",
+            "variable_rate_pct": "0.6",
+            "rate_convention": "EXPONENTIAL",
+            "day_count_basis": 252,
+            "calculation_base": "NET_ASSETS"
+          }
+        }
+      ],
+      "capital_movement_accounts": [
+        {
+          "currency": "USD",
+          "account": "CUST-202611999902"
+        }
+      ],
+      "cost_payment_accounts": [
+        {
+          "currency": "USD",
+          "account": "CUST-202611999902"
+        }
+      ]
+    },
+    {
+      "setup": {
+        "product": {
+          "code": "202611999903",
+          "name": "Teste novembro 2026: custo 0,2% + 0,2% + 0,2%",
+          "base_currency": "USD",
+          "launch_date": "2026-11-01"
+        },
+        "policy": {
+          "policy_number": "AP-202611999903",
+          "insurer_entity_id": "@insurer",
+          "effective_from": "2026-11-01",
+          "insurer_fee": {
+            "effective_from": "2026-11-01",
+            "variable_rate_pct": "0.2",
+            "rate_convention": "EXPONENTIAL",
+            "day_count_basis": 252,
+            "calculation_base": "NET_ASSETS"
+          }
+        },
+        "mandate": {
+          "terms": {
+            "risk_level": 3,
+            "target_return_spread_pct": "2.0000",
+            "liquidity_days": 30,
+            "max_average_term_years": "10.00",
+            "eligible_asset_classes": [
+              "CASH",
+              "FIXED_INCOME",
+              "EQUITY",
+              "ALTERNATIVES"
+            ],
+            "min_initial_amount": "10000.00",
+            "subscription_settlement_days": 0,
+            "redemption_settlement_days": 0
+          },
+          "limits": [],
+          "publish_from": "2026-11-01"
+        },
+        "accounts": [
+          {
+            "custodian_id": "@custodian",
+            "external_id": "CUST-202611999903",
+            "custodian_fee": {
+              "effective_from": "2026-11-01",
+              "variable_rate_pct": "0.2",
+              "rate_convention": "EXPONENTIAL",
+              "day_count_basis": 252,
+              "calculation_base": "MARKET_VALUE"
+            },
+            "activate": true
+          }
+        ],
+        "activate": true
+      },
+      "service_links": [
+        {
+          "provider_id": "@maud",
+          "role": "ASSET_MANAGER",
+          "fee": {
+            "effective_from": "2026-11-01",
+            "variable_rate_pct": "0.2",
+            "rate_convention": "EXPONENTIAL",
+            "day_count_basis": 252,
+            "calculation_base": "NET_ASSETS"
+          }
+        }
+      ],
+      "capital_movement_accounts": [
+        {
+          "currency": "USD",
+          "account": "CUST-202611999903"
+        }
+      ],
+      "cost_payment_accounts": [
+        {
+          "currency": "USD",
+          "account": "CUST-202611999903"
         }
       ]
     }

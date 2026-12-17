@@ -67,6 +67,8 @@ Mesmo handler da tela; `Idempotency-Key` obrigatório; `?dry_run=true` (`shared/
   ficam vazios (`has_closing` falso) até existir fechamento.
 - Escrita para a criação completa (`onboarding`, ADR 0013): `open_account`,
   `create_fee_schedule`, `change_account_status`, `ACCOUNT_ACTIVE` e os corpos/respostas das rotas.
+- `link_service_provider(actor, policy, prestador, papel)`: vincula gestora, estruturadora ou
+  securitizadora, pela slice da tela (cadastro básico do ambiente).
 - `set_cost_payment_account(actor, policy, moeda, conta)`: a conta pagadora de custos, pela slice
   da tela (cadastro básico do ambiente).
 - `policy_account_options()`: opções de conta de uma apólice, incluindo identificador externo,

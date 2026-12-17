@@ -23,6 +23,17 @@ Modelo:
   não somar as linhas. Avisar o Felipe, autor da tela e do processamento.
 - **Autor:** Walter (+ IA)
 
+## 2026-12-16 · onboarding, assets, accounts, local-test · eventos e custos no teste gestão x mcore
+- **O que mudou:** o cadastro básico aceita eventos de renda já pagos e os demais prestadores da
+  apólice com custo. O teste local ganhou dois produtos: 0,6% só da Maud e 0,2% + 0,2% + 0,2%. A
+  comparação com o mcore separa a diferença em eventos, custo e sobra, e há um SQL que põe a taxa de
+  0,6% na carteira de teste do mcore (quem roda é uma pessoa).
+- **Por quê:** conferir o retorno da gestão com custo e com eventos (`local-test/PROCESSING-TEST.md`).
+- **Pendente / atenção:** funções novas nas fachadas de `assets` (`ensure_event`) e `accounts`
+  (`link_service_provider`); avisar o time. O custo segue em D-1 (ADR 0018) e no mcore é sobre o
+  próprio dia: essa diferença aparece no Excel.
+- **Autor:** Walter (+ IA)
+
 ## 2026-12-16 · assets, positions · eventos simples no fechamento diário
 - **O que mudou:** dividendos, juros, cupons, JCP, prêmios e distribuições de fundos passam a
   reconhecer um direito pela posição da Data COM e transformá-lo em caixa somente na liquidação

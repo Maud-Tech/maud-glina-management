@@ -36,6 +36,12 @@ from maud.modules.accounts.features.get_operations_panel.handler import (
 from maud.modules.accounts.features.get_operations_panel.handler import (
     execute as _operations_panel,
 )
+from maud.modules.accounts.features.link_service_provider.handler import (
+    LinkServiceProviderCommand,
+)
+from maud.modules.accounts.features.link_service_provider.handler import (
+    execute as _link_service_provider,
+)
 from maud.modules.accounts.features.open_account.handler import OpenAccountCommand
 from maud.modules.accounts.features.open_account.handler import execute as _open_account
 from maud.modules.accounts.features.open_account.schemas import OpenAccountRequest
@@ -75,6 +81,7 @@ __all__ = [
     "cost_payment_account_id",
     "cost_rules_on",
     "create_fee_schedule",
+    "link_service_provider",
     "open_account",
     "operations_panel",
     "policy_account_ids",
@@ -244,6 +251,15 @@ def create_fee_schedule(
             account_id=account_id,
             provider_id=provider_id,
             reason=request.reason,
+        )
+    )
+
+
+def link_service_provider(actor_id: int, policy_id: UUID, provider_id: UUID, role: str) -> None:
+    """Vincula o prestador à apólice num papel (slice `link_service_provider`)."""
+    _link_service_provider(
+        LinkServiceProviderCommand(
+            actor_id=actor_id, provider_id=provider_id, role=role, policy_id=policy_id
         )
     )
 

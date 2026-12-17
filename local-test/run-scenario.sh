@@ -3,19 +3,32 @@
 # recebe pelo outbox, lança compras e vendas e processa o dia. Pode ser interrompido e rodado de
 # novo: continua do dia aberto, sem duplicar nada.
 #
-#   ./run-scenario.sh <usuário da gestão>
+#   ./run-scenario.sh <usuário da gestão> [código do produto]
+#
+# Sem o código, usa o produto do roteiro. O mesmo roteiro serve para os outros produtos do
+# seed.json (ex.: 202611999902); a conta é sempre CUST-<código>.
 set -euo pipefail
 cd "$(dirname "$0")"
 
-actor="${1:?uso: ./run-scenario.sh <usuário da gestão>}"
-scenario="${SCENARIO:-scenario.json}"
-end_date=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['end_date'])" "$scenario")
+actor="${1:?uso: ./run-scenario.sh <usuário da gestão> [código do produto]}"
+file="${SCENARIO:-scenario.json}"
+scenario=$(python3 - "$file" "${2:-}" <<'PY'
+import json
+import sys
+
+data = json.load(open(sys.argv[1]))
+if sys.argv[2]:
+    data.update(product_code=sys.argv[2], account=f"CUST-{sys.argv[2]}")
+print(json.dumps(data))
+PY
+)
+end_date=$(python3 -c "import json,sys; print(json.loads(sys.argv[1])['end_date'])" "$scenario")
 
 management() {
-  docker compose exec -T management-api python manage.py scenario_day --file /dev/stdin "$@" < "$scenario"
+  docker compose exec -T management-api python manage.py scenario_day --file /dev/stdin "$@" <<< "$scenario"
 }
 shareholder() {
-  docker compose exec -T shareholder-api python manage.py scenario_capital_movements --file /dev/stdin "$@" < "$scenario"
+  docker compose exec -T shareholder-api python manage.py scenario_capital_movements --file /dev/stdin "$@" <<< "$scenario"
 }
 
 management --actor "$actor" open > /dev/null
