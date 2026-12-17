@@ -27,12 +27,14 @@ TYPES = {
     "TRANSFER": "Transferência",
     "CONTRIBUTION": "Aporte",
     "REDEMPTION": "Resgate",
+    "ASSET_EVENT": "Evento do ativo",
     "COST": "Custo",
     "COST_PAYMENT": "Pagamento de custo",
 }
 STAGES = {
     "OPERATION": "Operação",
     "QUOTATION": "Cotização",
+    "RECOGNITION": "Reconhecimento",
     "SETTLEMENT": "Liquidação",
     "ACCRUAL": "Apropriação",
 }

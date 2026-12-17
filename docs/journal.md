@@ -15,6 +15,14 @@ Modelo:
 
 ---
 
+## 2026-12-16 · positions · extrato abre com eventos do ativo
+- **O que mudou:** a tela do extrato passa a mostrar os eventos do ativo, nas etapas Reconhecimento
+  e Liquidação, e ganha o filtro "Evento do ativo". Antes dava erro 500 em período com evento.
+- **Por quê:** o processamento de eventos gravava uma etapa e um movimento que a tela não conhecia.
+- **Pendente / atenção:** o mesmo valor aparece nas duas etapas (vira valor a receber, depois caixa);
+  não somar as linhas. Avisar o Felipe, autor da tela e do processamento.
+- **Autor:** Walter (+ IA)
+
 ## 2026-12-16 · assets, positions · eventos simples no fechamento diário
 - **O que mudou:** dividendos, juros, cupons, JCP, prêmios e distribuições de fundos passam a
   reconhecer um direito pela posição da Data COM e transformá-lo em caixa somente na liquidação
