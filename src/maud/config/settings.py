@@ -95,6 +95,11 @@ CACHES = {
 WEBHOOK_URL = _env("WEBHOOK_URL")
 WEBHOOK_SECRET = _env("WEBHOOK_SECRET")
 
+# Cotações diárias (BCB PTAX e FRED, públicas). Desligue onde não houver internet.
+MARKET_DATA_ENABLED = _env_bool("MARKET_DATA_ENABLED", True)
+MARKET_DATA_TIMEOUT_SECONDS = int(_env("MARKET_DATA_TIMEOUT_SECONDS", "20"))
+MARKET_DATA_LOOKBACK_DAYS = int(_env("MARKET_DATA_LOOKBACK_DAYS", "7"))
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",

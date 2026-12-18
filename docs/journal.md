@@ -15,6 +15,17 @@ Modelo:
 
 ---
 
+## 2026-12-18 · integration, assets · cotações diárias de câmbio e índices
+- **O que mudou:** o Worker busca uma vez por dia a PTAX de fechamento (USD e EUR em BRL, BCB) e os
+  índices S&P 500, Nasdaq Composite, Dow Jones e SOFR Index (FRED), e grava como preço MKT dos
+  ativos. Comando `import_market_prices` para carga histórica. Cadastro dos índices em
+  `seeds/market-indices.json`. O `seed_environment` passa a ler o arquivo em UTF-8 (falhava no
+  Windows com acento).
+- **Por quê:** preencher câmbio e índices sem digitação. Escolha das fontes no ADR 0021.
+- **Pendente / atenção:** cadastrar os índices em cada ambiente com `seed_environment`; nunca
+  sobrescreve preço já gravado (diferença só no log). Índice europeu/asiático precisa de fonte paga.
+- **Autor:** Victor (+ IA)
+
 ## 2026-12-16 · positions · extrato abre com eventos do ativo
 - **O que mudou:** a tela do extrato passa a mostrar os eventos do ativo, nas etapas Reconhecimento
   e Liquidação, e ganha o filtro "Evento do ativo". Antes dava erro 500 em período com evento.

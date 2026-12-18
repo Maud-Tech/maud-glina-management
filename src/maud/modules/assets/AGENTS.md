@@ -30,6 +30,8 @@ Depende de: `entities` para moedas, países e entidades que exercem papéis no c
   ativo genérico e os preços que faltam (chave: identificador; preço: ativo, data e tipo) e só
   comparam o que já existe; usadas pelo cadastro básico do ambiente. `PriceImportError` é o erro
   da importação de preços.
+- `record_market_prices(MarketPrice...)`: grava preços de fontes automáticas por ID do ativo
+  (câmbio no ativo de caixa, índices); cria o que falta e só compara o que existe (ADR 0021).
 - `ensure_event(EventData, actor)`: cria pela slice da tela o evento liquidado que falta (chave:
   ativo, tipo e Data COM) e só compara a revisão vigente; cadastro básico do ambiente.
 - `asset_views`: dados simples dos ativos pedidos, incluindo se o ativo é um fundo aberto, para
@@ -42,6 +44,8 @@ Depende de: `entities` para moedas, países e entidades que exercem papéis no c
   processamento usa o universo completo para preservar direitos após venda total.
 
 ## Slices
+- `record_market_prices`: comando sem tela; grava câmbio e índices vindos da rotina diária de
+  cotações (`integration.import_market_prices`), sem alterar preço existente.
 - `list_asset_prices`: consulta autenticada por data exata, UUID e ISIN; com tipo explícito é
   estrita e, sem tipo, devolve um preço por ativo na prioridade MKT, MD e CURVE.
 - `list_registrations`: consulta autenticada, busca, filtros e paginação por cadastro.

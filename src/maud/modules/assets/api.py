@@ -22,6 +22,13 @@ from maud.modules.assets.features.ensure_asset.handler import (
     ensure_prices,
 )
 from maud.modules.assets.features.import_asset_prices.handler import PriceImportError
+from maud.modules.assets.features.record_market_prices.handler import (
+    MarketPrice,
+    RecordedPrices,
+)
+from maud.modules.assets.features.record_market_prices.handler import (
+    execute as record_market_prices,
+)
 from maud.modules.assets.models import (
     Asset,
     AssetClassification,
@@ -37,11 +44,14 @@ __all__ = [
     "EnsuredAsset",
     "EnsuredPrices",
     "EventData",
+    "MarketPrice",
     "PriceData",
     "PriceImportError",
+    "RecordedPrices",
     "ensure_asset",
     "ensure_event",
     "ensure_prices",
+    "record_market_prices",
 ]
 
 

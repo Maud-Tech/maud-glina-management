@@ -15,6 +15,11 @@ JOBS: list[Job] = [
     ),
     Job("integration.dispatch_outbox", timedelta(seconds=10), integration_jobs.dispatch_outbox),
     Job(
+        "integration.import_market_prices",
+        timedelta(days=1),
+        integration_jobs.import_market_prices,
+    ),
+    Job(
         "accounts.close_accounts_of_expired_policies",
         timedelta(hours=1),
         accounts_jobs.close_accounts_of_expired_policies,

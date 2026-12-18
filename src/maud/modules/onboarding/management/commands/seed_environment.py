@@ -38,7 +38,8 @@ class Command(BaseCommand):
         if user is None:
             raise CommandError(f"Usuário {options['actor']!r} não existe ou está inativo.")
         try:
-            seed = SeedFile.model_validate(json.loads(Path(options["file"]).read_text()))
+            content = Path(options["file"]).read_text(encoding="utf-8")
+            seed = SeedFile.model_validate(json.loads(content))
         except (OSError, json.JSONDecodeError, PydanticValidationError) as error:
             raise CommandError(f"Arquivo inválido: {error}") from None
         try:

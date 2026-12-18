@@ -19,6 +19,9 @@ SAÍDA    <módulo> ──► shared.outbox (mesma transação) ──Worker─�
 ```
 integration/
 ├── adapters/                    # um subpacote por parceiro
+│   ├── bcb/                     # ✅ existe: PTAX de fechamento (USD, EUR em BRL) (ADR 0021)
+│   ├── fred/                    # ✅ existe: índices diários em CSV (S&P 500, SOFR Index…) (ADR 0021)
+│   ├── quotes.py                #    tipos e GET comuns às fontes de cotação
 │   ├── shareholder/             # ✅ existe: lê no passivo o que está em aberto (ADR 0015)
 │   └── webhook/                 # ✅ existe: webhook de saída genérico
 │       ├── client.py            #    HTTP: só transporte (+ assinatura HMAC)
@@ -26,8 +29,9 @@ integration/
 │       ├── fake.py              #    versão de teste (sem rede)
 │       └── tests/               #    cliente real contra servidor HTTP local
 ├── features/
-│   └── dispatch_outbox/         # ✅ existe: job claim_batch → adapter webhook → mark_sent/failed
-├── jobs.py                      # ✅ expõe dispatch_outbox para maud/jobs/schedule.py
+│   ├── dispatch_outbox/         # ✅ existe: job claim_batch → adapter webhook → mark_sent/failed
+│   └── import_market_prices/    # ✅ existe: job diário PTAX + FRED → assets.record_market_prices
+├── jobs.py                      # ✅ expõe dispatch_outbox e import_market_prices para o Worker
 └── readers.py                   # ✅ monta os leitores externos para config/ (passivo)
 ```
 

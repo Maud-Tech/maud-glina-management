@@ -1,0 +1,48 @@
+{
+  "assets": [
+    {
+      "identifier_type": "INTERNAL",
+      "identifier": "SPX",
+      "name": "S&P 500",
+      "short_name": "SPX",
+      "currency": "USD",
+      "market_type": "NOT_APPLICABLE",
+      "generic_type": "INDEX",
+      "description": "Índice de referência. Fechamento diário importado do FRED (série SP500).",
+      "raw_data": {"source": "FRED", "series": "SP500"}
+    },
+    {
+      "identifier_type": "INTERNAL",
+      "identifier": "CCMP",
+      "name": "Nasdaq Composite",
+      "short_name": "CCMP",
+      "currency": "USD",
+      "market_type": "NOT_APPLICABLE",
+      "generic_type": "INDEX",
+      "description": "Índice de referência. Fechamento diário importado do FRED (série NASDAQCOM).",
+      "raw_data": {"source": "FRED", "series": "NASDAQCOM"}
+    },
+    {
+      "identifier_type": "INTERNAL",
+      "identifier": "INDU",
+      "name": "Dow Jones Industrial Average",
+      "short_name": "INDU",
+      "currency": "USD",
+      "market_type": "NOT_APPLICABLE",
+      "generic_type": "INDEX",
+      "description": "Índice de referência. Fechamento diário importado do FRED (série DJIA).",
+      "raw_data": {"source": "FRED", "series": "DJIA"}
+    },
+    {
+      "identifier_type": "INTERNAL",
+      "identifier": "SOFRINDX",
+      "name": "SOFR Index",
+      "short_name": "SOFRINDX",
+      "currency": "USD",
+      "market_type": "NOT_APPLICABLE",
+      "generic_type": "INDEX",
+      "description": "SOFR acumulado (base 1 em 02/04/2018), benchmark do regulamento. FRED SOFRINDEX.",
+      "raw_data": {"source": "FRED", "series": "SOFRINDEX"}
+    }
+  ]
+}
