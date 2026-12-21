@@ -15,6 +15,13 @@ Modelo:
 
 ---
 
+## 2026-12-21 · products, transactions · teste respeita fachada pública
+- **O que mudou:** a integração da abertura do dia passou a ser testada pela fachada pública de
+  `products`; a persistência da cota inicial 100 ficou testada dentro do próprio módulo.
+- **Por quê:** corrigir a violação arquitetural apontada pelo CI no commit de remoção do fallback.
+- **Pendente / atenção:** nenhuma mudança de comportamento em produção.
+- **Autor:** Felipe (+ IA)
+
 ## 2026-12-21 · jobs, integration · cotações todo dia às 6h, revendo a semana útil
 - **O que mudou:** a rotina de cotações roda todo dia às 6h (Brasília), em horário fixo, e não
   mais 24 horas depois de o Worker subir. Cada rodada revê os últimos 5 dias úteis e só preenche os

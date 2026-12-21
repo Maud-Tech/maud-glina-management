@@ -2,7 +2,7 @@ from datetime import timedelta
 
 import pytest
 
-from maud.modules.products.models import PolicyPrice
+from maud.modules.transactions.features.change_processing_state import handler
 from maud.modules.transactions.features.change_processing_state.handler import (
     ChangeProcessingStateCommand,
     execute,
@@ -33,14 +33,18 @@ def test_open_processing_day_can_be_closed() -> None:
     assert PolicyProcessingState.objects.count() == 1
 
 
-def test_first_opening_persists_preliminary_unit_price_100() -> None:
+def test_opening_requests_preliminary_policy_price(monkeypatch: pytest.MonkeyPatch) -> None:
     setup = create_setup()
+    opened: list[tuple[object, object]] = []
+    monkeypatch.setattr(
+        handler,
+        "open_preliminary_policy_price",
+        lambda policy_id, reference_date: opened.append((policy_id, reference_date)),
+    )
 
     execute(command(setup, "OPEN"))
 
-    price = PolicyPrice.objects.get(policy_id=setup.policy.id, reference_date=TODAY)
-    assert price.unit_price == 100
-    assert price.status == "PRELIMINARY"
+    assert opened == [(setup.policy.id, TODAY)]
 
 
 def test_next_processing_day_opens_after_previous_day_is_closed() -> None:
