@@ -57,6 +57,13 @@ Modelo:
   próprio dia: essa diferença aparece no Excel.
 - **Autor:** Walter (+ IA)
 
+## 2026-12-16 · products · preço sintético removido
+- **O que mudou:** a gestão não devolve mais a cota temporária 10. A primeira abertura persiste
+  cota preliminar 100; sem preço conhecido, as consultas informam produto e data no erro 404.
+- **Por quê:** impedir operação e posição com preço inventado e tornar a causa operacional clara.
+- **Pendente / atenção:** `ENABLE_DEFAULT_POLICY_PRICE` e `DEFAULT_POLICY_PRICE` não são mais lidas.
+- **Autor:** Felipe (+ IA)
+
 ## 2026-12-16 · assets, positions · eventos simples no fechamento diário
 - **O que mudou:** dividendos, juros, cupons, JCP, prêmios e distribuições de fundos passam a
   reconhecer um direito pela posição da Data COM e transformá-lo em caixa somente na liquidação

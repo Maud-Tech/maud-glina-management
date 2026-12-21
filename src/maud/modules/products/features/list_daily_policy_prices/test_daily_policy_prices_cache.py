@@ -40,21 +40,22 @@ def memory_cache(settings: Any) -> Iterator[None]:
 def test_cached_answer_is_identical_to_a_fresh_one(
     memory_cache: None, policy: PolicyResponse
 ) -> None:
-    saved_price(policy, D1 + timedelta(days=1), "10.483920000000")
+    saved_price(policy, D1, "10.483920000000")
     period = query(D1, D1 + timedelta(days=3))
 
     first = execute(period)
     second = execute(period)
 
     assert second.model_dump(mode="json") == first.model_dump(mode="json")
-    assert [item.is_default for item in second.prices] == [True, False, False, False]
+    assert not any(item.is_default for item in second.prices)
 
 
 @pytest.mark.django_db(transaction=True)
 def test_new_price_shows_up_on_the_next_read(memory_cache: None, policy: PolicyResponse) -> None:
     """O processamento grava o preço do dia: a próxima consulta já traz o preço novo."""
+    saved_price(policy, D1, "11")
     period = query(D1, D1)
-    assert execute(period).prices[0].is_default is True
+    assert execute(period).prices[0].unit_price == Decimal("11")
 
     replace_price(policy.id, D1, Decimal("12"))
 

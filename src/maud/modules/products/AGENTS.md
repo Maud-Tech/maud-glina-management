@@ -55,12 +55,12 @@ Depende de: `entities` (moeda, país, seguradora e emissor, pela fachada `refere
   apólice, regulamento vigente, `pendencies`, `active_accounts`, `accepts_operations` com os
   bloqueios, `as_of` e `updated_at`.
 - `GET /api/v1/products/{product_code}/price` (`get_policy_price/endpoint.py`): último preço
-  corrente até a data pedida; fallback `10` é temporário, provisório e explicitamente marcado.
+  persistido até a data pedida; sem preço responde `404 price_not_available`.
 - `GET /api/v1/products/{product_code}/prices` (`list_policy_prices/endpoint.py`): preço corrente
-  persistido de cada data do período, sem preencher lacunas com o fallback temporário.
+  persistido de cada data do período, sem preencher lacunas.
 - `GET /api/v1/products/{product_code}/daily-prices` (`list_daily_policy_prices/endpoint.py`):
-  preço de cada dia do período com a regra de `/price` (inclusive o fallback); usado pela posição
-  do passivo, uma chamada por apólice. A regra do fallback mora em `queries.default_policy_price`.
+  preço de cada dia do período com a regra de `/price`; usado pela posição do passivo, uma chamada
+  por apólice. A primeira abertura persiste cota preliminar 100; não existe fallback sintético.
   Contrato: `docs/contracts/read-api.md`.
   Os caminhos equivalentes sob `/policies` permanecem depreciados durante a transição.
 

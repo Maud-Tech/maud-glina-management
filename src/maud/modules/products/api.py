@@ -471,7 +471,7 @@ def replace_policy_price(policy_id: UUID, reference_date: date, unit_price: Deci
 
 
 def open_preliminary_policy_price(policy_id: UUID, reference_date: date) -> None:
-    """Copia a última cota final para o novo dia aberto como provisória."""
+    """Abre cota provisória: 100 no primeiro dia, depois a última cota final."""
     _open_preliminary_policy_price(policy_id, reference_date)
 
 

@@ -156,8 +156,8 @@ O passivo enxerga o produto pela API da gestão, com a chave dele:
 cd ~/maud/glina/maud-glina-management/local-test && docker compose exec -T shareholder-api python -c "import os,urllib.request as u; r=u.Request(os.environ['MANAGEMENT_API_URL']+'/api/v1/products/202611999901/price?on=2026-11-03&currency=USD', headers={'X-Api-Key': os.environ['MANAGEMENT_API_KEY']}); print(u.urlopen(r).read().decode())"
 ```
 
-Esperado: `"unit_price": "100.000000000000"` e `"is_default": true`. É o primeiro preço padrão,
-igual à cota inicial 100 da gestão (`DEFAULT_POLICY_PRICE=100` em `management.env`).
+Esperado: `"unit_price": "100.000000000000"` e `"is_default": false`. É a cota inicial 100,
+persistida como preliminar quando o primeiro dia de processamento é aberto.
 
 ## Etapa 2: ativos e preços
 

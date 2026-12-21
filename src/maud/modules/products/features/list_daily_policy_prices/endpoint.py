@@ -19,11 +19,11 @@ router = Router(tags=["policies"])
 
 DESCRIPTION = """Preço da apólice em **cada dia** do período (as duas pontas incluídas, até 366
 dias), numa chamada só. Mesma regra de `/price` para um dia: vale o último preço gravado até o dia
-(na mesma data, a maior versão); sem nenhum, o preço temporário com `is_default=true`.
+(na mesma data, a maior versão); sem nenhum, responde `404 price_not_available`.
 
 `on` é o dia pedido; `reference_date`, a data do preço usado. Erros: `400 invalid_date_range`,
-`400 date_range_too_large`, `404 policy_not_found`, `404 price_not_available` (sem preço e com o
-temporário desligado), `422 price_currency_mismatch`."""
+`400 date_range_too_large`, `404 policy_not_found`, `404 price_not_available`,
+`422 price_currency_mismatch`."""
 
 
 @router.get(

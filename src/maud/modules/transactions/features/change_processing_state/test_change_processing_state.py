@@ -2,6 +2,7 @@ from datetime import timedelta
 
 import pytest
 
+from maud.modules.products.models import PolicyPrice
 from maud.modules.transactions.features.change_processing_state.handler import (
     ChangeProcessingStateCommand,
     execute,
@@ -30,6 +31,16 @@ def test_open_processing_day_can_be_closed() -> None:
 
     assert result.status == "CLOSED"
     assert PolicyProcessingState.objects.count() == 1
+
+
+def test_first_opening_persists_preliminary_unit_price_100() -> None:
+    setup = create_setup()
+
+    execute(command(setup, "OPEN"))
+
+    price = PolicyPrice.objects.get(policy_id=setup.policy.id, reference_date=TODAY)
+    assert price.unit_price == 100
+    assert price.status == "PRELIMINARY"
 
 
 def test_next_processing_day_opens_after_previous_day_is_closed() -> None:

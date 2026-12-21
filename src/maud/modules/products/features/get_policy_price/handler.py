@@ -1,8 +1,4 @@
-"""Ler o último preço da apólice conhecido na data solicitada.
-
-O preço persistido é versionado e imutável. Enquanto o cálculo real não existe, uma apólice sem
-preço devolve o fallback temporário explicitamente marcado como provisório e padrão.
-"""
+"""Ler o último preço persistido da apólice conhecido na data solicitada."""
 
 from dataclasses import dataclass
 from datetime import date
@@ -12,7 +8,6 @@ from ninja import Schema
 
 from maud.modules.products.domain.policy import PolicyPriceStatus
 from maud.modules.products.models import Policy, PolicyPrice
-from maud.modules.products.queries import default_policy_price
 from maud.shared.errors import DomainError, NotFoundError
 
 
@@ -63,14 +58,7 @@ def execute(query: GetPolicyPriceQuery) -> PolicyPriceResponse:
             is_default=False,
         )
 
-    # 3. Fallback temporário, visível no contrato e desligável por configuração.
-    default_price = default_policy_price()
-    return PolicyPriceResponse(
-        product_code=policy.product.code,
-        unit_price=default_price,
-        currency=policy.currency_id,
-        reference_date=query.on,
-        version=None,
-        status=PolicyPriceStatus.PRELIMINARY,
-        is_default=True,
+    raise NotFoundError(
+        f"Preço da apólice {policy.product.code} não disponível em {query.on.isoformat()}.",
+        code="price_not_available",
     )

@@ -57,11 +57,6 @@ PANEL_DEMO_RETURNS = DEBUG and _env_bool("PANEL_DEMO_RETURNS", default=True)
 if DEBUG and not MAUD_API_KEYS:
     MAUD_API_KEYS = ["dev-key"]
 
-# Fallback temporário até o cálculo de preço da apólice entrar em produção. A resposta da API
-# o marca como PRELIMINARY e is_default=true; desligar remove o fallback sem apagar histórico.
-ENABLE_DEFAULT_POLICY_PRICE = _env_bool("ENABLE_DEFAULT_POLICY_PRICE", default=True)
-DEFAULT_POLICY_PRICE = _env("DEFAULT_POLICY_PRICE", "10")
-
 # App de passivo: só a leitura do que está em aberto, antes de inativar, encerrar ou expirar
 # (ADR 0015). Sem URL ou chave, essas três ações são recusadas (open_items_unavailable).
 SHAREHOLDER_API_URL = _env("SHAREHOLDER_API_URL")

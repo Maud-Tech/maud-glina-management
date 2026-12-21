@@ -115,18 +115,17 @@ Devolve a maior versão do dia mais recente que não ultrapassa `on`:
 ```
 
 `unit_price` é sempre texto JSON com exatamente 12 casas decimais. `status` é `PRELIMINARY` ou
-`FINAL`. Enquanto o cálculo real não estiver disponível, uma apólice sem preço devolve
-`DEFAULT_POLICY_PRICE` (hoje `10.000000000000`) com `version: null`, `PRELIMINARY` e
-`is_default: true`. Esse fallback é temporário e deve ser removido desligando
-`ENABLE_DEFAULT_POLICY_PRICE`; depois disso, ausência de preço responde `404 price_not_available`.
+`FINAL`. Ao abrir o primeiro dia de processamento, a gestão persiste a cota inicial `100` como
+`PRELIMINARY`; nos dias seguintes, a abertura persiste a última cota definitiva como preliminar.
+Não existe preço sintético: se não houver preço conhecido até a data, a resposta é
+`404 price_not_available`, identificando produto e data.
 
 ## Histórico de preços da apólice
 
 `GET /api/v1/products/{product_code}/prices?start_date=2026-12-01&end_date=2026-12-31`
 
 O período é obrigatório, inclusivo e limitado a 366 dias. A resposta traz, em ordem cronológica,
-somente a maior versão persistida de cada data. Dias sem preço são omitidos; o fallback temporário
-`10` da consulta pontual não é usado para criar uma série histórica artificial.
+somente a maior versão persistida de cada data. Dias sem preço são omitidos.
 
 ```json
 {
@@ -150,8 +149,9 @@ somente a maior versão persistida de cada data. Dias sem preço são omitidos; 
 `GET /api/v1/products/{product_code}/daily-prices?start_date=2026-12-01&end_date=2026-12-31&currency=USD`
 
 Uma linha por dia do período (inclusivo, até 366 dias), com a **mesma regra da consulta de um
-dia** (`/price`): vale o último preço gravado até o dia (na mesma data, a maior versão); dia sem
-preço anterior usa o fallback temporário, com `is_default=true`. `on` é o dia pedido;
+dia** (`/price`): vale o último preço gravado até o dia (na mesma data, a maior versão). Se o
+período começar antes do primeiro preço conhecido, responde `404 price_not_available` com o
+primeiro dia sem preço. `on` é o dia pedido;
 `reference_date`, a data do preço usado. Feita para o passivo calcular a posição dia a dia com uma
 chamada por apólice, em vez de uma por dia.
 
@@ -162,8 +162,8 @@ chamada por apólice, em vez de uma por dia.
   "start_date": "2026-12-01",
   "end_date": "2026-12-02",
   "prices": [
-    {"on": "2026-12-01", "unit_price": "10.000000000000", "reference_date": "2026-12-01",
-     "version": null, "status": "PRELIMINARY", "is_default": true},
+    {"on": "2026-12-01", "unit_price": "100.000000000000", "reference_date": "2026-12-01",
+     "version": 1, "status": "PRELIMINARY", "is_default": false},
     {"on": "2026-12-02", "unit_price": "10.483920000000", "reference_date": "2026-12-02",
      "version": 2, "status": "FINAL", "is_default": false}
   ]
@@ -171,7 +171,7 @@ chamada por apólice, em vez de uma por dia.
 ```
 
 Erros: `400 invalid_date_range`, `400 date_range_too_large`, `404 policy_not_found`,
-`404 price_not_available` (sem preço e com o fallback desligado), `422 price_currency_mismatch`.
+`404 price_not_available` (sem preço conhecido), `422 price_currency_mismatch`.
 
 ## Preços de ativos
 

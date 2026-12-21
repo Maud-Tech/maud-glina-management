@@ -40,21 +40,15 @@ def query(*, on: date = TODAY, currency: str = "USD") -> GetPolicyPriceQuery:
     return GetPolicyPriceQuery(product_code="GLINA-USD-01", currency=currency, on=on)
 
 
-def test_policy_without_price_returns_temporary_preliminary_default(
+def test_policy_without_price_is_rejected_with_404(
     policy: PolicyResponse,
 ) -> None:
-    result = execute(query())
-
-    assert result.unit_price == Decimal("10.000000000000")
-    assert (result.status, result.is_default, result.version) == ("PRELIMINARY", True, None)
-
-
-@override_settings(ENABLE_DEFAULT_POLICY_PRICE=False)
-def test_disabled_default_returns_price_not_available(policy: PolicyResponse) -> None:
     with pytest.raises(NotFoundError) as error:
         execute(query())
 
     assert error.value.code == "price_not_available"
+    assert "GLINA-USD-01" in error.value.message
+    assert TODAY.isoformat() in error.value.message
 
 
 def test_price_endpoint_returns_latest_version_on_or_before_date(
@@ -132,10 +126,13 @@ def test_price_endpoint_returns_contract(client: Client, policy: PolicyResponse)
 
 
 @override_settings(MAUD_API_KEYS=["price-test-key"])
-def test_default_price_endpoint_returns_exactly_twelve_decimal_places(
+def test_policy_without_price_endpoint_returns_explicit_404(
     client: Client, policy: PolicyResponse
 ) -> None:
     response = client.get(URL, {"on": TODAY.isoformat(), "currency": "USD"}, headers=KEY)
 
-    assert response.status_code == 200
-    assert response.json()["unit_price"] == "10.000000000000"
+    assert response.status_code == 404
+    assert response.json() == {
+        "code": "price_not_available",
+        "message": f"Preço da apólice GLINA-USD-01 não disponível em {TODAY.isoformat()}.",
+    }

@@ -6,6 +6,8 @@ from uuid import UUID
 
 from maud.modules.products.models import PolicyPrice
 
+INITIAL_POLICY_UNIT_PRICE = Decimal("100.000000000000")
+
 
 def execute(
     policy_id: UUID,
@@ -35,12 +37,11 @@ def open_preliminary(policy_id: UUID, reference_date: date) -> None:
         .order_by("-reference_date", "-version")
         .first()
     )
-    if previous is None:
-        return
+    unit_price = previous.unit_price if previous is not None else INITIAL_POLICY_UNIT_PRICE
     execute(
         policy_id,
         reference_date,
-        previous.unit_price,
+        unit_price,
         status=PolicyPrice.Status.PRELIMINARY,
     )
 

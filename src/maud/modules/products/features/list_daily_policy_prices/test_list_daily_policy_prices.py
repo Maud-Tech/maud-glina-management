@@ -2,7 +2,6 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 import pytest
-from django.test import override_settings
 
 from maud.modules.products.features.get_policy_price.handler import (
     GetPolicyPriceQuery,
@@ -66,22 +65,17 @@ def test_highest_version_of_a_day_wins(policy: PolicyResponse) -> None:
     assert (item.unit_price, item.version) == (Decimal("11.5"), 2)
 
 
-def test_days_before_first_price_use_default_flagged(policy: PolicyResponse) -> None:
+def test_daily_prices_before_first_closing_identifies_missing_date(
+    policy: PolicyResponse,
+) -> None:
     saved_price(policy, D1 + timedelta(days=1), "12")
 
-    first, second = execute(query(D1, D1 + timedelta(days=1))).prices
-
-    assert (first.unit_price, first.is_default, first.version) == (Decimal("10"), True, None)
-    assert (first.status, first.reference_date) == ("PRELIMINARY", D1)
-    assert (second.unit_price, second.is_default) == (Decimal("12"), False)
-
-
-@override_settings(ENABLE_DEFAULT_POLICY_PRICE=False)
-def test_days_without_price_and_default_off_return_404(policy: PolicyResponse) -> None:
     with pytest.raises(NotFoundError) as error:
-        execute(query(D1, D1))
+        execute(query(D1, D1 + timedelta(days=1)))
 
     assert error.value.code == "price_not_available"
+    assert CODE in error.value.message
+    assert D1.isoformat() in error.value.message
 
 
 def test_each_day_matches_single_day_price(policy: PolicyResponse) -> None:
@@ -90,7 +84,7 @@ def test_each_day_matches_single_day_price(policy: PolicyResponse) -> None:
     saved_price(policy, D1 + timedelta(days=4), "10.25", version=1)
     saved_price(policy, D1 + timedelta(days=4), "10.75", version=2)
     saved_price(policy, D1 + timedelta(days=9), "11")
-    start, end = D1 - timedelta(days=6), D1 + timedelta(days=12)
+    start, end = D1 - timedelta(days=3), D1 + timedelta(days=12)
 
     daily = execute(query(start, end)).prices
 
