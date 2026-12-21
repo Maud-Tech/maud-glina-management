@@ -19,7 +19,8 @@ Modelo:
 - **O que mudou:** a integração da abertura do dia passou a ser testada pela fachada pública de
   `products`; a persistência da cota inicial 100 ficou testada dentro do próprio módulo.
 - **Por quê:** corrigir a violação arquitetural apontada pelo CI no commit de remoção do fallback.
-- **Pendente / atenção:** nenhuma mudança de comportamento em produção.
+- **Pendente / atenção:** o teste de aceitação antigo ainda exige o fallback 10 e precisa ser
+  atualizado por uma pessoa; agentes não podem editar testes existentes em `tests/acceptance/`.
 - **Autor:** Felipe (+ IA)
 
 ## 2026-12-21 · jobs, integration · cotações todo dia às 6h, revendo a semana útil

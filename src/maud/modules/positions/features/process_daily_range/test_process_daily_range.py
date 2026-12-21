@@ -292,7 +292,10 @@ def test_reprocessing_to_first_day_leaves_it_open_for_ticket_edits() -> None:
     assert state.processing_date == TODAY
     assert state.status == "OPEN"
     assert not DailyClosing.objects.exists()
-    assert not apps.get_model("products", "PolicyPrice").objects.exists()
+    price = apps.get_model("products", "PolicyPrice").objects.get()
+    assert price.reference_date == TODAY
+    assert price.unit_price == Decimal("100.000000000000")
+    assert price.status == "PRELIMINARY"
 
 
 def test_reprocessing_open_date_must_be_a_business_day() -> None:
