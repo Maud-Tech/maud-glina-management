@@ -12,6 +12,8 @@ dependencies = [
     "pillow>=11,<13",
     "openpyxl>=3.1,<4",
     "redis>=5.2,<7",
+    "apscheduler>=3.11,<4",
+    "tzdata>=2025.2",
 ]
 
 [dependency-groups]
@@ -67,6 +69,11 @@ django_settings_module = "maud.config.settings"
 [[tool.mypy.overrides]]
 module = ["maud.*.domain.*", "maud.modules.*.domain.*", "maud.shared.money", "maud.shared.shares", "maud.shared.clock", "maud.shared.errors"]
 strict = true
+
+# APScheduler 3 (o mesmo do MCore) não publica tipos.
+[[tool.mypy.overrides]]
+module = ["apscheduler.*"]
+ignore_missing_imports = true
 
 # ---------------------------------------------------------------- pytest
 [tool.pytest.ini_options]

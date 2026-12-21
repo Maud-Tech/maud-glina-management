@@ -15,6 +15,18 @@ Modelo:
 
 ---
 
+## 2026-12-21 · jobs, integration · cotações todo dia às 6h, revendo a semana útil
+- **O que mudou:** a rotina de cotações roda todo dia às 6h (Brasília), em horário fixo, e não
+  mais 24 horas depois de o Worker subir. Cada rodada revê os últimos 5 dias úteis e só preenche os
+  dias que faltam; preço gravado nunca é substituído. O agendador do Worker passa a aceitar horário
+  fixo com o `CronTrigger` do APScheduler, como o MCore (ADR 0022).
+- **Por quê:** pedido do Victor: horário previsível e buraco de um dia sem rodada tapado na próxima.
+- **Pendente / atenção:** dependências novas (`apscheduler`, `tzdata`): o deploy precisa de
+  `--build`. A variável `MARKET_DATA_LOOKBACK_DAYS` virou `MARKET_DATA_LOOKBACK_BUSINESS_DAYS`
+  (padrão 5). Dias úteis contam seg a sex, sem feriado. Worker parado às 6h perde a rodada do dia;
+  a seguinte recupera. O `requirements.txt` estava sem `openpyxl` e `redis`; foi regerado.
+- **Autor:** Victor (+ IA)
+
 ## 2026-12-18 · integration, assets · cotações diárias de câmbio e índices
 - **O que mudou:** o Worker busca uma vez por dia a PTAX de fechamento (USD e EUR em BRL, BCB) e os
   índices S&P 500, Nasdaq Composite, Dow Jones e SOFR Index (FRED), e grava como preço MKT dos

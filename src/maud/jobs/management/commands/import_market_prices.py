@@ -1,18 +1,17 @@
 """Importa agora o fechamento de câmbio (BCB PTAX) e índices (FRED) de um período.
 
-    python manage.py import_market_prices                      # últimos MARKET_DATA_LOOKBACK_DAYS
+    python manage.py import_market_prices                      # última semana útil
     python manage.py import_market_prices --start 2026-01-01 --end 2026-12-18   # carga histórica
 
-O Worker roda o mesmo caso de uso uma vez por dia. Só cria o que falta; nunca altera.
+O Worker roda o mesmo caso de uso todo dia às 6h. Só cria o que falta; nunca altera.
 """
 
-from datetime import date, timedelta
+from datetime import date
 from typing import Any
 
-from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError, CommandParser
 
-from maud.integration.jobs import import_market_prices_between
+from maud.integration.jobs import import_market_prices_between, market_prices_period
 from maud.shared.clock import get_clock
 
 
@@ -25,7 +24,7 @@ class Command(BaseCommand):
 
     def handle(self, *args: Any, **options: Any) -> None:
         end: date = options["end"] or get_clock().now().date()
-        start: date = options["start"] or end - timedelta(days=settings.MARKET_DATA_LOOKBACK_DAYS)
+        start: date = options["start"] or market_prices_period(end)[0]
         if start > end:
             raise CommandError("--start depois de --end.")
         report = import_market_prices_between(start, end)

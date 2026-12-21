@@ -35,15 +35,28 @@ def import_market_prices_between(start: date, end: date) -> ImportReport:
     return import_prices(BcbPtaxClient(timeout), FredClient(timeout), start, end)
 
 
+def market_prices_period(today: date) -> tuple[date, date]:
+    """De N dias úteis atrás (MARKET_DATA_LOOKBACK_BUSINESS_DAYS, seg a sex) até hoje.
+
+    Com 5, a rodada revê a última semana útil inteira: tapa o buraco de um dia sem rodada, de
+    feriado ou de publicação atrasada. Só preenche o que falta; nunca substitui preço gravado.
+    """
+    start = today
+    remaining = settings.MARKET_DATA_LOOKBACK_BUSINESS_DAYS
+    while remaining > 0:
+        start -= timedelta(days=1)
+        if start.weekday() < 5:
+            remaining -= 1
+    return start, today
+
+
 def import_market_prices() -> None:
-    """Job diário: fechamento dos últimos MARKET_DATA_LOOKBACK_DAYS dias."""
+    """Job diário (6h): fechamento da última semana útil, preenchendo só os dias que faltam."""
     if not settings.MARKET_DATA_ENABLED:
         log.debug("MARKET_DATA_ENABLED desligado: cotações não importadas")
         return
-    today = get_clock().now().date()
-    report = import_market_prices_between(
-        today - timedelta(days=settings.MARKET_DATA_LOOKBACK_DAYS), today
-    )
-    log.info("cotações: %s", report.summary())
+    start, end = market_prices_period(get_clock().now().date())
+    report = import_market_prices_between(start, end)
+    log.info("cotações %s a %s: %s", start, end, report.summary())
     for line in report.differences:
         log.warning("cotação diferente da gravada (mantida): %s", line)

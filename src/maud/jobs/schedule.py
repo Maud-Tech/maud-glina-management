@@ -3,7 +3,7 @@
 from datetime import timedelta
 
 from maud.integration import jobs as integration_jobs
-from maud.jobs.scheduler import Job
+from maud.jobs.scheduler import Job, daily_at
 from maud.modules.accounts import jobs as accounts_jobs
 from maud.modules.positions import jobs as positions_jobs
 
@@ -14,11 +14,8 @@ JOBS: list[Job] = [
         positions_jobs.process_queued_runs,
     ),
     Job("integration.dispatch_outbox", timedelta(seconds=10), integration_jobs.dispatch_outbox),
-    Job(
-        "integration.import_market_prices",
-        timedelta(days=1),
-        integration_jobs.import_market_prices,
-    ),
+    # Horário fixo: todo dia às 6h (Brasília), revendo a última semana útil sem substituir nada.
+    Job("integration.import_market_prices", daily_at(6), integration_jobs.import_market_prices),
     Job(
         "accounts.close_accounts_of_expired_policies",
         timedelta(hours=1),

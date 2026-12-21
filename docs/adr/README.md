@@ -28,3 +28,4 @@ As decisões 0001–0007 vêm do boilerplate e valem para todo projeto criado a 
 | 0019 | Conversão cambial usa o preço do ativo de caixa da moeda | substituído por 0020 |
 | 0020 | BRL é a moeda-pivô da conversão cambial | aceito |
 | 0021 | Câmbio e índices diários vêm de fontes públicas (BCB PTAX e FRED) | aceito |
+| 0022 | Jobs com horário fixo usam o CronTrigger do APScheduler | aceito |

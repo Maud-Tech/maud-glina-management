@@ -30,7 +30,7 @@ integration/
 │       └── tests/               #    cliente real contra servidor HTTP local
 ├── features/
 │   ├── dispatch_outbox/         # ✅ existe: job claim_batch → adapter webhook → mark_sent/failed
-│   └── import_market_prices/    # ✅ existe: job diário PTAX + FRED → assets.record_market_prices
+│   └── import_market_prices/    # ✅ existe: 6h, última semana útil, PTAX + FRED → assets.record_market_prices
 ├── jobs.py                      # ✅ expõe dispatch_outbox e import_market_prices para o Worker
 └── readers.py                   # ✅ monta os leitores externos para config/ (passivo)
 ```

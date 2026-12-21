@@ -18,8 +18,9 @@ por planilha. Avaliadas em 18/12/2026, com chamada real a cada fonte:
 | Alpha Vantage, Twelve Data, EODHD | ações e índices globais | sim | plano gratuito com limite baixo; pago se precisar de índice europeu/asiático |
 
 ## Decisão
-- Um job do Worker (`integration.import_market_prices`) roda uma vez por dia e busca os últimos
-  `MARKET_DATA_LOOKBACK_DAYS` (7) dias, o que cobre feriado, atraso de publicação e Worker parado.
+- Um job do Worker (`integration.import_market_prices`) roda todo dia às 6h (Brasília, ADR 0022)
+  e revê os últimos `MARKET_DATA_LOOKBACK_BUSINESS_DAYS` (5) dias úteis, o que cobre feriado,
+  atraso de publicação e dia sem rodada. Só preenche o que falta.
 - Câmbio: PTAX de **venda** do boletim de **fechamento**, gravada como preço MKT do ativo de caixa
   da moeda, cotado em BRL. EUR/USD não é gravado: sai do cruzamento via BRL.
 - Índice: ativo genérico (`generic_type` INDEX) com identificador INTERNAL (SPX, CCMP, INDU,

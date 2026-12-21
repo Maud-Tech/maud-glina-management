@@ -28,7 +28,7 @@ Os módulos são os contextos de negócio. Dentro de cada um, cada caso de uso �
 | Linguagem | Python 3.12+ | Mesmo ecossistema dos outros sistemas da Maud. |
 | Framework | **Django 5 + Django Ninja** | ORM com `select_for_update` e transações explícitas, migrations (fora do git: cada um gera na sua máquina), admin para consulta. O Ninja dá API tipada com Pydantic e OpenAPI automático, que vira contrato para parceiros. |
 | Banco | PostgreSQL 16 | Locks de linha, `NUMERIC`, constraints, triggers e advisory locks. **Testes também em Postgres** (nada de SQLite: lock e decimal se comportam diferente). |
-| Worker | Processo único `manage.py worker`, agendador simples e **advisory lock** | Sem Redis nem Celery no início ([ADR 0004](adr/0004-worker-without-broker.md)). |
+| Worker | Processo único `manage.py worker`, agendador simples e **advisory lock** | Sem Redis nem Celery no início ([ADR 0004](adr/0004-worker-without-broker.md)). Horário fixo com `CronTrigger` do APScheduler ([ADR 0022](adr/0022-fixed-time-jobs-with-apscheduler-cron.md)). |
 | Cache | **Redis** só como cache, um por app, sem porta publicada | Invalidado por geração a cada gravação no banco; nunca saldo, reserva ou operação ([ADR 0017](adr/0017-redis-cache-with-generation.md)). |
 | Eventos para fora | **Transactional outbox** + Worker despacha webhooks assinados com retry | Nenhum evento se perde, nem é emitido sem o fato ter acontecido. |
 | Qualidade | `uv`, `ruff`, `mypy` (estrito no `domain/`), `pytest` + `pytest-django`, `hypothesis`, `import-linter` | Fronteiras entre módulos **verificadas por ferramenta**, não pela boa vontade do agente. |

@@ -9,7 +9,8 @@ from maud.integration.adapters.bcb.fake import FakePtaxClient
 from maud.integration.adapters.fred.fake import FakeFredClient
 from maud.integration.adapters.quotes import DailyQuote
 from maud.integration.features.import_market_prices.handler import execute
-from maud.modules.assets.api import latest_exchange_rates
+from maud.integration.jobs import market_prices_period
+from maud.modules.assets.api import MarketPrice, latest_exchange_rates, record_market_prices
 
 pytestmark = pytest.mark.django_db
 START, END = date(2026, 12, 14), date(2026, 12, 18)
@@ -110,3 +111,32 @@ def test_without_index_assets_fred_is_not_called(cash: dict[str, Any]) -> None:
     execute(FakePtaxClient(PTAX), fred, START, END)
 
     assert fred.calls == []
+
+
+def test_next_run_fills_the_missing_day_and_keeps_what_exists(cash: dict[str, Any]) -> None:
+    before = date(2026, 12, 16)
+    record_market_prices((MarketPrice(cash["USD"].id, before, Decimal("5.30"), "BRL"),))
+    ptax = {
+        "USD": (DailyQuote(before, Decimal("5.35")), DailyQuote(DAY, Decimal("5.40"))),
+        "EUR": (),
+    }
+
+    report = execute(FakePtaxClient(ptax), FakeFredClient({}), START, END)
+
+    assert (report.created, report.existing) == (1, 1)
+    assert AssetPrice.objects.get(asset=cash["USD"], price_date=before).price == Decimal("5.30")
+    assert AssetPrice.objects.get(asset=cash["USD"], price_date=DAY).price == Decimal("5.40")
+
+
+@pytest.mark.parametrize(
+    ("today", "start"),
+    [
+        (date(2026, 12, 21), date(2026, 12, 14)),  # segunda: volta à segunda anterior
+        (date(2026, 12, 23), date(2026, 12, 16)),  # quarta: cinco dias úteis, fim de semana fora
+        (date(2026, 12, 27), date(2026, 12, 21)),  # domingo
+    ],
+)
+def test_period_goes_back_one_business_week(today: date, start: date, settings: Any) -> None:
+    settings.MARKET_DATA_LOOKBACK_BUSINESS_DAYS = 5
+
+    assert market_prices_period(today) == (start, today)
